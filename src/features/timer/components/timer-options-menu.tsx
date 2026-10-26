@@ -34,7 +34,7 @@ export function TimerOptionsMenu({ hasTimer, canExtend, onExtend, onHide, onStop
         </button>
       )}
       <button type="button" role="menuitem" className={item} onClick={onHide}>
-        <EyeOff className="size-4" aria-hidden /> {hasTimer ? "Hide (keeps running)" : "Hide"}
+        <EyeOff className="size-4" aria-hidden /> {hasTimer ? "Hide clock (keeps running)" : "Hide clock"}
       </button>
       {hasTimer && (
         <button type="button" role="menuitem" className={`${item} text-destructive`} onClick={onStop}>

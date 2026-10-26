@@ -5,11 +5,8 @@ import { usePathname } from "next/navigation";
 import { ChartNoAxesColumn, Grid3x3, Settings, Target, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive } from "@/lib/nav";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoMark } from "@/components/layout/logo-mark";
 import { ConnectionBadge } from "@/features/offline/components/connection-badge";
-import { CoinBadge } from "@/features/rewards/components/coin-badge";
-import { TimerHeaderButton } from "@/features/timer/components/timer-header-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar } from "@/features/profile/components/avatar";
 
@@ -23,11 +20,6 @@ const links = [
 /** Where the tab bar is shown: phones only, for signed-in or guest visitors, never on the focus-view practice screen or the auth screens. */
 export function showsMobileNav(pathname: string, viewer: "user" | "guest" | null) {
   return viewer !== null && !/^\/(practice\/\d+|play|login|signup)$/.test(pathname);
-}
-
-/** Whether the page has a header at all, so a hidden study timer has somewhere to collapse into (not the focus screens or the auth screens). */
-export function headerCarriesTimerIcon(pathname: string) {
-  return !/^\/(practice\/\d+|play|login|signup)$/.test(pathname);
 }
 
 /** Height of the tab bar without the device's bottom inset; other bottom-fixed UI offsets itself by this much. */
@@ -87,9 +79,6 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
           {/* From `sm` up the links sit beside the logo; on phones they move to the tab bar at the bottom (MobileNav). */}
           {showNav && <NavLinks pathname={pathname} className="hidden h-14 items-stretch sm:flex" linkClassName="px-3" />}
           <ConnectionBadge />
-          <ThemeToggle />
-          {viewer !== null && !onAuthScreen && <TimerHeaderButton />}
-          {viewer !== null && !onAuthScreen && <CoinBadge />}
           {viewer === "guest" && !onAuthScreen && (
             <>
               <Link

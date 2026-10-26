@@ -33,10 +33,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   // Lets the browser paint a dark canvas from the system setting before the stylesheet and theme script load.
   colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#000000",
 };
 
 /**
@@ -64,7 +61,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <Script id="capture-install-prompt" strategy="beforeInteractive">
             {captureInstallPrompt}
           </Script>

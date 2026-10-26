@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CoinIcon, coinsLabel, formatCoins } from "@/features/rewards/components/coin-icon";
+import { useWallet } from "@/features/rewards/components/use-wallet";
+import { useWidgetPrefs } from "@/features/timer/components/use-widget-prefs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -124,6 +128,7 @@ function AppearanceAndSound() {
   // The saved theme is only known in the browser, so the chosen one is marked after mounting to keep the first render identical to the server's.
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [sound, setSound] = useState(true);
+  const [clock, updateClock] = useWidgetPrefs();
 
   useEffect(() => {
     const timer = setTimeout(() => setSound(loadSoundPreference()), 0);
@@ -133,10 +138,17 @@ function AppearanceAndSound() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sound and theme</CardTitle>
+        <CardTitle>Sound, theme and clock</CardTitle>
         <CardDescription>For the whole app. These apply as soon as you change them.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        <Switch
+          label="Display clock"
+          hint="The floating study timer. Turning it off hides it (a running timer keeps going and still alerts you when time is up)."
+          checked={mounted && !clock.hidden}
+          onChange={(next) => updateClock({ ...clock, hidden: !next })}
+        />
+        <div className="border-t border-border" />
         <Switch
           label="Sound"
           hint="Countdown, start and result cues in practice and in the games. You can also mute from inside a game."
@@ -161,6 +173,27 @@ function AppearanceAndSound() {
   );
 }
 
+function WalletCard() {
+  const { balance, ready } = useWallet();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Wallet</CardTitle>
+        <CardDescription>Coins you have earned from practice and games.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex items-center justify-between gap-4">
+        <span aria-label={ready ? coinsLabel(balance) : "Loading balance"} className="inline-flex items-center gap-2 font-mono text-lg font-semibold tabular-nums">
+          <CoinIcon className="size-5" />
+          {ready ? formatCoins(balance) : "…"}
+        </span>
+        <Link href="/rewards" className={buttonVariants({ variant: "outline" })}>
+          Open Rewards Shop
+        </Link>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SettingsForm() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
@@ -179,6 +212,8 @@ export default function SettingsForm() {
   return (
     <div className="space-y-6">
       <AppearanceAndSound />
+
+      <WalletCard />
 
       <Card>
         <CardHeader>
