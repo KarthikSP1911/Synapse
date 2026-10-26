@@ -1,3 +1,4 @@
+import { markTutorialSeen as sharedMarkTutorialSeen, tutorialSeen as sharedTutorialSeen } from "@/features/games/shared/lib/tutorial-seen";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { nbackCounts } from "@/features/progress/lib/streak";
 import { dataOrNull } from "@/lib/records";
@@ -26,7 +27,6 @@ export const loadHistory = nbackHistory.load;
 export const saveSession = nbackHistory.save;
 
 const SETTINGS_KEY = "mathz:nback:settings";
-const TUTORIAL_KEY = "mathz:nback:tutorial";
 
 /** The settings the player last used; anything missing or invalid falls back to the defaults. */
 export function loadSettings(): NBackConfig {
@@ -45,20 +45,7 @@ export function saveSettings(config: NBackConfig): void {
   }
 }
 
-/** Whether the "how it works" walkthrough has been shown before. */
-export function tutorialSeen(): boolean {
-  try {
-    return localStorage.getItem(TUTORIAL_KEY) === "seen";
-  } catch {
-    // Storage blocked: do not nag on every start.
-    return true;
-  }
-}
+/** Whether the "how it works" tutorial has been shown before (the same per-device flag every game's tutorial uses). */
+export const tutorialSeen = (): boolean => sharedTutorialSeen("nback");
 
-export function markTutorialSeen(): void {
-  try {
-    localStorage.setItem(TUTORIAL_KEY, "seen");
-  } catch {
-    // Showing it again next time is harmless.
-  }
-}
+export const markTutorialSeen = (): void => sharedMarkTutorialSeen("nback");

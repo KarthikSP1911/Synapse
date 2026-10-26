@@ -1,8 +1,8 @@
 import { DEFAULT_PREFS, loadPrefs, savePrefs, type WidgetPrefs } from "./storage";
 
 /**
- * The widget's remembered presentation (side, corner, hidden) as one shared value, so the floating widget and the header
- * icon it collapses into always agree. Saved on every change; read from the device the first time it is needed in the browser.
+ * The widget's remembered presentation (side, corner, hidden) as one shared value, so the floating widget and the
+ * "Display clock" setting always agree. Saved on every change; read from the device the first time it is needed in the browser.
  */
 
 let current: WidgetPrefs | null = null;

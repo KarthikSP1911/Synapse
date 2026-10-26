@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, CircleHelp, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PresetRow, SettingsStatus, SetupLayout, type PresetOption } from "@/components/setup/setup-layout";
 import { ACCENT, type AccentId } from "@/lib/accent";
@@ -24,6 +24,7 @@ export function PuzzleSetup({
   changed,
   onReset,
   rules,
+  onHowTo,
   generating,
   failed,
   onStart,
@@ -45,6 +46,8 @@ export function PuzzleSetup({
   changed: boolean;
   onReset: () => void;
   rules: ReactNode;
+  /** Opens the game's tutorial; games without one leave it out and get no button. */
+  onHowTo?: () => void;
   generating: boolean;
   failed: boolean;
   onStart: () => void;
@@ -64,6 +67,11 @@ export function PuzzleSetup({
     <Button size={size} variant={saved ? "outline" : "default"} className={wide ? "w-full" : "flex-1"} disabled={generating} onClick={onStart}>
       {generating ? "Building…" : saved ? "New game" : `Start ${DIFFICULTY_LABEL[difficulty]} game`}
       {!generating && !saved && <ArrowRight />}
+    </Button>
+  );
+  const howTo = onHowTo && (
+    <Button variant="ghost" className="w-full" onClick={onHowTo}>
+      <CircleHelp /> How to play
     </Button>
   );
 
@@ -90,6 +98,7 @@ export function PuzzleSetup({
       action={
         <div className="space-y-3">
           {newGame("xl", true)}
+          {howTo}
           {failure}
         </div>
       }
@@ -104,6 +113,7 @@ export function PuzzleSetup({
             )}
             {newGame("lg", false)}
           </div>
+          {howTo && <div className="mt-1">{howTo}</div>}
           {failure && <div className="mt-2">{failure}</div>}
         </>
       }

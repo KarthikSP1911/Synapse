@@ -50,6 +50,14 @@ export interface Economy {
     /** After a delivered hint, how long until the same game or session may deliver another. */
     cooldownMs: number;
   };
+  challenge: {
+    /** Coins taken to check a puzzle board. Given back when the board turns out to be broken. */
+    fee: number;
+    /** Extra coins, on top of the refunded fee, when the board is broken. */
+    bonus: number;
+    /** Most bonuses the server pays an account in any 24 hours, so a made-up "broken" board cannot be farmed. */
+    maxBonusesPerDay: number;
+  };
   ledger: {
     /** Transactions kept on the device; older ones are folded into the opening balance (nothing is lost). */
     maxLocalEntries: number;
@@ -90,5 +98,6 @@ export const ECONOMY: Economy = {
   },
   shield: { price: 100, maxInventory: 5, lookbackDays: 90 },
   hint: { cost: 5, cooldownMs: 5000 },
+  challenge: { fee: 5, bonus: 5, maxBonusesPerDay: 3 },
   ledger: { maxLocalEntries: 500, maxKeyLength: 160, maxSingleCredit: 1000 },
 };

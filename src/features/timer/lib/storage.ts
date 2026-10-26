@@ -107,7 +107,7 @@ export type Corner = "tl" | "tr" | "bl" | "br";
 export interface WidgetPrefs {
   side: Side;
   corner: Corner;
-  /** The floating widget is tucked away into the header icon while a timer runs (it comes back by itself at the time's-up alert). */
+  /** The floating widget is hidden ("Display clock" off in Settings), also while a timer runs (it comes back by itself at the time's-up alert). */
   hidden: boolean;
 }
 

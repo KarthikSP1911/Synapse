@@ -1,6 +1,7 @@
 import { userStorageKey } from "@/features/offline/lib/guest/storage";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
-import { MAX_HINT_INTENTS, MAX_PENDING_KEYS } from "@/features/rewards/lib/limits";
+import { challengeKey } from "@/features/rewards/lib/ledger";
+import { MAX_CHALLENGE_INTENTS, MAX_HINT_INTENTS, MAX_PENDING_KEYS } from "@/features/rewards/lib/limits";
 import { newlyProtectedDays, reconcile, type ServerSnapshot } from "@/features/rewards/lib/reconcile";
 import { loadWallet, pendingEntries, updateWallet, type WalletEvent } from "@/features/rewards/lib/wallet-store";
 import type { FailureReason, OperationResult } from "@/features/rewards/lib/types";
@@ -45,6 +46,8 @@ export function walletSyncDue(userId: number, now: number = Date.now()): boolean
 
 export const pendingWalletCount = (userId: number): number => pendingEntries(loadWallet(storeFor(userId))).length;
 
+const CHALLENGE_PREFIX = challengeKey("");
+
 const ordinalOf = (key: string): number => Number(key.slice(key.lastIndexOf(":") + 1));
 
 /** Applies the server's wallet to the device's, announcing any day a shield protected in the meantime. */
@@ -66,9 +69,13 @@ export async function syncWallet(userId: number, deps: WalletSyncDeps = defaultD
       .filter((e) => e.type === "hint_charge" && e.ref !== null)
       .slice(0, MAX_HINT_INTENTS)
       .map((e) => ({ chargeScope: e.ref as string, ordinal: ordinalOf(e.key), at: e.at }));
+    const challenges = pending
+      .filter((e) => e.key.startsWith(CHALLENGE_PREFIX) && e.ref !== null)
+      .slice(0, MAX_CHALLENGE_INTENTS)
+      .map((e) => ({ scope: e.key.slice(CHALLENGE_PREFIX.length), regions: e.ref as string }));
     const pendingKeys = pending.slice(0, MAX_PENDING_KEYS).map((e) => e.key);
 
-    const res = await request(deps, "/api/wallet/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hints, pendingKeys }) });
+    const res = await request(deps, "/api/wallet/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hints, challenges, pendingKeys }) });
     if (res.status === 401) return { ok: false, reason: "signed-out" };
     if (!res.ok) return { ok: false, reason: "server" };
     const body: { snapshot?: ServerSnapshot; applied?: string[]; rejected?: { key: string }[]; known?: string[]; protectedDays?: string[] } = await res.json().catch(() => ({}));

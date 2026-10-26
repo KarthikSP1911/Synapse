@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { ECONOMY, type Economy } from "@/features/rewards/lib/economy";
-import { hintKey, isValidKey, purchaseKey, shieldUseKey } from "@/features/rewards/lib/ledger";
+import { boardVerdict } from "@/features/games/queens/lib/challenge";
+import { challengeBonusKey, challengeKey, challengeRefundKey, hintKey, isValidKey, purchaseKey, shieldUseKey } from "@/features/rewards/lib/ledger";
 import { planProtection } from "@/features/rewards/lib/protection";
 import type { FailureReason, Grant, LedgerEntry, OwnedShield, ShieldUse, TransactionType } from "@/features/rewards/lib/types";
 
@@ -184,6 +185,52 @@ export async function chargeHintIntent(run: Run, userId: number, intent: HintInt
   if (!isValidKey(key, economy)) return { ok: false, reason: "invalid", message: MESSAGES.invalid };
   const at = Number.isSafeInteger(intent.at) && intent.at > 0 ? Math.min(intent.at, now) : now;
   return fromOutcome(await post(run, userId, { key, type: "hint_charge", amount: -economy.hint.cost, shields: 0, reason: "Hint", ref: intent.chargeScope, link: null, at }, economy));
+}
+
+export interface ChallengeIntent {
+  /** The puzzle attempt that was challenged; the ledger keys are derived from it. */
+  scope: string;
+  /** The board that was challenged. The server judges it itself. */
+  regions: string;
+}
+
+export type ChallengeResult = { ok: true; verdict: "fine" | "broken"; posted: string[]; declined: string[] } | { ok: false; reason: FailureReason; message: string };
+
+/**
+ * Settles one board challenge the device made. The fee is the server's; the board is judged here, not on the device's word. Only a
+ * board that really is broken is refunded and paid the bonus, and at most `maxBonusesPerDay` bonuses are paid per account per 24
+ * hours (the fee is still refunded beyond that). `posted` lists the refund and bonus keys that were written (or already were),
+ * `declined` the ones the device may have recorded but the server will not honour.
+ */
+export async function settleChallengeIntent(run: Run, userId: number, intent: ChallengeIntent, economy: Economy = ECONOMY, now: number = Date.now()): Promise<ChallengeResult> {
+  const feeKey = challengeKey(intent.scope);
+  const refundKey = challengeRefundKey(intent.scope);
+  const bonusKey = challengeBonusKey(intent.scope);
+  if (!isValidKey(feeKey, economy) || !isValidKey(refundKey, economy) || !isValidKey(bonusKey, economy)) return { ok: false, reason: "invalid", message: MESSAGES.invalid };
+  const verdict = boardVerdict(intent.regions);
+  if (verdict === "invalid") return { ok: false, reason: "invalid", message: MESSAGES.invalid };
+
+  const fee = fromOutcome(await post(run, userId, { key: feeKey, type: "spending", amount: -economy.challenge.fee, shields: 0, reason: "Challenged the board", ref: intent.regions, link: null, at: now }, economy));
+  if (!fee.ok) return fee;
+  if (verdict === "fine") return { ok: true, verdict, posted: [], declined: [refundKey, bonusKey] };
+
+  const refund = fromOutcome(await post(run, userId, { key: refundKey, type: "refund", amount: economy.challenge.fee, shields: 0, reason: "Broken board: fee refunded", ref: intent.scope, link: null, at: now }, economy));
+  const posted = refund.ok ? [refundKey] : [];
+  const declined = refund.ok ? [] : [refundKey];
+
+  const [taken] = await run(sql`SELECT 1 AS found FROM wallet_transactions WHERE user_id = ${userId}::int AND key = ${bonusKey}::varchar`);
+  let bonusPaid = taken !== undefined;
+  if (!bonusPaid) {
+    const [recent] = await run(sql`
+      SELECT count(*)::int AS n FROM wallet_transactions
+      WHERE user_id = ${userId}::int AND key LIKE 'challengeBonus:%' AND occurred_at > ${timestampOf(now - 24 * 60 * 60 * 1000)}
+    `);
+    if (num(recent?.n) < economy.challenge.maxBonusesPerDay) {
+      bonusPaid = (await post(run, userId, { key: bonusKey, type: "earning", amount: economy.challenge.bonus, shields: 0, reason: "Broken board: bonus", ref: intent.scope, link: null, at: now }, economy)).status !== "refused";
+    }
+  }
+  (bonusPaid ? posted : declined).push(bonusKey);
+  return { ok: true, verdict, posted, declined };
 }
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import type { Clocked } from "@/features/games/shared/lib/clock";
 import type { Difficulty, ScoreBreakdown } from "@/features/games/shared/lib/puzzle-session";
 import type { PuzzleRecord, PuzzleStats } from "@/features/games/shared/lib/puzzle-stats";
 import type { AccentId } from "@/lib/accent";
+import type { TutorialGame } from "@/features/games/shared/lib/tutorial-seen";
 
 /**
  * What a puzzle game (Queens, Zip, Patches) hands to the shared app shell (`puzzle-app.tsx`): its pure game functions, its
@@ -34,10 +35,14 @@ export interface PlayScreenProps<G extends PuzzleGame, S> {
   onAbandon: (game: G) => void;
   /** Restart: gives this game up (it counts as an attempt if it was touched) and starts a different puzzle of the same difficulty. */
   onNewPuzzle: (game: G) => void;
+  /** The puzzle was found to be broken: drops it without counting an attempt and starts a different one of the same difficulty. */
+  onReplaceBroken: (game: G) => void;
 }
 
 export interface PuzzleKit<G extends PuzzleGame, S, D extends PuzzleRecord> {
   accent: Extract<AccentId, "queens" | "zip" | "patches">;
+  /** Which game this is, for remembering that its tutorial was shown. */
+  tutorialId: TutorialGame;
   /** "Queens". */
   name: string;
   /** What one game is called: "puzzle". */
@@ -73,6 +78,8 @@ export interface PuzzleKit<G extends PuzzleGame, S, D extends PuzzleRecord> {
   /** Uploads waiting games for a signed-in user (and with `pull`, brings in games from other devices). */
   sync: (userId: number, options?: { pull?: boolean }) => Promise<{ ok: boolean }>;
   PlayScreen: ComponentType<PlayScreenProps<G, S>>;
+  /** The game's tutorial: shown before the first game and from "How to play". It saves, scores and pays nothing. */
+  Tutorial: ComponentType<{ onDone: () => void; onSkip: () => void }>;
   /** The assistance switches, on the setup screen. */
   Assistance: ComponentType<{ settings: S; onChange: (settings: S) => void }>;
   /** A short explanation of the rules, on the setup screen. */

@@ -1,5 +1,6 @@
 "use client";
 
+import PatchesTutorial from "@/features/games/patches/components/tutorial";
 import PuzzleApp from "@/features/games/shared/components/puzzle-app";
 import type { PuzzleKit } from "@/features/games/shared/components/puzzle-kit";
 import { AssistanceSwitches, GameScreen } from "@/features/games/patches/components/game-screen";
@@ -13,6 +14,7 @@ import { DEFAULT_SETTINGS, DIFFICULTIES, type GameState, type PatchesSettings, t
 
 const kit: PuzzleKit<GameState, PatchesSettings, SessionData> = {
   accent: "patches",
+  tutorialId: "patches",
   name: "Patches",
   noun: "puzzle",
   description: "Divide the grid into patches, each holding one clue and matching its area and shape.",
@@ -35,6 +37,7 @@ const kit: PuzzleKit<GameState, PatchesSettings, SessionData> = {
   progressLabel: (g) => `${remaining(g)} cells left`,
   storage: { loadHistory, saveSession, loadGame, saveGame, clearGame, loadSettings, saveSettings, loadDifficulty, saveDifficulty },
   sync: syncPatches,
+  Tutorial: PatchesTutorial,
   PlayScreen: GameScreen,
   Assistance: AssistanceSwitches,
   rules: (

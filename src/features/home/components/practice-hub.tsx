@@ -5,12 +5,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { guestSkillSummaries } from "@/features/offline/lib/guest/progress";
-import { scoreSession } from "@/features/games/mindsprint/lib/scoring";
-import { loadHistory as loadMindsprintHistory } from "@/features/games/mindsprint/lib/storage";
 import { computeAllStats as computeAllRecallStats } from "@/features/games/recall/lib/stats";
 import { loadHistory as loadRecallHistory } from "@/features/games/recall/lib/storage";
 import { computeStats as computeStats2048 } from "@/features/games/game2048/lib/stats";
-import { loadBest as load2048Best, loadGame as load2048Game, loadHistory as load2048History } from "@/features/games/game2048/lib/storage";
+import { loadGame as load2048Game, loadHistory as load2048History } from "@/features/games/game2048/lib/storage";
 import { DIFFICULTY_LABEL } from "@/features/games/sudoku/lib/types";
 import { loadGame as loadSudokuGame, loadHistory as loadSudokuHistory } from "@/features/games/sudoku/lib/storage";
 import { computeStats as computeQueensStats } from "@/features/games/queens/lib/stats";
@@ -21,7 +19,6 @@ import { computeStats as computePatchesStats } from "@/features/games/patches/li
 import { loadGame as loadPatchesGame, loadHistory as loadPatchesHistory } from "@/features/games/patches/lib/storage";
 import { computeStats as computeNbackStats, hubSummary as nbackSummary } from "@/features/games/nback/lib/stats";
 import { loadHistory as loadNbackHistory } from "@/features/games/nback/lib/storage";
-import { DIFFICULTIES } from "@/features/games/shared/lib/puzzle-session";
 import { loadGuestData } from "@/features/offline/lib/guest/storage";
 import { SKILL_META, SKILL_ORDER } from "@/features/skills/lib/meta";
 import { skillHref } from "@/features/skills/lib/routes";
@@ -43,7 +40,7 @@ function HubCard({
   title: string;
   description: string;
   accent: AccentId;
-  progress: string;
+  progress?: string;
   /** Reviews that are due; shown beside the icon when above zero. */
   due?: number;
 }) {
@@ -65,7 +62,7 @@ function HubCard({
         <span className="accent-label block text-[15px] font-semibold tracking-tight">{title}</span>
         <span className="mt-0.5 block text-xs leading-snug text-muted-foreground dark:text-muted-foreground/75">{description}</span>
       </span>
-      <span className="mt-auto font-mono text-xs tabular-nums text-muted-foreground">{progress}</span>
+      {progress && <span className="mt-auto font-mono text-xs tabular-nums text-muted-foreground">{progress}</span>}
     </Link>
   );
 }
@@ -82,10 +79,8 @@ interface GameProgress {
   nback: string | null;
 }
 
-/** "Best score 1,234" over every difficulty, or a note when nothing has been solved yet; null when never played. */
-function puzzleProgress(stats: { attempted: number; byDifficulty: Record<(typeof DIFFICULTIES)[number], { bestScore: number }> }, unfinished: boolean): string | null {
-  const best = Math.max(...DIFFICULTIES.map((d) => stats.byDifficulty[d].bestScore));
-  if (best > 0) return `Best score ${best.toLocaleString()}`;
+/** A note while a game is saved or nothing has been solved yet; null when never played. */
+function puzzleProgress(stats: { attempted: number }, unfinished: boolean): string | null {
   if (unfinished) return "Game in progress";
   return stats.attempted > 0 ? "No puzzle solved yet" : null;
 }
@@ -97,14 +92,12 @@ function useGameProgress(): GameProgress {
   useEffect(() => {
     if (!store) return;
     const timer = setTimeout(() => {
-      const scores = loadMindsprintHistory(store).map((s) => scoreSession(s.rounds).score);
       const recall = computeAllRecallStats(loadRecallHistory(store));
       const longest = (["single", "pair"] as const).filter((m) => recall[m].longestRecalled > 0).map((m) => `${recall[m].longestRecalled} ${m === "single" ? "digits" : "pairs"}`);
       const sudokuGames = loadSudokuHistory(store);
       const unfinished = loadSudokuGame(store);
       const solved = sudokuGames.filter((g) => g.completed).length;
       const games2048 = computeStats2048(load2048History(store));
-      const best2048 = Math.max(load2048Best(store) ?? 0, games2048.highScore);
       const queensSaved = loadQueensGame(store);
       const zipSaved = loadZipGame(store);
       const patchesSaved = loadPatchesGame(store);
@@ -113,9 +106,9 @@ function useGameProgress(): GameProgress {
         zip: puzzleProgress(computeZipStats(loadZipHistory(store), zipSaved?.difficulty ?? null), zipSaved !== null),
         patches: puzzleProgress(computePatchesStats(loadPatchesHistory(store), patchesSaved?.difficulty ?? null), patchesSaved !== null),
         nback: nbackSummary(computeNbackStats(loadNbackHistory(store))),
-        game2048: best2048 > 0 ? `Best ${best2048.toLocaleString()} · tile ${games2048.bestTile || "—"}` : load2048Game(store) ? "Game in progress" : games2048.gamesPlayed > 0 ? "No score yet" : null,
+        game2048: load2048Game(store) ? "Game in progress" : games2048.gamesPlayed > 0 ? "No score yet" : null,
         sudoku: unfinished ? `${DIFFICULTY_LABEL[unfinished.difficulty]} game in progress` : solved > 0 ? `${solved.toLocaleString()} solved · ${Math.floor((solved * 100) / sudokuGames.length)}% completed` : sudokuGames.length > 0 ? "No puzzle solved yet" : null,
-        mindsprint: scores.length > 0 ? `Best score ${Math.max(...scores).toLocaleString()}` : null,
+        mindsprint: null,
         recall: recall.single.sessions + recall.pair.sessions > 0 ? (longest.length > 0 ? `Longest recall ${longest.join(" · ")}` : "No perfect recall yet") : null,
       });
     }, 0);
@@ -133,14 +126,14 @@ function GamesRow() {
         Games
       </h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <HubCard href="/games/mindsprint" title="MindSprint" accent="mindsprint" description="Numbers flash by. Calculate in your head, then give the result." progress={progress.mindsprint ?? "Not played yet"} />
-        <HubCard href="/games/recall" title="Number Recall" accent="recall" description="Memorise digits or number pairs, then type them back in order." progress={progress.recall ?? "Not played yet"} />
-        <HubCard href="/games/sudoku" title="Sudoku" accent="sudoku" description="Fill the grid so every row, column and box holds 1 to 9." progress={progress.sudoku ?? "Not played yet"} />
-        <HubCard href="/games/2048" title="2048" accent="game2048" description="Slide and merge matching tiles to reach 2048." progress={progress.game2048 ?? "Not played yet"} />
-        <HubCard href="/games/queens" title="Queens" accent="queens" description="Place queens using logic so every row, column and colored region satisfies the rules." progress={progress.queens ?? "Not played yet"} />
-        <HubCard href="/games/zip" title="Zip" accent="zip" description="Connect numbered checkpoints with one continuous path that fills the entire grid." progress={progress.zip ?? "Not played yet"} />
-        <HubCard href="/games/patches" title="Patches" accent="patches" description="Divide the grid into patches that each hold one clue and match its area and shape." progress={progress.patches ?? "Not played yet"} />
-        <HubCard href="/games/n-back" title="N-Back" accent="nback" description="Spot when a position, color or letter matches the one from n steps back." progress={progress.nback ?? "Not played yet"} />
+        <HubCard href="/games/mindsprint" title="MindSprint" accent="mindsprint" description="Numbers flash by. Calculate in your head, then give the result." progress={progress.mindsprint ?? undefined} />
+        <HubCard href="/games/recall" title="Number Recall" accent="recall" description="Memorise digits or number pairs, then type them back in order." progress={progress.recall ?? undefined} />
+        <HubCard href="/games/sudoku" title="Sudoku" accent="sudoku" description="Fill the grid so every row, column and box holds 1 to 9." progress={progress.sudoku ?? undefined} />
+        <HubCard href="/games/2048" title="2048" accent="game2048" description="Slide and merge matching tiles to reach 2048." progress={progress.game2048 ?? undefined} />
+        <HubCard href="/games/queens" title="Queens" accent="queens" description="Place queens using logic so every row, column and colored region satisfies the rules." progress={progress.queens ?? undefined} />
+        <HubCard href="/games/zip" title="Zip" accent="zip" description="Connect numbered checkpoints with one continuous path that fills the entire grid." progress={progress.zip ?? undefined} />
+        <HubCard href="/games/patches" title="Patches" accent="patches" description="Divide the grid into patches that each hold one clue and match its area and shape." progress={progress.patches ?? undefined} />
+        <HubCard href="/games/n-back" title="N-Back" accent="nback" description="Spot when a position, color or letter matches the one from n steps back." progress={progress.nback ?? undefined} />
       </div>
     </section>
   );
@@ -185,7 +178,7 @@ export default function PracticeHub({
               description={SKILL_META[id].description}
               accent={id}
               due={summary?.due ?? 0}
-              progress={summary && summary.attempts > 0 ? `${summary.attempts.toLocaleString()} answered · ${summary.accuracy}%` : "Not started yet"}
+              progress={summary && summary.attempts > 0 ? `${summary.attempts.toLocaleString()} answered · ${summary.accuracy}%` : undefined}
             />
           );
         })}

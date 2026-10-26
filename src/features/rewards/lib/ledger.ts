@@ -228,3 +228,52 @@ export function chargeHint(wallet: Wallet, request: HintRequest, options: PostOp
   if (!posted.ok) return posted;
   return { ok: true, duplicate: false, charged: true, entry: posted.entry, wallet: withCooldown(posted.wallet) };
 }
+
+// ---------------------------------------------------------------------------
+// Board challenges
+// ---------------------------------------------------------------------------
+
+/**
+ * A challenge asks "is this puzzle board broken?" (no solution, or more than one). `scope` names the puzzle attempt, so asking again
+ * about the same board is the same challenge and is never charged twice. The three keys are derived, never taken from a device.
+ */
+export const challengeKey = (scope: string): string => `challenge:${scope}`;
+export const challengeRefundKey = (scope: string): string => `challengeRefund:${scope}`;
+export const challengeBonusKey = (scope: string): string => `challengeBonus:${scope}`;
+
+/**
+ * Takes the challenge fee. When the board is `broken` the fee is given back at once and the bonus is paid, all in this one new
+ * wallet, so a broken board costs nothing and pays the bonus. `regions` rides along as the entry's reference so a signed-in
+ * device can tell the server which board it challenged; the server decides for itself whether that board is broken.
+ */
+export function chargeChallenge(
+  wallet: Wallet,
+  request: { scope: string; regions: string; broken: boolean },
+  options: PostOptions,
+  economy: Economy = ECONOMY
+): OperationResult<{ wallet: Wallet; entries: LedgerEntry[]; broken: boolean }> {
+  if (!isValidKey(challengeKey(request.scope), economy) || !/^[0-9]{1,100}$/.test(request.regions)) return fail("invalid", "That challenge is not valid.");
+
+  const key = challengeKey(request.scope);
+  const existing = findEntry(wallet, key);
+  if (existing) {
+    // Asked before: the answer is whatever was recorded then.
+    return { ok: true, duplicate: true, wallet, entries: [existing], broken: findEntry(wallet, challengeRefundKey(request.scope)) !== undefined };
+  }
+  if (balanceOf(wallet) < economy.challenge.fee) return fail("insufficient", `Challenging a board costs ${economy.challenge.fee} coins.`);
+
+  let current = wallet;
+  const entries: LedgerEntry[] = [];
+  const drafts: Draft[] = [{ key, type: "spending", amount: -economy.challenge.fee, shields: 0, reason: "Challenged the board", ref: request.regions }];
+  if (request.broken) {
+    drafts.push({ key: challengeRefundKey(request.scope), type: "refund", amount: economy.challenge.fee, shields: 0, reason: "Broken board: fee refunded", ref: request.scope });
+    drafts.push({ key: challengeBonusKey(request.scope), type: "earning", amount: economy.challenge.bonus, shields: 0, reason: "Broken board: bonus", ref: request.scope });
+  }
+  for (const draft of drafts) {
+    const posted = post(current, draft, options, economy);
+    if (!posted.ok) return posted;
+    current = posted.wallet;
+    entries.push(posted.entry);
+  }
+  return { ok: true, duplicate: false, wallet: current, entries, broken: request.broken };
+}

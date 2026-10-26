@@ -134,7 +134,7 @@ describe("remembered widget state", () => {
     assert.deepEqual(loadPrefs(store), { side: "back", corner: "tl", hidden: false });
   });
 
-  it("remembers that the widget was hidden into the header icon, and only for a real true", () => {
+  it("remembers that the widget was hidden (Display clock off), and only for a real true", () => {
     const store = memory();
     assert.equal(loadPrefs(store).hidden, false);
     savePrefs({ side: "front", corner: "br", hidden: true }, store);

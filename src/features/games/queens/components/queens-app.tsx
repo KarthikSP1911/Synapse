@@ -1,5 +1,6 @@
 "use client";
 
+import QueensTutorial from "@/features/games/queens/components/tutorial";
 import PuzzleApp from "@/features/games/shared/components/puzzle-app";
 import type { PuzzleKit } from "@/features/games/shared/components/puzzle-kit";
 import { AssistanceSwitches, GameScreen } from "@/features/games/queens/components/game-screen";
@@ -13,6 +14,7 @@ import { DEFAULT_SETTINGS, DIFFICULTIES, type GameState, type QueensSettings, ty
 
 const kit: PuzzleKit<GameState, QueensSettings, SessionData> = {
   accent: "queens",
+  tutorialId: "queens",
   name: "Queens",
   noun: "puzzle",
   description: "Place one queen in every row, column and colour region, with no two queens touching.",
@@ -35,6 +37,7 @@ const kit: PuzzleKit<GameState, QueensSettings, SessionData> = {
   progressLabel: (g) => `${queensOn(g.cells).length} of ${g.size} queens placed`,
   storage: { loadHistory, saveSession, loadGame, saveGame, clearGame, loadSettings, saveSettings, loadDifficulty, saveDifficulty },
   sync: syncQueens,
+  Tutorial: QueensTutorial,
   PlayScreen: GameScreen,
   Assistance: AssistanceSwitches,
   rules: (

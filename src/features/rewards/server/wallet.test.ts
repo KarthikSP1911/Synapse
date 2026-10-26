@@ -2,7 +2,9 @@ import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ECONOMY } from "@/features/rewards/lib/economy";
 import type { Grant } from "@/features/rewards/lib/types";
-import { chargeHintIntent, creditGrants, getSnapshot, knownKeys, protectStreak, purchaseShield, type Run } from "./wallet";
+import { chargeHintIntent, creditGrants, getSnapshot, knownKeys, protectStreak, purchaseShield, settleChallengeIntent, type Run } from "./wallet";
+import { generatePuzzle } from "@/features/games/queens/lib/generator";
+import { seededRng } from "@/lib/random";
 import { createTestDb } from "./test-db";
 
 // These tests run the real SQL against a real (in-process) Postgres with the project's wallet migration applied.
@@ -262,5 +264,45 @@ describe("the database itself refuses what the application must never do", () =>
     await assert.rejects(db.query("INSERT INTO wallet_transactions (user_id, key, type, amount, reason) VALUES ($1, 'dup', 'earning', 1, 'a')", [user]), /user_key_idx/);
     await db.query("INSERT INTO wallet_transactions (user_id, key, type, amount, reason, link) VALUES ($1, 'u1', 'shield_use', 0, 'a', 'shield:buy:z')", [user]);
     await assert.rejects(db.query("INSERT INTO wallet_transactions (user_id, key, type, amount, reason, link) VALUES ($1, 'u2', 'shield_use', 0, 'a', 'shield:buy:z')", [user]), /user_link_idx/);
+  });
+});
+
+describe("board challenges", () => {
+  // A well-formed 5x5 board with several solutions (broken), and one generated board (fine).
+  const broken = Array.from({ length: 25 }, (_, i) => i % 5).join("");
+  const fine = generatePuzzle("easy", seededRng(3)).regions;
+  const FEE = ECONOMY.challenge.fee;
+  const BONUS = ECONOMY.challenge.bonus;
+
+  it("keeps the fee for a fine board and declines the refund and bonus a device may have recorded", async () => {
+    const user = await newUser();
+    await creditGrants(run, user, [grant(20, "fund")]);
+    const r = await settleChallengeIntent(run, user, { scope: "queens:f1:1", regions: fine });
+    assert.ok(r.ok && r.verdict === "fine" && r.posted.length === 0 && r.declined.length === 2);
+    assert.equal((await assertConsistent(user)).balance, 20 - FEE);
+  });
+
+  it("refunds the fee and pays the bonus for a broken board, once however often it is reported", async () => {
+    const user = await newUser();
+    await creditGrants(run, user, [grant(20, "fund")]);
+    const results = await Promise.all(Array.from({ length: 4 }, () => settleChallengeIntent(run, user, { scope: "queens:b1:1", regions: broken })));
+    assert.ok(results.every((r) => r.ok && r.verdict === "broken"));
+    assert.equal((await assertConsistent(user)).balance, 20 + BONUS);
+  });
+
+  it("pays at most the daily number of bonuses but still refunds the fee", async () => {
+    const user = await newUser();
+    await creditGrants(run, user, [grant(50, "fund")]);
+    for (let i = 0; i < ECONOMY.challenge.maxBonusesPerDay + 2; i++) await settleChallengeIntent(run, user, { scope: `queens:cap${i}:1`, regions: broken });
+    assert.equal((await assertConsistent(user)).balance, 50 + BONUS * ECONOMY.challenge.maxBonusesPerDay);
+  });
+
+  it("refuses without coins, and refuses anything that is not a board", async () => {
+    const user = await newUser();
+    const poor = await settleChallengeIntent(run, user, { scope: "queens:p1:1", regions: broken });
+    assert.equal(!poor.ok && poor.reason, "insufficient");
+    await creditGrants(run, user, [grant(20, "fund")]);
+    for (const regions of ["abc", "0".repeat(25), "01"]) assert.equal((await settleChallengeIntent(run, user, { scope: "queens:x1:1", regions })).ok, false);
+    assert.equal((await assertConsistent(user)).balance, 20);
   });
 });

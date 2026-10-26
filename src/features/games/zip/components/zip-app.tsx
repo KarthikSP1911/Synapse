@@ -1,5 +1,6 @@
 "use client";
 
+import ZipTutorial from "@/features/games/zip/components/tutorial";
 import PuzzleApp from "@/features/games/shared/components/puzzle-app";
 import type { PuzzleKit } from "@/features/games/shared/components/puzzle-kit";
 import { AssistanceSwitches, GameScreen } from "@/features/games/zip/components/game-screen";
@@ -13,6 +14,7 @@ import { DEFAULT_SETTINGS, DIFFICULTIES, type GameState, type SessionData, type 
 
 const kit: PuzzleKit<GameState, ZipSettings, SessionData> = {
   accent: "zip",
+  tutorialId: "zip",
   name: "Zip",
   noun: "puzzle",
   description: "Connect the numbers in order with one path that fills every square.",
@@ -35,6 +37,7 @@ const kit: PuzzleKit<GameState, ZipSettings, SessionData> = {
   progressLabel: (g) => `${remaining(g)} squares left`,
   storage: { loadHistory, saveSession, loadGame, saveGame, clearGame, loadSettings, saveSettings, loadDifficulty, saveDifficulty },
   sync: syncZip,
+  Tutorial: ZipTutorial,
   PlayScreen: GameScreen,
   Assistance: AssistanceSwitches,
   rules: (
