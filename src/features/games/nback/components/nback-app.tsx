@@ -9,7 +9,7 @@ import { GameScreen } from "@/features/games/nback/components/game-screen";
 import { ResultScreen } from "@/features/games/nback/components/result-screen";
 import { SetupScreen } from "@/features/games/nback/components/setup-screen";
 import { StatsPanel } from "@/features/games/nback/components/stats-panel";
-import { TutorialDialog } from "@/features/games/nback/components/tutorial-dialog";
+import NBackTutorial from "@/features/games/nback/components/tutorial";
 import { analyze } from "@/features/games/nback/lib/analysis";
 import { suggestNextN } from "@/features/games/nback/lib/adaptive";
 import { streamMode, withN } from "@/features/games/nback/lib/config";
@@ -140,6 +140,17 @@ export default function NBackApp() {
     setView("setup");
   }, []);
 
+  // The tutorial is a page of its own: first before the first session, then from "How it works". It runs on throwaway drills and saves nothing.
+  if (walkthrough) {
+    const finishTutorial = () => {
+      markTutorialSeen();
+      const next = walkthrough.config;
+      setWalkthrough(null);
+      if (next) begin(next);
+    };
+    return <NBackTutorial onDone={finishTutorial} onSkip={finishTutorial} />;
+  }
+
   if (view === "playing" && game) {
     return <GameScreen key={game.clientId} config={game.config} seed={game.seed} onFinish={finish} onQuit={leave} />;
   }
@@ -193,19 +204,6 @@ export default function NBackApp() {
       <div role="tabpanel" id="nb-panel-progress" aria-labelledby="nb-tab-progress" hidden={tab !== "progress"}>
         {tab === "progress" && <StatsPanel history={history} />}
       </div>
-
-      {walkthrough && (
-        <TutorialDialog
-          confirmLabel={walkthrough.config ? "Start playing" : "Got it"}
-          onCancel={() => setWalkthrough(null)}
-          onConfirm={() => {
-            markTutorialSeen();
-            const next = walkthrough.config;
-            setWalkthrough(null);
-            if (next) begin(next);
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { seededRng } from "@/lib/random";
 import { MAX_PLAYED_MS } from "@/lib/records";
+import { boardVerdict } from "./challenge";
 import { rate, hintStep } from "./deduce";
 import { GenerationError, PROFILES, generatePuzzle } from "./generator";
 import { MIN_MS_PER_ROW, parseSessionData } from "./records";
@@ -716,5 +717,19 @@ describe("storage", () => {
     assert.equal(saveGame(guest, fresh()), false);
     assert.doesNotThrow(() => saveSettings({ autoCheck: true }));
     assert.doesNotThrow(() => clearGame(guest));
+  });
+});
+
+describe("board challenge verdict", () => {
+  it("calls every generated puzzle fine", () => {
+    for (const difficulty of DIFFICULTIES) assert.equal(boardVerdict(generatePuzzle(difficulty, seededRng(7)).regions), "fine");
+  });
+
+  it("calls a well-formed board with no unique solution broken, and a malformed one invalid", () => {
+    // Five columns of regions: every row has a queen choice but several solutions exist.
+    const striped = Array.from({ length: 25 }, (_, i) => i % 5).join("");
+    assert.equal(boardVerdict(striped), "broken");
+    assert.equal(boardVerdict("not a board"), "invalid");
+    assert.equal(boardVerdict("0".repeat(25)), "invalid");
   });
 });

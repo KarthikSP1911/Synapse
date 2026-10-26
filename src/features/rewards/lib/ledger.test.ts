@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ECONOMY, type Economy } from "./economy";
-import { balanceOf, buyShield, chargeHint, cooldownLeft, credit, creditAll, emptyWallet, hintKey, shieldsOwned, trimEntries, spendShield, type PostOptions } from "./ledger";
+import { balanceOf, buyShield, chargeChallenge, challengeKey, chargeHint, cooldownLeft, credit, creditAll, emptyWallet, hintKey, shieldsOwned, trimEntries, spendShield, type PostOptions } from "./ledger";
 import type { Grant, Wallet } from "./types";
 
 const opts = (now: number, pending = false): PostOptions => ({ now, pending });
@@ -302,5 +302,56 @@ describe("chargeHint", () => {
     assert.ok(r.ok);
     assert.equal(balanceOf(r.wallet), 11);
     assert.equal(cooldownLeft(r.wallet, request.cooldownScope, 0, pricey), 1_000);
+  });
+});
+
+describe("chargeChallenge", () => {
+  const request = { scope: "queens:c1:100", regions: "0011001100", broken: false };
+
+  it("takes the fee for a board that is fine and keeps it", () => {
+    const r = chargeChallenge(funded(20), request, opts(1));
+    assert.ok(r.ok && !r.duplicate && !r.broken);
+    assert.equal(balanceOf(r.wallet), 20 - ECONOMY.challenge.fee);
+    assert.equal(r.entries.length, 1);
+    assert.equal(r.entries[0].type, "spending");
+    assert.equal(r.entries[0].ref, request.regions);
+  });
+
+  it("refunds the fee and pays the bonus for a broken board", () => {
+    const r = chargeChallenge(funded(20), { ...request, broken: true }, opts(1));
+    assert.ok(r.ok && r.broken);
+    assert.equal(balanceOf(r.wallet), 20 + ECONOMY.challenge.bonus);
+    assert.deepEqual(r.entries.map((e) => e.type), ["spending", "refund", "earning"]);
+  });
+
+  it("works with the balance exactly at the fee, because a broken board pays it back", () => {
+    const r = chargeChallenge(funded(ECONOMY.challenge.fee), { ...request, broken: true }, opts(1));
+    assert.ok(r.ok);
+    assert.equal(balanceOf(r.wallet), ECONOMY.challenge.fee + ECONOMY.challenge.bonus);
+  });
+
+  it("refuses without enough coins and changes nothing", () => {
+    const r = chargeChallenge(funded(ECONOMY.challenge.fee - 1), request, opts(1));
+    assert.ok(!r.ok);
+    assert.equal(r.reason, "insufficient");
+  });
+
+  it("charges a board once: asking again is free and answers the same", () => {
+    const first = chargeChallenge(funded(20), { ...request, broken: true }, opts(1));
+    assert.ok(first.ok);
+    const again = chargeChallenge(first.wallet, { ...request, broken: true }, opts(2));
+    assert.ok(again.ok && again.duplicate && again.broken);
+    assert.equal(balanceOf(again.wallet), balanceOf(first.wallet));
+    assert.ok(challengeKey(request.scope).startsWith("challenge:"));
+  });
+
+  it("marks entries pending for a signed-in store", () => {
+    const r = chargeChallenge(funded(20), request, opts(1, true));
+    assert.ok(r.ok && r.entries.every((e) => e.pending === true));
+  });
+
+  it("refuses a request that is not a board", () => {
+    const r = chargeChallenge(funded(20), { ...request, regions: "abc" }, opts(1));
+    assert.ok(!r.ok && r.reason === "invalid");
   });
 });

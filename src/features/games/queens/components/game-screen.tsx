@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Ellipsis, Eraser, Pause, Play, Redo2, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, Ellipsis, Eraser, Flag, Pause, Play, Redo2, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/form/choice-controls";
@@ -9,7 +9,11 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { accentStyle } from "@/components/common/accent-tile";
 import { usePlayFocus } from "@/components/layout/use-play-focus";
 import { HintToolButton } from "@/features/games/shared/components/hint-button";
+import { CoinIcon, coinsLabel } from "@/features/rewards/components/coin-icon";
 import { HintStatusLine } from "@/features/rewards/components/hint-controls";
+import { useWallet } from "@/features/rewards/components/use-wallet";
+import { ECONOMY } from "@/features/rewards/lib/economy";
+import { requestChallenge } from "@/features/rewards/lib/service";
 import { puzzleHintScope, usePaidHint } from "@/features/rewards/components/use-paid-hint";
 import { Clock, isTextEntry } from "@/features/games/shared/components/game-clock";
 import { MoreSheet } from "@/features/games/shared/components/more-sheet";
@@ -20,14 +24,15 @@ import { WinBurst } from "@/features/games/shared/components/win-burst";
 import { Board } from "@/features/games/queens/components/board";
 import { boardOf, checkBoard, clearBoard, giveHint, hasProgress, markCells, pauseGame, queensOn, redo, resumeGame, setCell, tapCell, undo } from "@/features/games/queens/lib/game";
 import { conflictingQueens } from "@/features/games/queens/lib/grid";
+import { boardVerdict } from "@/features/games/queens/lib/challenge";
 import { describeConflict } from "@/features/games/queens/lib/hints";
 import { regionCells } from "@/features/games/queens/lib/grid";
 import { CROSS, EMPTY, QUEEN, type Conflict, type GameState, type Mark, type QueensSettings } from "@/features/games/queens/lib/types";
 
-type Dialog = "restart" | "new" | null;
+type Dialog = "restart" | "new" | "challenge" | null;
 
 /** The less frequent actions of a game. Inline beside the board on desktop, in the "More" sheet on phones. */
-function GameActions({ playing, finished, onRestart, onNew, onClose }: { playing: boolean; finished: boolean; onRestart: () => void; onNew: () => void; onClose?: () => void }) {
+function GameActions({ playing, finished, onRestart, onNew, onChallenge, onClose }: { playing: boolean; finished: boolean; onRestart: () => void; onNew: () => void; onChallenge: () => void; onClose?: () => void }) {
   const run = (action: () => void) => () => {
     onClose?.();
     action();
@@ -39,6 +44,13 @@ function GameActions({ playing, finished, onRestart, onNew, onClose }: { playing
       </Button>
       <Button variant="secondary" size="sm" className="pointer-coarse:h-11" onClick={run(onNew)}>
         <Sparkles /> New game
+      </Button>
+      <Button variant="outline" size="sm" className="col-span-2 pointer-coarse:h-11" onClick={run(onChallenge)} disabled={finished || !playing} title={`Is this board broken? Costs ${coinsLabel(ECONOMY.challenge.fee)}, refunded with a bonus if it is.`}>
+        <Flag /> Challenge board
+        <span className="inline-flex items-center gap-0.5 font-mono text-xs text-warning" aria-hidden>
+          <CoinIcon className="size-3" />
+          {ECONOMY.challenge.fee}
+        </span>
       </Button>
     </div>
   );
@@ -55,7 +67,7 @@ export function AssistanceSwitches({ settings, onChange }: { settings: QueensSet
   );
 }
 
-export function GameScreen({ initial, settings, onSettingsChange, onChange, onEnd, onLeave, onAbandon, onNewPuzzle }: PlayScreenProps<GameState, QueensSettings>) {
+export function GameScreen({ initial, settings, onSettingsChange, onChange, onEnd, onLeave, onAbandon, onNewPuzzle, onReplaceBroken }: PlayScreenProps<GameState, QueensSettings>) {
   const [game, setGame] = useState(initial);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [more, setMore] = useState(false);
@@ -69,6 +81,7 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   }, [game]);
   const scope = puzzleHintScope("queens", game);
   const paid = usePaidHint({ chargeScope: scope, cooldownScope: scope });
+  const { store } = useWallet();
 
   const playing = game.status === "playing";
   const paused = game.status === "paused";
@@ -153,6 +166,25 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
     );
   }, [game, board]);
 
+  /**
+   * The player doubts the board. The fee is taken and the board judged in one saved step (see `requestChallenge`); a broken board
+   * is refunded with a bonus and replaced without counting as an attempt, a fine one keeps the fee.
+   */
+  const challenge = useCallback(() => {
+    const current = latest.current;
+    const broken = boardVerdict(current.regions) !== "fine";
+    const result = requestChallenge(store, { scope, regions: current.regions, broken });
+    if (!result.ok) {
+      setNotice(result.message);
+      return;
+    }
+    if (result.broken) {
+      onReplaceBroken(current);
+      return;
+    }
+    setNotice(result.duplicate ? "You already challenged this board. It is fine." : `This board is fine: it has exactly one solution. The ${coinsLabel(ECONOMY.challenge.fee)} fee is kept.`);
+  }, [store, scope, onReplaceBroken]);
+
   // ---- Keyboard (the board handles its own keys) ----------------------------------
 
   useEffect(() => {
@@ -203,6 +235,7 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   const actions = {
     onRestart: () => (hasProgress(game) ? setDialog("restart") : onNewPuzzle(game)),
     onNew: () => (hasProgress(game) && !finished ? setDialog("new") : onAbandon(game)),
+    onChallenge: () => setDialog("challenge"),
   };
 
   return (
@@ -335,6 +368,18 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
           onConfirm={() => {
             setDialog(null);
             onNewPuzzle(game);
+          }}
+        />
+      )}
+      {dialog === "challenge" && (
+        <ConfirmDialog
+          title="Challenge this board?"
+          message={`Checks whether this puzzle is broken (no solution, or more than one). It costs ${coinsLabel(ECONOMY.challenge.fee)}. If the board is broken you get the fee back plus ${coinsLabel(ECONOMY.challenge.bonus)} and a new puzzle starts. If it is fine, the fee is kept.`}
+          confirmLabel={`Challenge for ${coinsLabel(ECONOMY.challenge.fee)}`}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            setDialog(null);
+            challenge();
           }}
         />
       )}

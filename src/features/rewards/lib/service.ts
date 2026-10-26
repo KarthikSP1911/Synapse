@@ -1,6 +1,6 @@
 import { log } from "@/lib/logger";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
-import { buyShield, chargeHint, cooldownLeft, creditAll, spendShield, type PostOptions } from "@/features/rewards/lib/ledger";
+import { buyShield, chargeChallenge, chargeHint, cooldownLeft, creditAll, spendShield, type PostOptions } from "@/features/rewards/lib/ledger";
 import { ECONOMY, type Economy } from "@/features/rewards/lib/economy";
 import { planProtection } from "@/features/rewards/lib/protection";
 import { loadWallet, updateWallet, type WalletEvent } from "@/features/rewards/lib/wallet-store";
@@ -59,6 +59,33 @@ export function requestHint(store: LocalStore | null, request: { chargeScope: st
   } catch (error) {
     log.error("Could not charge for the hint on this device", error);
     return { ok: false, reason: "storage", message: "Something went wrong, so no hint was used." };
+  }
+}
+
+export type ChallengeCharge = OperationResult<{ broken: boolean; netCoins: number }>;
+
+/**
+ * Charges the fee for challenging a puzzle board and, when `broken` (the caller worked that out from the board itself), refunds it
+ * and pays the bonus, all saved as one step. Asking again about the same board (same `scope`) is free and answers the same.
+ * A signed-in device's entries wait for the server, which re-checks the board itself and may decline the bonus (see `./sync.ts`).
+ */
+export function requestChallenge(store: LocalStore | null, request: { scope: string; regions: string; broken: boolean }, now: number = Date.now(), economy: Economy = ECONOMY): ChallengeCharge {
+  if (!store) return { ok: false, reason: "invalid", message: "Challenging a board needs an account or guest session." };
+  try {
+    const outcome = updateWallet<ReturnType<typeof chargeChallenge>>(store, (wallet) => {
+      const result = chargeChallenge(wallet, request, postOptions(store, now), economy);
+      if (!result.ok || result.duplicate) return { wallet, result };
+      const gains = result.entries.filter((e) => e.amount > 0);
+      const events: WalletEvent[] = gains.length > 0 ? [{ kind: "credited", entries: gains }] : [];
+      return { wallet: result.wallet, result, events };
+    });
+    if (!outcome.saved) return { ok: false, reason: "storage", message: "This browser is not letting Synapse save, so the board was not challenged." };
+    const result = outcome.result;
+    if (!result.ok) return result;
+    return { ok: true, duplicate: result.duplicate, broken: result.broken, netCoins: result.entries.reduce((sum, e) => sum + e.amount, 0) };
+  } catch (error) {
+    log.error("Could not charge for the challenge on this device", error);
+    return { ok: false, reason: "storage", message: "Something went wrong, so the board was not challenged." };
   }
 }
 

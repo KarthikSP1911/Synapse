@@ -3,16 +3,16 @@ import { serverFailure } from "@/lib/http";
 import { getCurrentUser, unauthorized } from "@/features/auth/server/auth";
 import { dayKey } from "@/features/progress/lib/activity";
 import { getActivityDays } from "@/features/progress/server/progress-queries";
-import { hintKey } from "@/features/rewards/lib/ledger";
+import { challengeKey, hintKey } from "@/features/rewards/lib/ledger";
 import { dbRun } from "@/features/rewards/server/db-run";
 import { parseSyncRequest } from "@/features/rewards/server/requests";
-import { chargeHintIntent, getSnapshot, knownKeys, protectStreak } from "@/features/rewards/server/wallet";
+import { chargeHintIntent, getSnapshot, knownKeys, protectStreak, settleChallengeIntent } from "@/features/rewards/server/wallet";
 import { readJson } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Body: { hints: [{ chargeScope, ordinal, at }], pendingKeys: [...] }.
+ * Body: { hints: [{ chargeScope, ordinal, at }], challenges: [{ scope, regions }], pendingKeys: [...] }.
  *
  * Settles a device's wallet with the account's: charges the hints the device delivered since its last sync (at the server's
  * price, each hint once), uses a Streak Shield on any missed day one can cover (deciding from every day the account has
@@ -37,6 +37,18 @@ export async function POST(request: Request) {
       const key = hintKey(intent.chargeScope, intent.ordinal);
       if (result.ok) applied.push(key);
       else rejected.push({ key, reason: result.reason });
+    }
+
+    // A challenge's fee is applied or refused like a hint; the refund and bonus are honoured only for a board the server finds broken.
+    for (const intent of parsed.request.challenges) {
+      const result = await settleChallengeIntent(dbRun, user.id, intent);
+      const key = challengeKey(intent.scope);
+      if (!result.ok) {
+        rejected.push({ key, reason: result.reason });
+        continue;
+      }
+      applied.push(key, ...result.posted);
+      rejected.push(...result.declined.map((declined) => ({ key: declined, reason: "declined" })));
     }
 
     const activeDays = new Set(await getActivityDays(user.id, user.timezone));

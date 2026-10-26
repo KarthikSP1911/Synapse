@@ -15,13 +15,14 @@ import type { PuzzleGame, PuzzleKit } from "@/features/games/shared/components/p
 import type { SaveState } from "@/features/games/shared/components/result-parts";
 import { DIFFICULTIES, DIFFICULTY_LABEL, newClientId, type Difficulty } from "@/features/games/shared/lib/puzzle-session";
 import { elapsedAt } from "@/features/games/shared/lib/clock";
+import { markTutorialSeen, tutorialSeen } from "@/features/games/shared/lib/tutorial-seen";
 import { sameValue } from "@/lib/same-value";
 import type { PuzzleRecord } from "@/features/games/shared/lib/puzzle-stats";
 
 /** The difficulty a game opens with until the player picks another. */
 const DEFAULT_DIFFICULTY: Difficulty = "easy";
 
-type View = "setup" | "playing" | "result";
+type View = "setup" | "playing" | "result" | "tutorial";
 type Tab = "play" | "stats";
 
 const TABS = [
@@ -51,6 +52,8 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
   const [generating, setGenerating] = useState(false);
   const [failed, setFailed] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  /** After the tutorial: start a game (the first-play tutorial) or go back to setup ("How to play"). */
+  const [afterTutorial, setAfterTutorial] = useState<"start" | "setup">("setup");
   /** The win card is showing over the solved board. */
   const [winOpen, setWinOpen] = useState(false);
   const historyRef = useRef<D[] | null>(null);
@@ -163,8 +166,23 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
 
   const start = useCallback(() => {
     if (saved) setConfirmDiscard(true);
-    else begin(difficulty);
-  }, [saved, begin, difficulty]);
+    else if (!tutorialSeen(kit.tutorialId)) {
+      // The first game ever: teach it first, then start. The tutorial runs on its own throwaway boards and saves nothing.
+      setAfterTutorial("start");
+      setView("tutorial");
+    } else begin(difficulty);
+  }, [saved, begin, difficulty, kit.tutorialId]);
+
+  const openTutorial = useCallback(() => {
+    setAfterTutorial("setup");
+    setView("tutorial");
+  }, []);
+
+  const finishTutorial = useCallback(() => {
+    markTutorialSeen(kit.tutorialId);
+    if (afterTutorial === "start") begin(difficulty);
+    else setView("setup");
+  }, [kit.tutorialId, afterTutorial, begin, difficulty]);
 
   const resume = useCallback(() => {
     if (!saved) return;
@@ -217,6 +235,16 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
     [discard, begin]
   );
 
+  /** A broken puzzle is not the player's attempt: it is dropped without being recorded, and a different one starts. */
+  const replaceBroken = useCallback(
+    (g: G) => {
+      if (store) storage.clearGame(store);
+      setSaved(null);
+      begin(g.difficulty);
+    },
+    [store, storage, begin]
+  );
+
   const abandon = useCallback(
     (g: G) => {
       if (result) {
@@ -245,7 +273,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
     const won = result && winOpen ? result : null;
     return (
       <>
-        <Play key={game.clientId + game.startedAt} initial={game} settings={settings} onSettingsChange={changeSettings} onChange={persist} onEnd={end} onLeave={leave} onAbandon={abandon} onNewPuzzle={restart} />
+        <Play key={game.clientId + game.startedAt} initial={game} settings={settings} onSettingsChange={changeSettings} onChange={persist} onEnd={end} onLeave={leave} onAbandon={abandon} onNewPuzzle={restart} onReplaceBroken={replaceBroken} />
         {won && (
           <WinOverlay
             accent={kit.accent}
@@ -275,6 +303,11 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
         )}
       </>
     );
+  }
+
+  if (view === "tutorial") {
+    const Tutorial = kit.Tutorial;
+    return <Tutorial onDone={finishTutorial} onSkip={finishTutorial} />;
   }
 
   if (view === "result" && result) {
@@ -343,6 +376,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
             changeDifficulty(DEFAULT_DIFFICULTY);
           }}
           rules={kit.rules}
+          onHowTo={openTutorial}
           generating={generating}
           failed={failed}
           onStart={start}
