@@ -14,6 +14,7 @@ import { activePreset, applyPreset, isCustomized, presetRow, questionPoolSize, s
 import { SKILL_META, exerciseLabel } from "@/features/skills/lib/meta";
 import { EXERCISE_TYPES, type Focus, type PracticeConfig, type Skill } from "@/features/skills/lib/types";
 import { sameValue } from "@/lib/same-value";
+import { loadCountdownPreference } from "@/lib/app-preferences";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { PresetRow, SettingsStatus, SetupLayout, StartButton } from "@/components/setup/setup-layout";
@@ -134,12 +135,19 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
     sound.unlock();
     setError(null);
     const isTimed = sessionMode.startsWith("timed:");
-    setPlan({ mode: isTimed ? "timed" : sessionMode === "endless" ? "endless" : "fixed", focus, config: built.config, sessionMode });
+    const next: SessionPlan = { mode: isTimed ? "timed" : sessionMode === "endless" ? "endless" : "fixed", focus, config: built.config, sessionMode };
+    // With the countdown switched off in Settings the session is created straight away.
+    if (!loadCountdownPreference()) {
+      void createSession(next);
+      return;
+    }
+    setPlan(next);
   };
 
   /** Runs when the countdown has finished: this is the moment the session is created, so a timed clock starts with the first question. */
-  const createSession = async () => {
-    if (!plan || !store) return;
+  const createSession = async (chosen: SessionPlan | null = plan) => {
+    if (!chosen || !store) return;
+    const plan = chosen;
     try {
       const response = await localFetchFor(store)("/api/sessions", {
         method: "POST",
@@ -296,7 +304,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
         action={<StartButton label="Start practice" disabled={!canStart || plan !== null || !store} onClick={handleStart} />}
       />
 
-      {plan && <StartCountdown sound={sound} soundOn={soundOn} onSoundChange={changeSound} onComplete={createSession} onCancel={() => setPlan(null)} />}
+      {plan && <StartCountdown sound={sound} soundOn={soundOn} onSoundChange={changeSound} onComplete={() => createSession()} onCancel={() => setPlan(null)} />}
     </div>
   );
 }

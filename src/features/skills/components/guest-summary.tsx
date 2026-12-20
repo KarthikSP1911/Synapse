@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Page } from "@/components/layout/page-header";
 import { SessionSummary, type ExerciseTypeRow } from "@/features/skills/components/session-summary";
 import { buttonVariants } from "@/components/ui/button";
-import type { LocalStore } from "@/features/offline/lib/guest/api";
+import { rewardRef, type LocalStore } from "@/features/offline/lib/guest/api";
+import { loadWallet } from "@/features/rewards/lib/wallet-store";
 import { findSession, loadGuestData, type GuestSession } from "@/features/offline/lib/guest/storage";
 
 /** A locally stored session's summary: the same page as for accounts, with the figures read from this browser. */
 export default function GuestSummary({ sessionId, store }: { sessionId: number; store: LocalStore }) {
   // Local data only exists in the browser, so it is read after mount. `undefined` means not read yet.
-  const [state, setState] = useState<{ session: GuestSession | undefined; bestPrevious: number | null } | undefined>();
+  const [state, setState] = useState<{ session: GuestSession | undefined; bestPrevious: number | null; coins: number } | undefined>();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -35,7 +36,10 @@ export default function GuestSummary({ sessionId, store }: { sessionId: number; 
             .map((s) => s.totalCorrect)
         );
       }
-      setState({ session, bestPrevious });
+      // Every coin this session earned (correct answers and the session bonus) is in the wallet under the session's reward reference.
+      const ref = session ? rewardRef(session) : null;
+      const coins = ref ? loadWallet(store).entries.filter((e) => e.ref === ref && e.amount > 0).reduce((sum, e) => sum + e.amount, 0) : 0;
+      setState({ session, bestPrevious, coins });
     }, 0);
     return () => clearTimeout(timer);
   }, [sessionId, store.key]);
@@ -48,7 +52,7 @@ export default function GuestSummary({ sessionId, store }: { sessionId: number; 
     );
   }
 
-  const { session, bestPrevious } = state;
+  const { session, bestPrevious, coins } = state;
   if (!session) {
     return (
       <Page narrow>
@@ -84,6 +88,7 @@ export default function GuestSummary({ sessionId, store }: { sessionId: number; 
       missed={session.attempts.filter((a) => !a.isCorrect)}
       byType={byType}
       bestPrevious={bestPrevious}
+      coins={coins}
     />
   );
 }

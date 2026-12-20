@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CoinIcon, coinsLabel } from "@/features/rewards/components/coin-icon";
@@ -18,7 +19,10 @@ const SHIELD_SHOW_MS = 6000;
 /** Rewards that arrive within this long of each other (a correct answer and the session bonus) become one message. */
 const MERGE_MS = 1200;
 
-const prettyDay = (day: string): string => {
+/** The practice screens: `/play` (sessions stored on this device) and `/practice/<id>`; their summary pages are not included. */
+const IN_SESSION = /^\/(play|practice\/[^/]+)\/?$/;
+
+const prettyDay =(day: string): string => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 };
@@ -34,6 +38,17 @@ export function CoinToaster() {
   const nextId = useRef(1);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const lastEarn = useRef<{ id: number; at: number; total: number; reasons: string[] } | null>(null);
+  const pathname = usePathname();
+  const inSession = IN_SESSION.test(pathname);
+  const inSessionRef = useRef(inSession);
+  /** Coins earned while a practice session is on screen; shown once, when the session is over. */
+  const held = useRef(0);
+  const flushHeld = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    inSessionRef.current = inSession;
+    if (!inSession) flushHeld.current?.();
+  }, [inSession]);
 
   useEffect(() => {
     const live = timers.current;
@@ -47,11 +62,22 @@ export function CoinToaster() {
       dismissLater(id, ms);
       return id;
     };
+    flushHeld.current = () => {
+      if (held.current <= 0) return;
+      show({ tone: "earn", text: `+${coinsLabel(held.current)}`, detail: "Earned this session" }, SHOW_MS);
+      held.current = 0;
+      lastEarn.current = null;
+    };
 
     const off = onWalletEvent((event) => {
       if (event.kind === "credited") {
         const total = event.entries.reduce((sum, e) => sum + e.amount, 0);
         if (total <= 0) return;
+        // Nothing interrupts a session in progress; its coins are added up and announced when it ends.
+        if (inSessionRef.current) {
+          held.current += total;
+          return;
+        }
         const now = Date.now();
         const reasons = event.entries.map((e) => e.reason);
         const last = lastEarn.current;

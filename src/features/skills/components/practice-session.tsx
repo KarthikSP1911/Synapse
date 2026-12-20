@@ -16,6 +16,8 @@ import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { localFetchFor, summaryHref as summaryUrl } from "@/features/offline/lib/local-store";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "@/features/settings/lib/settings";
 import { inputProblem } from "@/features/skills/lib/answers";
+import { questionFromId } from "@/features/skills/lib/build";
+import { loadAutoSubmitPreference } from "@/lib/app-preferences";
 import { SKILL_META, exerciseLabel } from "@/features/skills/lib/meta";
 import { skillHref } from "@/features/skills/lib/routes";
 import type { AnswerFormat, Outcome, PublicQuestion } from "@/features/skills/lib/types";
@@ -87,6 +89,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
   const router = useRouter();
   const request = localFetchFor(store);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [autoSubmit, setAutoSubmit] = useState(true);
   const [question, setQuestion] = useState<PublicQuestion | null>(null);
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(true);
@@ -134,7 +137,10 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
 
   // Preferences live in localStorage, so they are read after mount.
   useEffect(() => {
-    const timer = setTimeout(() => setSettings(loadSettings()), 0);
+    const timer = setTimeout(() => {
+      setSettings(loadSettings());
+      setAutoSubmit(loadAutoSubmitPreference());
+    }, 0);
     return () => clearTimeout(timer);
   }, []);
 
@@ -374,6 +380,19 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (canSubmit) submitAttempt("answered", answer.trim());
+  };
+
+  /**
+   * Auto-submit: a whole-number answer is sent once it has as many characters as the right answer, so no Submit press is needed.
+   * Decimals, fractions and percentages have no fixed length, so those still use Submit or Enter.
+   */
+  const changeAnswer = (next: string) => {
+    setAnswer(next);
+    if (!autoSubmit || !question || !canAsk) return;
+    const kind = question.answerFormat.kind;
+    if (kind !== "integer" && kind !== "number") return;
+    const expected = questionFromId(question.id)?.answerText;
+    if (expected && /^-?\d+$/.test(expected) && /^-?\d+$/.test(next) && next.length === expected.length) submitAttempt("answered", next);
   };
 
   const paid = usePaidHint({ chargeScope: hintScope?.charge ?? null, cooldownScope: hintScope?.cooldown ?? null });
@@ -629,7 +648,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
               aria-label={`Answer for ${question.prompt}`}
               aria-invalid={problem !== null || undefined}
               value={answer}
-              onChange={(e) => setAnswer(sanitize(question.answerFormat, e.target.value))}
+              onChange={(e) => changeAnswer(sanitize(question.answerFormat, e.target.value))}
               disabled={submitting || feedback !== null || paused}
               placeholder={placeholderFor(question.answerFormat)}
               autoFocus
@@ -754,7 +773,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
         <AnswerKeypad
           format={question.answerFormat}
           disabled={!canAsk}
-          onKey={(key) => setAnswer((current) => sanitize(question.answerFormat, current + key))}
+          onKey={(key) => changeAnswer(sanitize(question.answerFormat, answer + key))}
           onBackspace={() => setAnswer((current) => current.slice(0, -1))}
           action={actionButton}
         />

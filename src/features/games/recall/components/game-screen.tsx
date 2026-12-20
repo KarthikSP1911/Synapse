@@ -10,6 +10,7 @@ import { PerfectLabel, SequenceComparison } from "@/features/games/recall/compon
 import { MAX_RESPONSE_MS } from "@/lib/records";
 import type { SoundPlayer } from "@/lib/sound";
 import { buildTimeline, runTimeline } from "@/lib/timeline";
+import { loadCountdownPreference } from "@/lib/app-preferences";
 import { entriesFromText, sanitizeEntry, validateEntries } from "@/features/games/recall/lib/answer";
 import { generateSequence, nextLength } from "@/features/games/recall/lib/sequence";
 import { scoreRound, type RoundScore } from "@/features/games/recall/lib/scoring";
@@ -44,7 +45,7 @@ export function GameScreen({ config, sound, soundOn, onSoundChange, onFinished, 
   const width = DIGITS_PER_ITEM[config.mode];
   const [index, setIndex] = useState(0);
   const [sequence, setSequence] = useState<string[]>([]);
-  const [phase, setPhase] = useState<Phase>({ kind: "countdown", value: config.countdown });
+  const [phase, setPhase] = useState<Phase>(() => (loadCountdownPreference() ? { kind: "countdown", value: config.countdown } : { kind: "go" }));
   const [entries, setEntries] = useState<string[]>([]);
   const [active, setActive] = useState(0);
   const [problem, setProblem] = useState<{ reason: string; incomplete: number[] } | null>(null);
@@ -78,9 +79,11 @@ export function GameScreen({ config, sound, soundOn, onSoundChange, onFinished, 
       setEntries(emptyEntries(items.length));
       setActive(0);
       setProblem(null);
-      setPhase({ kind: "countdown", value: config.countdown });
+      // With the countdown switched off in Settings the round opens on the short start signal instead of 3-2-1.
+      const countdownFrom = loadCountdownPreference() ? config.countdown : 0;
+      setPhase(countdownFrom > 0 ? { kind: "countdown", value: countdownFrom } : { kind: "go" });
       // Countdown ticks, the start signal, every item and the entry boxes all come from one schedule, so sounds and items stay in step.
-      cancelRef.current = runTimeline(buildTimeline({ flashes: items.length, displayMs: config.displayMs, gapMs: config.gapMs }, config.countdown), (event) => {
+      cancelRef.current = runTimeline(buildTimeline({ flashes: items.length, displayMs: config.displayMs, gapMs: config.gapMs }, countdownFrom), (event) => {
         switch (event.kind) {
           case "count":
             setPhase({ kind: "countdown", value: event.value });
