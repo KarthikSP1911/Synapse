@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Chip, ExercisePicker, Switch } from "@/components/form/choice-controls";
 import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference";
+import { loadAutoSubmitPreference, loadCountdownPreference, saveAutoSubmitPreference, saveCountdownPreference } from "@/lib/app-preferences";
 import {
   CONFIGURABLE_SKILLS,
   DEFAULT_SETTINGS,
@@ -128,17 +129,23 @@ function AppearanceAndSound() {
   // The saved theme is only known in the browser, so the chosen one is marked after mounting to keep the first render identical to the server's.
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [sound, setSound] = useState(true);
+  const [countdown, setCountdown] = useState(true);
+  const [autoSubmit, setAutoSubmit] = useState(true);
   const [clock, updateClock] = useWidgetPrefs();
 
   useEffect(() => {
-    const timer = setTimeout(() => setSound(loadSoundPreference()), 0);
+    const timer = setTimeout(() => {
+      setSound(loadSoundPreference());
+      setCountdown(loadCountdownPreference());
+      setAutoSubmit(loadAutoSubmitPreference());
+    }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sound, theme and clock</CardTitle>
+        <CardTitle>Sound, countdown, theme and clock</CardTitle>
         <CardDescription>For the whole app. These apply as soon as you change them.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -151,11 +158,31 @@ function AppearanceAndSound() {
         <div className="border-t border-border" />
         <Switch
           label="Sound"
-          hint="Countdown, start and result cues in practice and in the games. You can also mute from inside a game."
+          hint="Every sound in the app: countdown, start and result cues, and the study timer alert. The mute buttons in practice and games change this same setting."
           checked={sound}
           onChange={(next) => {
             setSound(next);
             saveSoundPreference(next);
+          }}
+        />
+        <div className="border-t border-border" />
+        <Switch
+          label="Start countdown (3-2-1)"
+          hint="The 3-2-1 before a practice session, a game round or N-Back. Off starts straight away."
+          checked={countdown}
+          onChange={(next) => {
+            setCountdown(next);
+            saveCountdownPreference(next);
+          }}
+        />
+        <div className="border-t border-border" />
+        <Switch
+          label="Auto-submit answers"
+          hint="In practice, your typed answer is sent as soon as it has the right number of digits, with no Submit press. You can still press Submit or Enter."
+          checked={autoSubmit}
+          onChange={(next) => {
+            setAutoSubmit(next);
+            saveAutoSubmitPreference(next);
           }}
         />
         <div className="space-y-3 border-t border-border pt-6">

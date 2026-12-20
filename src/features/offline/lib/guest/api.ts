@@ -62,7 +62,7 @@ const timing = (s: GuestSession): TimedSession => ({
  * What identifies a practice session in the ledger. A signed-in session has the random client id the server also knows
  * (so the device and the server mint the same reward keys); a guest's has no server, so its number and start time do.
  */
-const rewardRef = (s: GuestSession): string => s.clientId ?? `g${s.id}-${s.startedAt}`;
+export const rewardRef = (s: GuestSession): string => s.clientId ?? `g${s.id}-${s.startedAt}`;
 
 /** Pays the session bonus if the session just ended and earned it. Keyed by session, so it can only ever pay once. */
 function awardSessionBonus(store: LocalStore, session: GuestSession): void {

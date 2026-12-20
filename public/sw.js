@@ -14,14 +14,14 @@
  * are only a fallback, so a new worker keeps working copies instead of throwing them away. Bump VERSION
  * only to change the shell files below.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = `mathz-shell-${VERSION}`;
 const ASSET_CACHE = "mathz-assets";
 const PAGE_CACHE = "mathz-pages";
 const KNOWN_CACHES = new Set([SHELL_CACHE, ASSET_CACHE, PAGE_CACHE]);
 
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icon.png", "/brand/synapse-logo.png", "/brand/synapse-splash.png"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icon.png", "/brand/synapse-logo.png"];
 
 const NAV_TIMEOUT_MS = 4000;
 const RSC_TIMEOUT_MS = 6000;
@@ -130,6 +130,13 @@ async function handleNavigation(event, request, url) {
   // Whatever the outcome for this visit, a good response refreshes the stored copy.
   const refresh = network.then((response) => storePage(url, response)).catch(() => {});
   event.waitUntil(refresh);
+
+  // The launch screen opens instantly from the stored copy (the phone's launch logo stays up only until the
+  // first paint); the request above refreshes it for next time. Other screens stay network first.
+  if (url.pathname === "/") {
+    const stored = await findPage(url);
+    if (stored) return stored;
+  }
 
   try {
     return await withTimeout(network, NAV_TIMEOUT_MS);

@@ -67,6 +67,7 @@ export function SessionSummary({
   bestPrevious,
   sessionId,
   local = false,
+  coins,
 }: {
   session: SummarySession;
   missed: MissedQuestion[];
@@ -76,6 +77,8 @@ export function SessionSummary({
   sessionId: number;
   /** The figures come from this browser's local store rather than the server. */
   local?: boolean;
+  /** Total coins this session earned (answers plus the session bonus); left out where the figure is not known. */
+  coins?: number;
 }) {
   const skill = session.skill;
   const isRecord = bestPrevious !== null && session.totalCorrect > bestPrevious;
@@ -132,6 +135,10 @@ export function SessionSummary({
             <StatTile label="Avg response" value={`${(session.averageResponseTimeMs / 1000).toFixed(1)}s`} />
             <StatTile label="Time" value={elapsed} hint={session.pausedMs > 0 ? "excluding pauses" : undefined} />
           </div>
+
+          {coins !== undefined && (
+            <StatTile label="Coins earned" value={coins > 0 ? `+${coins}` : "0"} tone={coins > 0 ? "success" : undefined} hint="Total for this session" />
+          )}
 
           {byType.length > 1 && (
             <Card>

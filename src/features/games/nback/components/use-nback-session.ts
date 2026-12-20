@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { generateSequence, paramsFromConfig } from "@/features/games/nback/lib/generator";
 import { SessionRunner, browserHost, type ResponseStatus, type RunnerResult, type TrialView } from "@/features/games/nback/lib/runner";
+import { loadCountdownPreference } from "@/lib/app-preferences";
 import { LIVES, STREAM_BIT, type NBackConfig, type StreamId, type TrialEvaluation } from "@/features/games/nback/lib/types";
 
 /**
@@ -81,6 +82,11 @@ export function useNBackSession({ config, seed, onFinish }: { config: NBackConfi
 
     const begin = () => {
       clearCountdown();
+      // With the countdown switched off in Settings the session starts straight away.
+      if (!loadCountdownPreference()) {
+        launch();
+        return;
+      }
       changeStage("countdown");
       const tick = (remaining: number) => {
         setCount(remaining);

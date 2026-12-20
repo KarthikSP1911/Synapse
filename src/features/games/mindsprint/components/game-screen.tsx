@@ -11,6 +11,7 @@ import { MAX_RESPONSE_MS } from "@/lib/records";
 import { scoreRound, type RoundOutcome } from "@/features/games/mindsprint/lib/scoring";
 import type { SoundPlayer } from "@/lib/sound";
 import { COUNTDOWN_FROM, buildTimeline, runTimeline } from "@/lib/timeline";
+import { loadCountdownPreference } from "@/lib/app-preferences";
 import { OPERATION_SYMBOL, type Flash, type GeneratedRound, type PlayedRound, type RoundConfig } from "@/features/games/mindsprint/lib/types";
 import type { AnswerFormat } from "@/features/skills/lib/types";
 
@@ -55,7 +56,7 @@ export interface GameScreenProps {
 export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, onSummary, onQuit }: GameScreenProps) {
   const touchKeypad = useTouchKeypad();
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<Phase>({ kind: "countdown", value: COUNTDOWN_FROM });
+  const [phase, setPhase] = useState<Phase>(() => (loadCountdownPreference() ? { kind: "countdown", value: COUNTDOWN_FROM } : { kind: "go" }));
   const [answer, setAnswer] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -83,9 +84,11 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
       setIndex(i);
       setAnswer("");
       setProblem(null);
-      setPhase({ kind: "countdown", value: COUNTDOWN_FROM });
+      // With the countdown switched off in Settings the round opens on the short start signal instead of 3-2-1.
+      const countdownFrom = loadCountdownPreference() ? COUNTDOWN_FROM : 0;
+      setPhase(countdownFrom > 0 ? { kind: "countdown", value: countdownFrom } : { kind: "go" });
       // Countdown ticks, the start signal, every flash and the answer box all come from one schedule, so sounds and numbers stay in step.
-      cancelRef.current = runTimeline(buildTimeline(rounds[i].config), (event) => {
+      cancelRef.current = runTimeline(buildTimeline(rounds[i].config, countdownFrom), (event) => {
         switch (event.kind) {
           case "count":
             setPhase({ kind: "countdown", value: event.value });
