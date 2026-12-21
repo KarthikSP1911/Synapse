@@ -7,6 +7,7 @@ import { SKILLS, type Skill } from "@/features/skills/lib/types";
 import { getViewer } from "@/features/auth/server/auth";
 import { summaryHref } from "@/features/offline/lib/local-store";
 import { parseId } from "@/lib/validation";
+import { analysePractice, usualByType } from "@/features/analysis/lib/practice";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Session summary" };
@@ -28,7 +29,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
   if (!session) notFound();
   const skill = (SKILLS.includes(session.skill as Skill) ? session.skill : "multiplication") as Skill;
 
-  const [missed, byType] = await Promise.all([
+  const [missed, byType, attempts, history] = await Promise.all([
     db
       .select()
       .from(questionAttempts)
@@ -45,6 +46,25 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
       .where(eq(questionAttempts.sessionId, sessionId))
       .groupBy(questionAttempts.exerciseType)
       .orderBy(asc(questionAttempts.exerciseType)),
+    db
+      .select()
+      .from(questionAttempts)
+      .where(eq(questionAttempts.sessionId, sessionId))
+      .orderBy(asc(questionAttempts.createdAt), asc(questionAttempts.id)),
+    // The player's own earlier correct times on this skill (most recent first), which set the solve-quality cut-offs.
+    db
+      .select({ ms: questionAttempts.responseTimeMs, exerciseType: questionAttempts.exerciseType })
+      .from(questionAttempts)
+      .where(
+        and(
+          eq(questionAttempts.userId, user.id),
+          eq(questionAttempts.skill, session.skill),
+          eq(questionAttempts.isCorrect, true),
+          ne(questionAttempts.sessionId, sessionId)
+        )
+      )
+      .orderBy(desc(questionAttempts.createdAt))
+      .limit(1000),
   ]);
 
   // Personal best among earlier timed sessions of the same skill and length.
@@ -81,6 +101,12 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
       }))}
       bestPrevious={bestPrevious}
       sessionId={sessionId}
+      analysis={analysePractice(
+        skill,
+        attempts,
+        history.map((h) => h.ms),
+        usualByType(history.map((h) => ({ exerciseType: h.exerciseType, responseTimeMs: h.ms })))
+      )}
     />
   );
 }

@@ -20,10 +20,10 @@ export function Section({
   const bare = useContext(BareSections);
   const Heading = bare ? "h3" : "h2";
   return (
-    <section className={bare ? undefined : "rounded-xl border border-border bg-card p-5 shadow-card"} aria-label={title}>
+    <section className={bare ? undefined : "rounded-2xl bg-card p-5 shadow-card sm:p-6"} aria-label={title}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-0.5">
-          <Heading className={bare ? "text-sm font-medium" : "text-[15px] font-semibold tracking-tight"}>{title}</Heading>
+          <Heading className={bare ? "font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground" : "font-display text-2xl font-normal uppercase tracking-wide"}>{title}</Heading>
           {/* The explanation is there when asked for, not always on screen. */}
           {description && <HelpTip label={title}>{description}</HelpTip>}
         </div>

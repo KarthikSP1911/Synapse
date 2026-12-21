@@ -24,11 +24,11 @@ export function Chip({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center justify-center rounded-md border text-sm pointer-coarse:h-11 font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] select-none",
+        "inline-flex h-9 items-center justify-center rounded-xl border text-sm pointer-coarse:h-11 font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] select-none",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
         active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border bg-background text-muted-foreground hover:border-input hover:bg-accent hover:text-foreground",
+          ? "border-brand bg-brand font-semibold text-brand-foreground"
+          : "border-transparent bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground",
         className
       )}
     >
@@ -76,7 +76,7 @@ export function ExercisePicker({
                 aria-hidden
                 className={cn(
                   "grid size-4 place-items-center rounded-[4px] border text-[10px] leading-none",
-                  active ? "border-foreground bg-foreground text-background" : "border-input"
+                  active ? "border-brand bg-brand text-brand-foreground" : "border-input"
                 )}
               >
                 {active ? "✓" : ""}
@@ -112,7 +112,7 @@ export function Switch({
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <div className="flex items-center gap-0.5">
-          <p id={id} className="text-sm font-medium">
+          <p id={id} className="text-sm font-medium max-sm:text-[17px]">
             {label}
           </p>
           {hint && <HelpTip label={label}>{hint}</HelpTip>}
@@ -128,14 +128,14 @@ export function Switch({
         className={cn(
           "relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150 pointer-coarse:h-7 pointer-coarse:w-12",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          checked ? "border-foreground bg-foreground" : "border-input bg-secondary"
+          checked ? "border-brand bg-brand" : "border-transparent bg-accent"
         )}
       >
         <span
           aria-hidden
           className={cn(
             "absolute left-0.5 top-1/2 size-4.5 -translate-y-1/2 rounded-full transition-transform duration-150 pointer-coarse:size-5.5",
-            checked ? "translate-x-5 bg-background pointer-coarse:translate-x-5" : "translate-x-0 bg-muted-foreground"
+            checked ? "translate-x-5 bg-brand-foreground pointer-coarse:translate-x-5" : "translate-x-0 bg-muted-foreground"
           )}
         />
       </button>

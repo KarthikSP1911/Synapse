@@ -77,18 +77,18 @@ export function SetupLayout({
       <div className="space-y-4">
         {status}
         <CustomizeContext.Provider value={{ open, setOpen: setChosen }}>
-          <section aria-label="Quick start" className="rounded-xl border border-border bg-card p-5 shadow-card">
+          <section aria-label="Quick start" className="rounded-2xl bg-card p-5 shadow-card sm:p-6">
             {quick}
           </section>
 
           {customize && (
-            <section className="rounded-xl border border-border bg-card shadow-card">
+            <section className="rounded-2xl bg-card shadow-card">
               <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={regionId}
                 onClick={() => setChosen(!open)}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-5 py-3 text-left text-[15px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-5 py-3 text-left font-display text-2xl font-normal uppercase tracking-wide focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Customize
                 <ChevronDown aria-hidden className={cn("size-4 text-muted-foreground transition-transform duration-150", open && "rotate-180")} />
@@ -109,9 +109,9 @@ export function SetupLayout({
 
       <aside className="space-y-4 lg:sticky lg:top-20" aria-label="Session">
         {asideTop}
-        <div className="rounded-xl border border-border bg-card p-5 shadow-card">
+        <div className="rounded-2xl bg-card p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-0.5">
-            <h2 className="text-[15px] font-semibold tracking-tight">Your session</h2>
+            <h2 className="font-display text-2xl font-normal uppercase tracking-wide">Your session</h2>
             {help && (
               <HelpTip label={helpLabel}>
                 <div className="space-y-2">{help}</div>

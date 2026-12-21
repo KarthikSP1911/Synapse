@@ -425,7 +425,7 @@ describe("device storage", () => {
     assert.equal(loadHistory(account)[0].synced, false);
     assert.equal(loadHistory(guest).length, 0);
     // The only other thing a saved session touches is the viewer's own wallet (the coins it earned), under the same per-viewer key.
-    assert.ok([...storage.items.keys()].every((k) => k.endsWith(":recall") || k.endsWith(":wallet")));
+    assert.ok([...storage.items.keys()].every((k) => k.endsWith(":recall") || k.endsWith(":wallet") || k.endsWith(":ratings")));
     assert.ok([...storage.items.keys()].filter((k) => k.endsWith(":wallet")).every((k) => k.startsWith(account.key)));
   });
 

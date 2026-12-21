@@ -1,3 +1,4 @@
+import { game2048Performance } from "@/features/rating/lib/performance";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { game2048Counts } from "@/features/progress/lib/streak";
@@ -16,6 +17,8 @@ import { CELLS, MAX_TILE, WIN_TILE, type GameState, type Grid, type SessionData,
 export type StoredSession = Stored<SessionData>;
 
 export const game2048History = createLocalHistory<SessionData>({
+  rating: game2048Performance,
+  ratingKey: "game:game2048",
   suffix: "game2048",
   parse: dataOrNull(parseSessionData),
   countsAsActivity: game2048Counts,

@@ -68,7 +68,7 @@ export function SummaryScreen({
           {data.rounds.map((round, index) => {
             const score = scored.rounds[index];
             return (
-              <li key={index} className="rounded-xl border border-border bg-card shadow-card">
+              <li key={index} className="rounded-2xl bg-card shadow-card">
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                     <span className="grid size-7 shrink-0 place-items-center rounded-md bg-secondary font-mono text-xs font-semibold tabular-nums">{index + 1}</span>

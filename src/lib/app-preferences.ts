@@ -26,3 +26,34 @@ export const loadCountdownPreference = (): boolean => load(COUNTDOWN_KEY);
 export const saveCountdownPreference = (enabled: boolean): void => save(COUNTDOWN_KEY, enabled);
 export const loadAutoSubmitPreference = (): boolean => load(AUTO_SUBMIT_KEY);
 export const saveAutoSubmitPreference = (enabled: boolean): void => save(AUTO_SUBMIT_KEY, enabled);
+
+export type KeypadLayout = "telephone" | "calculator";
+
+const KEYPAD_KEY = "mathz:keypad";
+const KEYPAD_EVENT = "mathz:keypad-change";
+
+export function loadKeypadLayout(): KeypadLayout {
+  try {
+    return localStorage.getItem(KEYPAD_KEY) === "calculator" ? "calculator" : "telephone";
+  } catch {
+    return "telephone";
+  }
+}
+
+export function saveKeypadLayout(layout: KeypadLayout): void {
+  try {
+    localStorage.setItem(KEYPAD_KEY, layout);
+  } catch {
+    // Remembering the choice is a convenience only.
+  }
+  window.dispatchEvent(new Event(KEYPAD_EVENT));
+}
+
+export function subscribeKeypadLayout(onChange: () => void): () => void {
+  window.addEventListener(KEYPAD_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(KEYPAD_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}

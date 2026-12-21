@@ -111,6 +111,38 @@ function addition(left: number, right: number): Core {
   };
 }
 
+/** Three numbers added at once: the first two, then the third. */
+function addition3(a: number, b: number, c: number): Core {
+  const first = a + b;
+  const sum = first + c;
+  return {
+    concept: `addition3:${digitCount(Math.max(a, b, c))}d`,
+    prompt: `${a} + ${b} + ${c}`,
+    answerFormat: { kind: "integer" },
+    answerText: String(sum),
+    expected: rat(sum),
+    hint: `Add ${a} and ${b} first, then add ${c}.`,
+    explanation: `${a} + ${b} = ${first}, then ${first} + ${c} = ${sum}.`,
+  };
+}
+
+/** Three numbers: a − b − c, or a − b + c. Worked left to right. */
+function subtraction3(a: number, b: number, c: number, plus: boolean): Core {
+  const first = a - b;
+  const result = plus ? first + c : first - c;
+  const sign = plus ? "+" : "−";
+  return {
+    concept: `subtraction3:${digitCount(Math.max(a, b, c))}d`,
+    prompt: `${a} − ${b} ${sign} ${c}`,
+    // Signed for every question, so the answer box never gives away whether the result is negative.
+    answerFormat: { kind: "integer", signed: true },
+    answerText: String(result),
+    expected: rat(result),
+    hint: `Work from left to right: ${a} − ${b} first, then ${plus ? "add" : "subtract"} ${c}.`,
+    explanation: `${a} − ${b} = ${first}, then ${first} ${sign} ${c < 0 ? `(${c})` : c} = ${result}.`,
+  };
+}
+
 function subtraction(left: number, right: number): Core {
   const result = left - right;
   const big = Math.max(left, right);
@@ -567,9 +599,9 @@ function buildCore(spec: QuestionSpec): Core {
     case "multiplication":
       return multiplication(spec.left, spec.right);
     case "addition":
-      return addition(spec.left, spec.right);
+      return spec.exerciseType === "add3" ? addition3(spec.a, spec.b, spec.c) : addition(spec.left, spec.right);
     case "subtraction":
-      return subtraction(spec.left, spec.right);
+      return spec.exerciseType === "subtract3" ? subtraction3(spec.a, spec.b, spec.c, spec.plus) : subtraction(spec.left, spec.right);
     case "division":
       return division(spec.dividend, spec.divisor);
     case "percentage":

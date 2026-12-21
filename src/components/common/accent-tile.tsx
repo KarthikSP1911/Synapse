@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Brain, Crown, Grid3x3, LayoutGrid, LayoutTemplate, Route, Zap, type LucideIcon } from "lucide-react";
+import { Bomb, Brain, CircleDot, Crown, Grid3x3, LayoutGrid, LayoutTemplate, Route, Square, Swords, Zap, type LucideIcon } from "lucide-react";
 import { NBackIcon } from "@/components/common/nback-icon";
 import { SKILL_ICONS } from "@/components/common/skill-icon";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,10 @@ const ICONS: Record<AccentId, LucideIcon> = {
   zip: Route,
   patches: LayoutTemplate,
   nback: NBackIcon,
+  minesweeper: Bomb,
+  gomoku: CircleDot,
+  dotsboxes: Square,
+  abilityduel: Swords,
 };
 
 /** Puts an item's accent on an element, so `AccentTile` and `.accent-label` inside it can read `--accent`. */

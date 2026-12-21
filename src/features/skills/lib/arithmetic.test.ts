@@ -42,7 +42,12 @@ describe("arithmetic question ids", () => {
       "addition:0:5", // operands start at 1
       "addition:5:10000", // five digits
       "addition:05:3", // not canonical
-      "addition:1:2:3",
+      "addition:1:2:3:4", // four numbers
+      "addition:1:2:3:m", // addition has no sign letter
+      "subtraction:9:2:3", // three-number subtraction needs a closing m or p
+      "subtraction:9:2:3:x",
+      "subtraction:9:2:3:m:1",
+      "addition:1:0:3",
       "subtraction:5:5", // the answer would be zero
       "division:84:1", // dividing by one
       "division:5:7", // dividend must be larger
@@ -78,7 +83,7 @@ describe("addition", () => {
 
   it("keeps operands to the chosen digit counts", () => {
     for (const question of questionsOf(additive("addition", [3], [1]))) {
-      assert.ok(question.skill === "addition");
+      assert.ok(question.skill === "addition" && question.exerciseType === "add");
       assert.ok(question.left >= 100 && question.left <= 999 && question.right >= 1 && question.right <= 9);
     }
   });
@@ -88,13 +93,13 @@ describe("subtraction", () => {
   it("never asks for a negative answer unless allowed", () => {
     const pool = questionsOf(additive("subtraction", [1, 2, 3], [1, 2, 3]));
     assert.ok(pool.length > 0);
-    for (const question of pool) assert.ok(question.skill === "subtraction" && question.left > question.right, question.id);
+    for (const question of pool) assert.ok(question.skill === "subtraction" && question.exerciseType === "subtract" && question.left > question.right, question.id);
   });
 
   it("includes negative answers when allowed", () => {
     const pool = questionsOf(additive("subtraction", [2], [2], true));
-    assert.ok(pool.some((x) => x.skill === "subtraction" && x.left < x.right));
-    assert.ok(pool.some((x) => x.skill === "subtraction" && x.left > x.right));
+    assert.ok(pool.some((x) => x.skill === "subtraction" && x.exerciseType === "subtract" && x.left < x.right));
+    assert.ok(pool.some((x) => x.skill === "subtraction" && x.exerciseType === "subtract" && x.left > x.right));
   });
 
   it("has no questions when the second number must be longer but negatives are off", () => {
@@ -229,5 +234,84 @@ describe("arithmetic config validation", () => {
     assert.equal(parseConfig({ skill: "division", dividendDigits: [2], divisorDigits: [1] }).ok, false);
     assert.ok(parseConfig({ skill: "subtraction", leftDigits: [2], rightDigits: [2], allowNegative: true }).ok);
     assert.ok(parseConfig({ skill: "division", dividendDigits: [2], divisorDigits: [1], decimals: false }).ok);
+  });
+});
+
+describe("three numbers at once", () => {
+  it("round-trips ids and rebuilds the same question", () => {
+    for (const id of ["addition:47:18:26", "subtraction:85:27:14:m", "subtraction:85:27:14:p", "subtraction:10:50:5:m"]) {
+      assert.ok(parseQuestionId(id), id);
+      assert.equal(q(id).id, id);
+    }
+  });
+
+  it("builds the sums with worked explanations", () => {
+    const add = q("addition:47:18:26");
+    assert.equal(add.prompt, "47 + 18 + 26");
+    assert.equal(add.answerText, "91");
+    assert.match(add.explanation ?? "", /47 \+ 18 = 65, then 65 \+ 26 = 91/);
+    assert.equal(q("subtraction:85:27:14:m").prompt, "85 − 27 − 14");
+    assert.equal(q("subtraction:85:27:14:m").answerText, "44");
+    assert.equal(q("subtraction:85:27:14:p").prompt, "85 − 27 + 14");
+    assert.equal(q("subtraction:85:27:14:p").answerText, "72");
+    assert.equal(q("subtraction:10:50:5:m").answerText, "-45");
+  });
+
+  it("accepts a typed answer, including a negative one", () => {
+    assert.equal(status("addition:47:18:26", "91"), "correct");
+    assert.equal(status("addition:47:18:26", "90"), "incorrect");
+    assert.equal(status("subtraction:10:50:5:m", "-45"), "correct");
+  });
+
+  const three = (skill: "addition" | "subtraction", terms: "two" | "three" | "mixed", extra = {}) => {
+    const parsed = parseConfig({ skill, leftDigits: [2], rightDigits: [1, 2], terms, allowNegative: false, ...extra });
+    assert.ok(parsed.ok, JSON.stringify(parsed));
+    return parsed.config;
+  };
+
+  it("builds only the chosen kind of question", () => {
+    const kinds = (config: PracticeConfig) => new Set(questionsOf(config).map((x) => (x.skill === "addition" || x.skill === "subtraction" ? x.exerciseType : "")));
+    assert.deepEqual([...kinds(three("addition", "two"))], ["add"]);
+    assert.deepEqual([...kinds(three("addition", "three"))], ["add3"]);
+    assert.deepEqual([...kinds(three("addition", "mixed"))].sort(), ["add", "add3"]);
+    assert.deepEqual([...kinds(three("subtraction", "three"))], ["subtract3"]);
+    assert.deepEqual([...kinds(three("subtraction", "mixed"))].sort(), ["subtract", "subtract3"]);
+  });
+
+  it("keeps all three numbers to the chosen digit counts", () => {
+    for (const x of questionsOf(three("addition", "three"))) {
+      assert.ok(x.skill === "addition" && x.exerciseType === "add3");
+      assert.ok(x.a >= 10 && x.a <= 99, x.id);
+      assert.ok(x.b >= 1 && x.b <= 99 && x.c >= 1 && x.c <= 99, x.id);
+    }
+  });
+
+  it("never asks for a zero or negative answer unless negatives are allowed", () => {
+    for (const x of questionsOf(three("subtraction", "three"))) {
+      assert.ok(Number(x.answerText) > 0, `${x.id} -> ${x.answerText}`);
+    }
+    const withNegatives = questionsOf(three("subtraction", "three", { allowNegative: true }));
+    assert.ok(withNegatives.some((x) => Number(x.answerText) < 0));
+    assert.ok(withNegatives.every((x) => Number(x.answerText) !== 0));
+  });
+
+  it("uses both signs in three-number subtraction and gives the same pool every time", () => {
+    const config = three("subtraction", "three");
+    const ids = buildPool(config).map((x) => x.id);
+    assert.ok(ids.some((id) => id.endsWith(":m")) && ids.some((id) => id.endsWith(":p")));
+    assert.deepEqual(ids, buildPool(config).map((x) => x.id));
+  });
+
+  it("treats a saved config without terms as two numbers and rejects a bad value", () => {
+    const old = parseConfig({ skill: "addition", leftDigits: [1], rightDigits: [1] });
+    assert.ok(old.ok && old.config.skill === "addition" && old.config.exerciseTypes.join() === "add");
+    assert.equal(parseConfig({ skill: "addition", leftDigits: [1], rightDigits: [1], terms: "four" }).ok, false);
+  });
+
+  it("accepts three-number ids that are in the pool, and no others", () => {
+    const config = three("addition", "three");
+    const [first] = buildPool(config);
+    assert.ok(poolHas(config, first.id));
+    assert.equal(poolHas(config, "addition:47:38"), false);
   });
 });

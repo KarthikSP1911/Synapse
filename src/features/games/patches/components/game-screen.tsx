@@ -250,7 +250,7 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   };
 
   return (
-    <div className="play-screen play-below-lg sdk-screen py-3 lg:container lg:py-8" data-won={finished ? "true" : undefined}>
+    <div className="play-screen play-below-lg sdk-screen py-3 lg:container lg:py-4" data-won={finished ? "true" : undefined}>
       <div className="sdk-layout mx-auto flex min-h-0 w-full flex-1 flex-col gap-2 lg:grid lg:max-w-5xl lg:flex-none lg:grid-cols-[minmax(0,34rem)_20rem] lg:justify-center lg:gap-8">
         <section aria-label="Game" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:block lg:flex-none lg:space-y-3">
           <div data-timer-clear="soft" className="sdk-side flex items-center justify-between gap-2">

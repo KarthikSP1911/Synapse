@@ -68,7 +68,7 @@ export function PuzzleResultScreen({
         <StatTile label="Solved" value={data.hintsUsed === 0 ? "On your own" : "With help"} tone={data.hintsUsed === 0 ? "success" : undefined} />
       </div>
 
-      <section aria-labelledby={id} className="rounded-xl border border-border bg-card p-5 shadow-card">
+      <section aria-labelledby={id} className="rounded-2xl bg-card p-5 shadow-card">
         <h2 id={id} className="text-[15px] font-semibold tracking-tight">
           How the score adds up
         </h2>

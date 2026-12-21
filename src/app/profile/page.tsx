@@ -18,6 +18,7 @@ import { logoutAction } from "@/features/auth/server/auth-actions";
 import { getActivityByDay, getActivityDays, getSkillSummaries, getTotalAnswered } from "@/features/progress/server/progress-queries";
 import { SKILL_META, SKILL_ORDER } from "@/features/skills/lib/meta";
 import { cn } from "@/lib/utils";
+import { BackButton } from "@/features/analysis/components/back-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile" };
@@ -30,13 +31,17 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function GuestProfile() {
   return (
     <Page>
+      <div className="flex items-center gap-4 sm:hidden">
+        <BackButton label="Back to practice" href="/" />
+        <h1 className="text-2xl font-semibold">Profile</h1>
+      </div>
       <div className="flex min-w-0 items-center gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
           <UserRound className="size-7" />
         </span>
         <div className="min-w-0 space-y-1">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Profile</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Guest</h1>
+          <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground max-sm:hidden">Profile</p>
+          <p className="font-display text-3xl font-normal uppercase tracking-wide sm:text-4xl max-sm:font-sans max-sm:text-xl max-sm:font-semibold max-sm:normal-case max-sm:tracking-normal">Guest</p>
           <p className="text-sm text-muted-foreground">Your progress is saved in this browser only.</p>
         </div>
       </div>
@@ -98,12 +103,16 @@ export default async function ProfilePage() {
 
   return (
     <Page>
+      <div className="flex items-center gap-4 sm:hidden">
+        <BackButton label="Back to practice" href="/" />
+        <h1 className="text-2xl font-semibold">Profile</h1>
+      </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar id={user.avatar} className="size-16 sm:size-20" />
           <div className="min-w-0 space-y-1">
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Profile</p>
-            <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl" title={name}>
+            <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground max-sm:hidden">Profile</p>
+            <h1 className="truncate font-display text-3xl font-normal uppercase tracking-wide sm:text-4xl" title={name}>
               {name}
             </h1>
             {user.username && user.displayName && <p className="truncate text-sm text-muted-foreground">@{user.username}</p>}

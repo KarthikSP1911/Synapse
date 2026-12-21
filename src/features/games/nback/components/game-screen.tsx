@@ -1,5 +1,6 @@
 "use client";
 
+import { CountdownDisplay } from "@/components/common/countdown-display";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Flag, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -129,10 +130,7 @@ export function GameScreen({ config, seed, onFinish, onQuit }: { config: NBackCo
 
               {stage === "countdown" && !paused && (
                 <div className="nb-overlay" aria-live="polite">
-                  <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Get ready</p>
-                  <p key={count} className="animate-pop font-mono text-7xl font-semibold tabular-nums">
-                    {count}
-                  </p>
+                  <CountdownDisplay step={{ kind: "count", value: count }} size="sm" />
                 </div>
               )}
 

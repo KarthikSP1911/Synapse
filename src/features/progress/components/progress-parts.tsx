@@ -24,10 +24,10 @@ export function SkillFilterNav({ active }: { active: SkillFilter }) {
           href={value === "all" ? "/progress" : `/progress?skill=${value}`}
           aria-current={value === active ? "page" : undefined}
           className={cn(
-            "inline-flex h-9 shrink-0 items-center gap-1.5 pointer-coarse:h-11 rounded-md border px-3 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
+            "inline-flex h-9 shrink-0 items-center gap-1.5 pointer-coarse:h-11 rounded-xl border px-3 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
             value === active
-              ? "border-foreground bg-foreground text-background"
-              : "border-border bg-background text-muted-foreground hover:border-input hover:bg-accent hover:text-foreground"
+              ? "border-brand bg-brand font-semibold text-brand-foreground"
+              : "border-transparent bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
           )}
         >
           {value !== "all" && <SkillIcon skill={value} className="size-3.5" />}

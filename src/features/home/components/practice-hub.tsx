@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Brain, Calculator, Puzzle, Swords, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { guestSkillSummaries } from "@/features/offline/lib/guest/progress";
@@ -19,51 +21,86 @@ import { computeStats as computePatchesStats } from "@/features/games/patches/li
 import { loadGame as loadPatchesGame, loadHistory as loadPatchesHistory } from "@/features/games/patches/lib/storage";
 import { computeStats as computeNbackStats, hubSummary as nbackSummary } from "@/features/games/nback/lib/stats";
 import { loadHistory as loadNbackHistory } from "@/features/games/nback/lib/storage";
+import { loadStats as loadDuelStats } from "@/features/games/abilityduel/lib/storage";
+import { loadMinesweeperStats } from "@/features/games/minesweeper/lib/stats";
+import { loadGomokuStats } from "@/features/games/gomoku/lib/stats";
+import { loadDotsStats } from "@/features/games/dotsboxes/lib/stats";
+import { LEVELS as MINE_LEVELS } from "@/features/games/minesweeper/lib/engine";
 import { loadGuestData } from "@/features/offline/lib/guest/storage";
-import { SKILL_META, SKILL_ORDER } from "@/features/skills/lib/meta";
-import { skillHref } from "@/features/skills/lib/routes";
+import { CATEGORIES, isCategoryId, type CategoryId, type HubItem } from "@/features/home/lib/categories";
+import { INITIAL_RATING } from "@/features/rating/lib/elo";
+import { loadRatings } from "@/features/rating/lib/storage";
 import type { Skill } from "@/features/skills/lib/types";
 import type { SkillSummary } from "@/features/progress/server/progress-queries";
-import { AccentTile, accentStyle } from "@/components/common/accent-tile";
-import type { AccentId } from "@/lib/accent";
+import { accentStyle } from "@/components/common/accent-tile";
 
-/** A card on the hub: a skill or a game. Each one opens its own page. */
-function HubCard({
-  href,
-  title,
-  description,
-  accent,
-  progress,
-  due = 0,
-}: {
-  href: string;
-  title: string;
-  description: string;
-  accent: AccentId;
-  progress?: string;
-  /** Reviews that are due; shown beside the icon when above zero. */
-  due?: number;
-}) {
+/** A card on the hub: a skill or a game, with its rating. Each one opens its own page. */
+function HubCard({ item, rating, progress, due = 0 }: { item: HubItem; rating: number; progress?: string; due?: number }) {
   return (
     <Link
-      href={href}
+      href={item.href}
       data-accent-host
-      style={accentStyle(accent)}
+      style={accentStyle(item.accent)}
       className={cn(
-        "flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-5 text-left shadow-card transition-[color,background-color,border-color,transform,translate,scale,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-6px_color-mix(in_oklab,var(--accent)_45%,transparent)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "group flex flex-col rounded-2xl bg-card p-5 text-left transition-colors duration-150",
+        // No lift or glow: only a slight lightening for a mouse, and a quick press shade for a finger.
+        "[@media(hover:hover)]:hover:bg-secondary active:bg-secondary",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       )}
     >
-      <span className="flex w-full items-center justify-between gap-2">
-        <AccentTile id={accent} />
-        {due > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">{due} due</span>}
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-md bg-background/70 px-2 py-1 font-label text-[10px] font-bold leading-none text-muted-foreground">
+          Rating: <span className="tabular-nums text-[var(--accent)]">{rating.toLocaleString()}</span>
+        </span>
+        {due > 0 && <span className="rounded-md bg-warning-soft px-2 py-1 font-label text-[10px] font-bold leading-none text-warning">{due} DUE</span>}
       </span>
-      <span>
-        <span className="accent-label block text-[15px] font-semibold tracking-tight">{title}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-muted-foreground dark:text-muted-foreground/75">{description}</span>
+      <span className="mt-6 block">
+        <span className="flex items-center justify-between gap-2">
+          <span className="block font-display text-5xl uppercase leading-[0.92]">{item.title}</span>
+          <span aria-hidden className="shrink-0 text-[9px] leading-none text-[var(--accent)]">▶</span>
+        </span>
+        <span className="mt-2 line-clamp-2 sm:min-h-[2.6em] font-label text-[11px] font-medium uppercase leading-snug text-muted-foreground sm:text-[10px]">{item.tagline}</span>
+        {progress && <span className="mt-1 block font-label text-[10px] font-semibold tabular-nums text-muted-foreground/80">{progress}</span>}
       </span>
-      {progress && <span className="mt-auto font-mono text-xs tabular-nums text-muted-foreground">{progress}</span>}
     </Link>
+  );
+}
+
+const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = { math: Calculator, memory: Brain, puzzle: Puzzle, strategy: Swords };
+const TAB_STORAGE_KEY = "mathz:hub-tab";
+
+/** The four category tiles. The selected one is filled with its colour and ringed; the label sits under it. */
+function CategoryTabs({ selected, onSelect }: { selected: CategoryId; onSelect: (id: CategoryId) => void }) {
+  return (
+    <div role="tablist" aria-label="Categories" className="grid grid-cols-4 gap-3 sm:gap-5">
+      {CATEGORIES.map((category) => {
+        const active = category.id === selected;
+        const Icon = CATEGORY_ICONS[category.id];
+        return (
+          <button
+            key={category.id}
+            type="button"
+            role="tab"
+            id={`tab-${category.id}`}
+            aria-selected={active}
+            aria-controls="hub-panel"
+            onClick={() => onSelect(category.id)}
+            style={accentStyle(category.accent)}
+            className="group flex flex-col items-center gap-2.5 focus-visible:outline-none"
+          >
+            <span
+              className={cn(
+                "grid h-[4.25rem] w-full sm:h-20 place-items-center rounded-2xl transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring",
+                active ? "bg-[var(--accent)] text-neutral-900 outline outline-1 outline-offset-[3px] outline-[var(--accent)]" : "bg-card text-[var(--accent)] [@media(hover:hover)]:group-hover:bg-secondary"
+              )}
+            >
+              <Icon className="size-7 sm:size-8" aria-hidden />
+            </span>
+            <span className={cn("font-label text-[10px] font-bold uppercase tracking-wider transition-colors", active ? "text-[var(--accent)]" : "text-muted-foreground")}>{category.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -77,6 +114,10 @@ interface GameProgress {
   zip: string | null;
   patches: string | null;
   nback: string | null;
+  minesweeper: string | null;
+  gomoku: string | null;
+  dotsboxes: string | null;
+  abilityduel: string | null;
 }
 
 /** A note while a game is saved or nothing has been solved yet; null when never played. */
@@ -85,9 +126,28 @@ function puzzleProgress(stats: { attempted: number }, unfinished: boolean): stri
   return stats.attempted > 0 ? "No puzzle solved yet" : null;
 }
 
+/** "3 won of 5 played" over a game's per-level records; null when never played. */
+function winsSummary(levels: { won: number; drawn: number; lost: number }[]): string | null {
+  const won = levels.reduce((n, l) => n + l.won, 0);
+  const played = levels.reduce((n, l) => n + l.won + l.drawn + l.lost, 0);
+  return played > 0 ? `${won.toLocaleString()} won of ${played.toLocaleString()} played` : null;
+}
+
+function duelSummary(): string | null {
+  const stats = loadDuelStats();
+  return stats.played > 0 ? `${stats.won.toLocaleString()} won of ${stats.played.toLocaleString()} played` : null;
+}
+
+function minesSummary(store: NonNullable<ReturnType<typeof useLocalStore>>): string | null {
+  const stats = loadMinesweeperStats(store);
+  const levels = MINE_LEVELS.map((l) => stats[l]);
+  const played = levels.reduce((n, l) => n + l.played, 0);
+  return played > 0 ? `${levels.reduce((n, l) => n + l.won, 0).toLocaleString()} won of ${played.toLocaleString()} played` : null;
+}
+
 function useGameProgress(): GameProgress {
   const store = useLocalStore();
-  const [progress, setProgress] = useState<GameProgress>({ mindsprint: null, recall: null, sudoku: null, game2048: null, queens: null, zip: null, patches: null, nback: null });
+  const [progress, setProgress] = useState<GameProgress>({ mindsprint: null, recall: null, sudoku: null, game2048: null, queens: null, zip: null, patches: null, nback: null, minesweeper: null, gomoku: null, dotsboxes: null, abilityduel: null });
 
   useEffect(() => {
     if (!store) return;
@@ -106,9 +166,13 @@ function useGameProgress(): GameProgress {
         zip: puzzleProgress(computeZipStats(loadZipHistory(store), zipSaved?.difficulty ?? null), zipSaved !== null),
         patches: puzzleProgress(computePatchesStats(loadPatchesHistory(store), patchesSaved?.difficulty ?? null), patchesSaved !== null),
         nback: nbackSummary(computeNbackStats(loadNbackHistory(store))),
+        minesweeper: minesSummary(store),
+        gomoku: winsSummary(Object.values(loadGomokuStats(store))),
+        dotsboxes: winsSummary(Object.values(loadDotsStats(store))),
         game2048: load2048Game(store) ? "Game in progress" : games2048.gamesPlayed > 0 ? "No score yet" : null,
         sudoku: unfinished ? `${DIFFICULTY_LABEL[unfinished.difficulty]} game in progress` : solved > 0 ? `${solved.toLocaleString()} solved · ${Math.floor((solved * 100) / sudokuGames.length)}% completed` : sudokuGames.length > 0 ? "No puzzle solved yet" : null,
         mindsprint: null,
+        abilityduel: duelSummary(),
         recall: recall.single.sessions + recall.pair.sessions > 0 ? (longest.length > 0 ? `Longest recall ${longest.join(" · ")}` : "No perfect recall yet") : null,
       });
     }, 0);
@@ -118,28 +182,7 @@ function useGameProgress(): GameProgress {
   return progress;
 }
 
-function GamesRow() {
-  const progress = useGameProgress();
-  return (
-    <section id="games" aria-labelledby="games-heading" className="scroll-mt-20 space-y-3">
-      <h2 id="games-heading" className="text-sm font-medium text-muted-foreground">
-        Games
-      </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <HubCard href="/games/mindsprint" title="MindSprint" accent="mindsprint" description="Numbers flash by. Calculate in your head, then give the result." progress={progress.mindsprint ?? undefined} />
-        <HubCard href="/games/recall" title="Number Recall" accent="recall" description="Memorise digits or number pairs, then type them back in order." progress={progress.recall ?? undefined} />
-        <HubCard href="/games/sudoku" title="Sudoku" accent="sudoku" description="Fill the grid so every row, column and box holds 1 to 9." progress={progress.sudoku ?? undefined} />
-        <HubCard href="/games/2048" title="2048" accent="game2048" description="Slide and merge matching tiles to reach 2048." progress={progress.game2048 ?? undefined} />
-        <HubCard href="/games/queens" title="Queens" accent="queens" description="Place queens using logic so every row, column and colored region satisfies the rules." progress={progress.queens ?? undefined} />
-        <HubCard href="/games/zip" title="Zip" accent="zip" description="Connect numbered checkpoints with one continuous path that fills the entire grid." progress={progress.zip ?? undefined} />
-        <HubCard href="/games/patches" title="Patches" accent="patches" description="Divide the grid into patches that each hold one clue and match its area and shape." progress={progress.patches ?? undefined} />
-        <HubCard href="/games/n-back" title="N-Back" accent="nback" description="Spot when a position, color or letter matches the one from n steps back." progress={progress.nback ?? undefined} />
-      </div>
-    </section>
-  );
-}
-
-/** The home screen: a card for each skill and game. Every card opens its own page; the options live there. */
+/** The home screen: four category tabs, each with a card per skill or game. Every card opens its own page; the options live there. */
 export default function PracticeHub({
   summaries = null,
 }: {
@@ -147,7 +190,11 @@ export default function PracticeHub({
   summaries?: Record<Skill, SkillSummary> | null;
 }) {
   const store = useLocalStore();
+  const searchParams = useSearchParams();
+  const progress = useGameProgress();
   const [localSummaries, setLocalSummaries] = useState<Record<Skill, SkillSummary> | null>(null);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [remembered, setRemembered] = useState<CategoryId | null>(null);
 
   // A guest's figures are always the device's. An account's are too once the device holds its history.
   useEffect(() => {
@@ -155,36 +202,54 @@ export default function PracticeHub({
     const timer = setTimeout(() => {
       const data = loadGuestData(store.key);
       if (!store.syncable || Object.keys(data.stats).length > 0) setLocalSummaries(guestSkillSummaries(data));
+      setRatings(loadRatings(store));
     }, 0);
     return () => clearTimeout(timer);
   }, [store]);
 
+  // The last tab used lives in localStorage, so it is read after mount; a tab named in the address always wins.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(TAB_STORAGE_KEY);
+        if (isCategoryId(saved)) setRemembered(saved);
+      } catch {
+        // Storage unavailable: start on Math.
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const fromUrl = searchParams.get("tab");
+  const selected: CategoryId = isCategoryId(fromUrl) ? fromUrl : (remembered ?? "math");
+  const category = CATEGORIES.find((c) => c.id === selected) ?? CATEGORIES[0];
+
+  const select = (id: CategoryId) => {
+    setRemembered(id);
+    try {
+      localStorage.setItem(TAB_STORAGE_KEY, id);
+    } catch {
+      // Not remembered; the address still carries the tab.
+    }
+    // replaceState, not push: Back leaves the hub instead of stepping through tabs, and returning from a game lands on this tab.
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", id);
+    window.history.replaceState(null, "", `?${params.toString()}`);
+  };
+
   const shown = localSummaries ?? summaries;
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="skills-heading" className="space-y-3">
-        <h2 id="skills-heading" className="text-sm font-medium text-muted-foreground">
-          Skills
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {SKILL_ORDER.map((id) => {
-          const summary = shown?.[id];
-          return (
-            <HubCard
-              key={id}
-              href={skillHref(id)}
-              title={SKILL_META[id].title}
-              description={SKILL_META[id].description}
-              accent={id}
-              due={summary?.due ?? 0}
-              progress={summary && summary.attempts > 0 ? `${summary.attempts.toLocaleString()} answered · ${summary.accuracy}%` : undefined}
-            />
-          );
+    <div className="mx-auto max-w-3xl space-y-6 pt-1">
+      <CategoryTabs selected={selected} onSelect={select} />
+      <section id="hub-panel" role="tabpanel" aria-labelledby={`tab-${category.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
+        {category.items.map((item) => {
+          const summary = item.skill ? shown?.[item.skill] : undefined;
+          const gameProgress = item.gameId ? progress[item.gameId] : null;
+          const skillProgress = summary && summary.attempts > 0 ? `${summary.attempts.toLocaleString()} answered · ${summary.accuracy}%` : undefined;
+          return <HubCard key={item.ratingKey} item={item} rating={ratings[item.ratingKey] ?? INITIAL_RATING} due={summary?.due ?? 0} progress={gameProgress ?? skillProgress} />;
         })}
-        </div>
       </section>
-      <GamesRow />
     </div>
   );
 }

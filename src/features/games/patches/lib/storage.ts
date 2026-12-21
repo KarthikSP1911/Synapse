@@ -1,3 +1,4 @@
+import { puzzlePerformance } from "@/features/rating/lib/performance";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { isDifficulty, type Difficulty } from "@/features/games/shared/lib/puzzle-session";
@@ -20,6 +21,8 @@ import { DEFAULT_SETTINGS, type GameState, type Patch, type PatchesPuzzle, type 
 export type StoredSession = Stored<SessionData>;
 
 export const patchesHistory = createLocalHistory<SessionData>({
+  rating: (d) => puzzlePerformance("patches", d),
+  ratingKey: "game:patches",
   suffix: "patches",
   parse: dataOrNull(parseSessionData),
   countsAsActivity: patchesCounts,

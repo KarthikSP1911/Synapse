@@ -1,12 +1,31 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Synapse mark: the half-circuit, half-colour brain in `public/brand/synapse-logo.png` (transparent, cropped
- * square). The header, splash and install prompt show it through this component; the favicon, Apple icon and
- * PWA icons are the same image on a black tile (`app/icon.png`, `app/apple-icon.png`, `public/icons/`).
+ * The Synapse symbol: a glowing node with two branches that end in smaller nodes, a synapse. It is drawn in
+ * `currentColor`, which is the brand colour unless a caller sets another. The app icons (`app/icon.png`,
+ * `app/apple-icon.png`, `public/icons/`, `public/brand/synapse-logo.png`) are the same shapes on a dark tile.
  */
-export function LogoMark({ className, src = "/brand/synapse-logo.png" }: { className?: string; src?: string }) {
-  // A plain <img>: the file is tiny, static and precached, so the optimizer would only add a request.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" aria-hidden width={512} height={512} className={cn("object-contain", className)} />;
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden className={cn("shrink-0 text-brand", className)}>
+      <circle cx="18" cy="26" r="13" fill="currentColor" opacity="0.2" />
+      <g stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
+        <line x1="18" y1="26" x2="35" y2="11" />
+        <line x1="18" y1="26" x2="37" y2="36" />
+      </g>
+      <circle cx="35" cy="11" r="4.6" fill="currentColor" />
+      <circle cx="37" cy="36" r="3.6" fill="currentColor" />
+      <circle cx="18" cy="26" r="8.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The symbol with SYNAPSE beside it, set in the display font. */
+export function Wordmark({ className, markClassName }: { className?: string; markClassName?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark className={cn("size-8", markClassName)} />
+      <span className="font-display text-[1.7rem] uppercase leading-none tracking-wide">Synapse</span>
+    </span>
+  );
 }

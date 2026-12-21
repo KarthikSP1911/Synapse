@@ -155,7 +155,7 @@ export function RewardsShop() {
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Your coins</p>
+            <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your coins</p>
             <p className="flex items-center gap-2.5 text-4xl font-semibold tracking-tight tabular-nums" aria-live="polite">
               <CoinIcon className="size-8" />
               {formatCoins(balance)}

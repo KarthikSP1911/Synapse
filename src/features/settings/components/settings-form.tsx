@@ -13,7 +13,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Chip, ExercisePicker, Switch } from "@/components/form/choice-controls";
 import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference";
-import { loadAutoSubmitPreference, loadCountdownPreference, saveAutoSubmitPreference, saveCountdownPreference } from "@/lib/app-preferences";
+import {
+  loadAutoSubmitPreference,
+  loadCountdownPreference,
+  loadKeypadLayout,
+  saveAutoSubmitPreference,
+  saveCountdownPreference,
+  saveKeypadLayout,
+  type KeypadLayout,
+} from "@/lib/app-preferences";
 import {
   CONFIGURABLE_SKILLS,
   DEFAULT_SETTINGS,
@@ -51,7 +59,7 @@ function SliderField({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor={id} className="text-sm font-medium">
+        <Label htmlFor={id} className="text-sm font-medium max-sm:text-[17px]">
           {label}
         </Label>
         <span className="rounded-md border border-border bg-secondary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
@@ -90,7 +98,7 @@ function ToggleField({
     <div className="flex items-start gap-3">
       <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} className="mt-0.5" />
       <div className="space-y-1">
-        <Label htmlFor={id} className="text-sm font-medium">
+        <Label htmlFor={id} className="text-sm font-medium max-sm:text-[17px]">
           {label}
         </Label>
         <p className="text-sm text-muted-foreground">{help}</p>
@@ -115,6 +123,10 @@ const timeLimits = [
 const exerciseOptions = (skill: ConfigurableSkill) =>
   EXERCISE_TYPES[skill].map((value) => ({ value, ...EXERCISE_META[skill][value] }));
 
+/** On phones the sections are flat and edge to edge, like a native settings list: a small tracked label, then rows. */
+const SECTION = "max-sm:gap-3 max-sm:rounded-none max-sm:bg-transparent max-sm:py-6 max-sm:shadow-none max-sm:border-b max-sm:border-border max-sm:overflow-visible";
+const SECTION_TITLE = "max-sm:font-label max-sm:text-xs max-sm:font-semibold max-sm:tracking-[0.2em] max-sm:text-muted-foreground";
+
 const THEMES = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
@@ -131,6 +143,7 @@ function AppearanceAndSound() {
   const [sound, setSound] = useState(true);
   const [countdown, setCountdown] = useState(true);
   const [autoSubmit, setAutoSubmit] = useState(true);
+  const [keypad, setKeypad] = useState<KeypadLayout>("telephone");
   const [clock, updateClock] = useWidgetPrefs();
 
   useEffect(() => {
@@ -138,17 +151,18 @@ function AppearanceAndSound() {
       setSound(loadSoundPreference());
       setCountdown(loadCountdownPreference());
       setAutoSubmit(loadAutoSubmitPreference());
+      setKeypad(loadKeypadLayout());
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sound, countdown, theme and clock</CardTitle>
+    <Card className={SECTION}>
+      <CardHeader className="max-sm:px-0">
+        <CardTitle className={SECTION_TITLE}>Sound, countdown, theme and clock</CardTitle>
         <CardDescription>For the whole app. These apply as soon as you change them.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="max-sm:px-0 space-y-6">
         <Switch
           label="Display clock"
           hint="The floating study timer. Turning it off hides it (a running timer keeps going and still alerts you when time is up)."
@@ -186,7 +200,25 @@ function AppearanceAndSound() {
           }}
         />
         <div className="space-y-3 border-t border-border pt-6">
-          <p className="text-sm font-medium">Theme</p>
+          <p className="text-sm font-medium max-sm:text-[17px]">Number pad (touch devices)</p>
+          <div className="grid max-w-sm grid-cols-2 gap-2" role="group" aria-label="Number pad layout">
+            {(["telephone", "calculator"] as const).map((value) => (
+              <Chip
+                key={value}
+                active={keypad === value}
+                onClick={() => {
+                  setKeypad(value);
+                  saveKeypadLayout(value);
+                }}
+              >
+                {value === "telephone" ? "Telephone" : "Calculator"}
+              </Chip>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">Telephone puts 1-2-3 on top; Calculator puts 7-8-9 on top.</p>
+        </div>
+        <div className="space-y-3 border-t border-border pt-6">
+          <p className="text-sm font-medium max-sm:text-[17px]">Theme</p>
           <div className="grid max-w-sm grid-cols-3 gap-2" role="group" aria-label="Theme">
             {THEMES.map(({ value, label }) => (
               <Chip key={value} active={mounted && theme === value} onClick={() => setTheme(value)}>
@@ -203,12 +235,12 @@ function AppearanceAndSound() {
 function WalletCard() {
   const { balance, ready } = useWallet();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Wallet</CardTitle>
+    <Card className={SECTION}>
+      <CardHeader className="max-sm:px-0">
+        <CardTitle className={SECTION_TITLE}>Wallet</CardTitle>
         <CardDescription>Coins you have earned from practice and games.</CardDescription>
       </CardHeader>
-      <CardContent className="flex items-center justify-between gap-4">
+      <CardContent className="max-sm:px-0 flex items-center justify-between gap-4">
         <span aria-label={ready ? coinsLabel(balance) : "Loading balance"} className="inline-flex items-center gap-2 font-mono text-lg font-semibold tabular-nums">
           <CoinIcon className="size-5" />
           {ready ? formatCoins(balance) : "…"}
@@ -242,14 +274,14 @@ export default function SettingsForm() {
 
       <WalletCard />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Training behaviour</CardTitle>
+      <Card className={SECTION}>
+        <CardHeader className="max-sm:px-0">
+          <CardTitle className={SECTION_TITLE}>Training behaviour</CardTitle>
           <CardDescription>
             Adjust how the adaptive algorithm selects questions. Applies to new sessions of every skill, including mistake reviews.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="max-sm:px-0 space-y-8">
           <SliderField
             id="weak-focus"
             label="Focus on weaknesses"
@@ -275,7 +307,7 @@ export default function SettingsForm() {
           />
           <div className="border-t border-border" />
           <div className="space-y-2">
-            <p className="text-sm font-medium">Spaced repetition</p>
+            <p className="text-sm font-medium max-sm:text-[17px]">Spaced repetition</p>
             <p className="text-sm text-muted-foreground">
               Every skill uses the same five Leitner boxes. A question you answer correctly without a hint moves up a box and comes back after{" "}
               {REVIEW_INTERVAL_DAYS.join(", ")} days; a miss, skip or timeout sends it back to box 1. Due questions are favoured when picking what to ask.
@@ -284,14 +316,14 @@ export default function SettingsForm() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Practice defaults</CardTitle>
+      <Card className={SECTION}>
+        <CardHeader className="max-sm:px-0">
+          <CardTitle className={SECTION_TITLE}>Practice defaults</CardTitle>
           <CardDescription>What the setup screen starts with. You can still change it for each session.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="max-sm:px-0 space-y-8">
           <div className="space-y-3">
-            <p className="text-sm font-medium">Difficulty</p>
+            <p className="text-sm font-medium max-sm:text-[17px]">Difficulty</p>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Default difficulty">
               {DIFFICULTIES.map((d) => (
                 <Chip key={d} active={settings.difficulty === d} onClick={() => update({ difficulty: d })}>
@@ -306,7 +338,7 @@ export default function SettingsForm() {
 
           {CONFIGURABLE_SKILLS.map((skill) => (
             <div key={skill} className="space-y-3 border-t border-border pt-8">
-              <p className="text-sm font-medium">{SKILL_META[skill].title}: exercise types</p>
+              <p className="text-sm font-medium max-sm:text-[17px]">{SKILL_META[skill].title}: exercise types</p>
               <ExercisePicker
                 options={exerciseOptions(skill)}
                 selected={settings.enabledExercises[skill]}
@@ -316,7 +348,7 @@ export default function SettingsForm() {
           ))}
 
           <div className="space-y-3 border-t border-border pt-8">
-            <p className="text-sm font-medium">Default session</p>
+            <p className="text-sm font-medium max-sm:text-[17px]">Default session</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Default session length">
               {sessionChoices.map(({ value, label }) => (
                 <Chip key={value} active={settings.defaultSession === value} onClick={() => update({ defaultSession: value })} className="px-2 text-[13px]">
@@ -328,14 +360,14 @@ export default function SettingsForm() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Display and timing</CardTitle>
+      <Card className={SECTION}>
+        <CardHeader className="max-sm:px-0">
+          <CardTitle className={SECTION_TITLE}>Display and timing</CardTitle>
           <CardDescription>How the practice screen behaves. Animations follow your system&apos;s reduced-motion setting.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="max-sm:px-0 space-y-8">
           <div className="space-y-3">
-            <p className="text-sm font-medium">Time limit per question</p>
+            <p className="text-sm font-medium max-sm:text-[17px]">Time limit per question</p>
             <div className="grid grid-cols-4 gap-2" role="group" aria-label="Time limit per question">
               {timeLimits.map(({ value, label }) => (
                 <Chip key={value} active={settings.questionTimeLimit === value} onClick={() => update({ questionTimeLimit: value })}>

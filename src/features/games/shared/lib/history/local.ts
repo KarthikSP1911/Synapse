@@ -2,6 +2,8 @@ import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { recordActivityDay } from "@/features/offline/lib/activity-days";
 import { awardGrants } from "@/features/rewards/lib/service";
 import type { Grant } from "@/features/rewards/lib/types";
+import type { RatingResult } from "@/features/rating/lib/elo";
+import { recordRating } from "@/features/rating/lib/storage";
 
 /**
  * Finished-game history on this device, shared by the games that keep their own history (MindSprint, Number
@@ -36,9 +38,13 @@ interface LocalHistoryOptions<T extends HistoryItem> {
    * the same session is saved twice: every reward has a key made from the session, and a key pays only once.
    */
   grants?: (session: T) => Grant[];
+  /** What a saved session says about the player's skill (see `src/features/rating`); null when it is too short to judge. Counted once per session. */
+  rating?: (session: T) => RatingResult | null;
+  /** The rating this game's results move, e.g. `game:queens`. Required with `rating`. */
+  ratingKey?: string;
 }
 
-export function createLocalHistory<T extends HistoryItem>({ suffix, parse, countsAsActivity, grants }: LocalHistoryOptions<T>) {
+export function createLocalHistory<T extends HistoryItem>({ suffix, parse, countsAsActivity, grants, rating, ratingKey }: LocalHistoryOptions<T>) {
   const keyFor = (storeKey: string): string => `${storeKey}:${suffix}`;
 
   function read(key: string): Stored<T>[] {
@@ -106,6 +112,7 @@ export function createLocalHistory<T extends HistoryItem>({ suffix, parse, count
       const saved = write(key, sessions);
       if (saved && (countsAsActivity?.(data) ?? true)) recordActivityDay(store, data.endedAt);
       if (saved && grants) awardGrants(store, grants(data));
+      if (saved && rating && ratingKey) recordRating(store, ratingKey, data.clientId, rating(data));
       return saved;
     },
 

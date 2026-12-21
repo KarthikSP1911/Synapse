@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { gunzipSync } from "node:zlib";
 import { createLocalFetch } from "@/features/offline/lib/guest/api";
 import { loadGuestData, saveGuestData, userStorageKey, MAX_GUEST_SESSIONS } from "@/features/offline/lib/guest/storage";
-import { IDLE_UPLOAD_MS, batches, pendingCount, syncUser, type SyncDeps } from "./client";
+import { IDLE_UPLOAD_MS, STATS_CHECK_MS, batches, pendingCount, syncUser, type SyncDeps } from "./client";
 
 class MemoryStorage {
   private items = new Map<string, string>();
@@ -241,6 +241,93 @@ describe("syncUser", () => {
     const result = await syncUser(USER, server.deps);
     assert.equal(result.ok && result.pulledStats, false);
     assert.deepEqual(loadGuestData(KEY).stats, {});
+  });
+});
+
+describe("statistics refresh", () => {
+  const stat = (totalAttempts: number) => ({
+    questionId: "multiplication:6:7",
+    skill: "multiplication",
+    exerciseType: "multiply",
+    concept: "multiplication:6",
+    difficulty: "beginner",
+    prompt: "6 × 7",
+    totalAttempts,
+    correctAttempts: totalAttempts,
+    incorrectAttempts: 0,
+    hintedAttempts: 0,
+    accuracy: 100,
+    averageResponseTimeMs: 900,
+    fastestResponseTimeMs: 800,
+    slowestResponseTimeMs: 1000,
+    currentCorrectStreak: totalAttempts,
+    currentIncorrectStreak: 0,
+    bestCorrectStreak: totalAttempts,
+    weaknessScore: 5,
+    box: 4,
+    dueAt: null,
+    lastAttemptedAt: NOW,
+  });
+
+  /** A server that versions its snapshot with an ETag and answers 304 to a device that already has it. */
+  function versionedServer() {
+    const state = { etag: '"v1"', stats: [stat(9)] };
+    const requests: { url: string; ifNoneMatch: string | null }[] = [];
+    const at = { now: NOW };
+    const deps: SyncDeps = {
+      now: () => at.now,
+      fetch: (async (url: string, init?: RequestInit) => {
+        const ifNoneMatch = new Headers(init?.headers).get("If-None-Match");
+        requests.push({ url, ifNoneMatch });
+        if (url === "/api/sync/state") {
+          if (ifNoneMatch === state.etag) return new Response(null, { status: 304, headers: { ETag: state.etag } });
+          return Response.json({ userId: USER, stats: state.stats }, { headers: { ETag: state.etag } });
+        }
+        const body = bodyOf(init);
+        return Response.json({ synced: (body?.sessions ?? []).map((s) => ({ clientId: s.clientId, id: 1, stored: s.attempts.length })), rejected: [] });
+      }) as typeof fetch,
+    };
+    const statePulls = () => requests.filter((r) => r.url === "/api/sync/state");
+    return { state, deps, at, statePulls };
+  }
+
+  it("does not ask for the statistics again on every sync while nothing was uploaded", async () => {
+    const server = versionedServer();
+    await syncUser(USER, server.deps);
+    assert.equal(server.statePulls().length, 1);
+    await syncUser(USER, server.deps);
+    await syncUser(USER, server.deps);
+    assert.equal(server.statePulls().length, 1, "later syncs inside the check interval leave the server alone");
+  });
+
+  it("after the interval asks with its version, and a 304 keeps the statistics it has", async () => {
+    const server = versionedServer();
+    await syncUser(USER, server.deps);
+    server.at.now += STATS_CHECK_MS + 1;
+    const result = await syncUser(USER, server.deps);
+    assert.equal(result.ok && result.pulledStats, false);
+    assert.deepEqual(server.statePulls().map((r) => r.ifNoneMatch), [null, '"v1"']);
+    assert.equal(loadGuestData(KEY).stats["multiplication:6:7"].totalAttempts, 9);
+
+    // Practice on another device changes the version: the next check downloads the new snapshot.
+    server.state.etag = '"v2"';
+    server.state.stats = [stat(12)];
+    server.at.now += STATS_CHECK_MS + 1;
+    const changed = await syncUser(USER, server.deps);
+    assert.equal(changed.ok && changed.pulledStats, true);
+    assert.equal(loadGuestData(KEY).stats["multiplication:6:7"].totalAttempts, 12);
+  });
+
+  it("downloads the statistics right after an upload, whatever the interval", async () => {
+    const server = versionedServer();
+    await syncUser(USER, server.deps);
+    await playSession(1);
+    server.state.etag = '"v2"';
+    server.state.stats = [stat(10)];
+    const result = await syncUser(USER, server.deps);
+    assert.deepEqual(result, { ok: true, uploaded: 1, rejected: 0, pulledStats: true });
+    assert.equal(server.statePulls().length, 2);
+    assert.equal(loadGuestData(KEY).stats["multiplication:6:7"].totalAttempts, 10);
   });
 });
 

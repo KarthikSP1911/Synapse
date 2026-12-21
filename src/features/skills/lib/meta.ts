@@ -63,9 +63,11 @@ export const EXERCISE_META: { [S in Skill]: Record<string, ExerciseMeta> } = {
   },
   addition: {
     add: { label: "Addition", description: "a + b" },
+    add3: { label: "Three numbers", description: "a + b + c" },
   },
   subtraction: {
     subtract: { label: "Subtraction", description: "a − b" },
+    subtract3: { label: "Three numbers", description: "a − b ± c" },
   },
   division: {
     divide: { label: "Division", description: "a ÷ b" },

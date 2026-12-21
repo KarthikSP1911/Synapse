@@ -56,7 +56,7 @@ export function ResultScreen({
       </div>
 
       {data.completed && (
-        <section aria-labelledby="sdk-score-heading" className="rounded-xl border border-border bg-card p-5 shadow-card">
+        <section aria-labelledby="sdk-score-heading" className="rounded-2xl bg-card p-5 shadow-card">
           <h2 id="sdk-score-heading" className="text-[15px] font-semibold tracking-tight">
             How the score adds up
           </h2>

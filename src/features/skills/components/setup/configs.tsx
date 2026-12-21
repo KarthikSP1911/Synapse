@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { EXERCISE_META } from "@/features/skills/lib/meta";
-import { EXERCISE_TYPES, MAX_DIGITS, MAX_DIVISOR_DIGITS } from "@/features/skills/lib/types";
+import { EXERCISE_TYPES, MAX_DIGITS, MAX_DIVISOR_DIGITS, type Terms } from "@/features/skills/lib/types";
 import { MAX_BASE } from "@/features/skills/lib/ids";
 import type { SetupState } from "@/features/skills/lib/practice/setup-state";
 import { Chip, ExercisePicker } from "@/components/form/choice-controls";
@@ -167,9 +167,27 @@ function ChoicePair({
   );
 }
 
+const TERMS_LABEL: Record<Terms, string> = { two: "2 numbers", three: "3 numbers", mixed: "Mixed" };
+
+/** How many numbers each question has: two, three, or a mix of both in one session. */
+function TermsPicker({ value, example, onChange }: { value: Terms; example: string; onChange: (next: Terms) => void }) {
+  return (
+    <Section title="Numbers per question" description={`Two numbers, or three at once (${example}). Mixed asks both kinds in one session.`}>
+      <div className="grid max-w-md grid-cols-3 gap-2" role="group" aria-label="Numbers per question">
+        {(["two", "three", "mixed"] as const).map((terms) => (
+          <Chip key={terms} active={value === terms} onClick={() => onChange(terms)}>
+            {TERMS_LABEL[terms]}
+          </Chip>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function AdditionConfig({ state, onChange }: { state: SetupState["addition"]; onChange: (next: SetupState["addition"]) => void }) {
   return (
     <div className="grid gap-6">
+      <TermsPicker value={state.terms} example="47 + 18 + 26" onChange={(terms) => onChange({ ...state, terms })} />
       <DigitPicker
         title="First number"
         description="How many digits the number on the left can have."
@@ -178,8 +196,8 @@ export function AdditionConfig({ state, onChange }: { state: SetupState["additio
         onChange={(leftDigits) => onChange({ ...state, leftDigits })}
       />
       <DigitPicker
-        title="Second number"
-        description="How many digits the number on the right can have."
+        title={state.terms === "two" ? "Second number" : "Other numbers"}
+        description={state.terms === "two" ? "How many digits the number on the right can have." : "How many digits the second and third numbers can have."}
         max={MAX_DIGITS}
         selected={state.rightDigits}
         onChange={(rightDigits) => onChange({ ...state, rightDigits })}
@@ -197,6 +215,7 @@ export function SubtractionConfig({
 }) {
   return (
     <div className="grid gap-6">
+      <TermsPicker value={state.terms} example="85 − 27 − 14 or 85 − 27 + 14" onChange={(terms) => onChange({ ...state, terms })} />
       <DigitPicker
         title="First number"
         description="The number you subtract from."
@@ -205,15 +224,15 @@ export function SubtractionConfig({
         onChange={(leftDigits) => onChange({ ...state, leftDigits })}
       />
       <DigitPicker
-        title="Second number"
-        description="The number you take away."
+        title={state.terms === "two" ? "Second number" : "Other numbers"}
+        description={state.terms === "two" ? "The number you take away." : "The second and third numbers, which are taken away or added."}
         max={MAX_DIGITS}
         selected={state.rightDigits}
         onChange={(rightDigits) => onChange({ ...state, rightDigits })}
       />
       <ChoicePair
         title="Answers"
-        description="Negative answers come from questions like 23 − 58, so they need the second number to be able to be larger."
+        description="Negative answers come from questions like 23 − 58, so they need the other numbers to be able to be larger."
         value={state.allowNegative}
         options={{ off: "Positive only", on: "Include negatives" }}
         onChange={(allowNegative) => onChange({ ...state, allowNegative })}

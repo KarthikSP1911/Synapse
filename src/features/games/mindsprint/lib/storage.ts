@@ -1,3 +1,4 @@
+import { mindsprintPerformance } from "@/features/rating/lib/performance";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { dataOrNull } from "@/lib/records";
 import { DEFAULT_SETUP, copyRound, parseSetup, type MindSprintSetup } from "./config";
@@ -15,6 +16,8 @@ export { MAX_STORED_SESSIONS } from "@/features/games/shared/lib/history/local";
 export type StoredSession = Stored<SessionData>;
 
 export const mindsprintHistory = createLocalHistory<SessionData>({
+  rating: mindsprintPerformance,
+  ratingKey: "game:mindsprint",
   suffix: "mindsprint",
   parse: dataOrNull(parseSessionData),
   grants: sessionGrants,

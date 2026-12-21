@@ -92,7 +92,7 @@ export function ResultScreen({
         <StatTile label="Time" value={clock(data.durationMs)} hint={config.unlimited ? `${result.trialsPlayed} flashes` : `${result.trialsPlayed} of ${sessionTrials(config)} flashes`} />
       </div>
 
-      <section aria-labelledby="nb-summary" className="rounded-xl border border-border bg-card p-5 shadow-card">
+      <section aria-labelledby="nb-summary" className="rounded-2xl bg-card p-5 shadow-card">
         <h2 id="nb-summary" className="text-lg font-semibold tracking-tight">
           Session
         </h2>
@@ -117,7 +117,7 @@ export function ResultScreen({
             const s = result.perStream[stream]!;
             const acc = pct(s.accuracy);
             return (
-              <li key={stream} className="rounded-xl border border-border bg-card p-4 shadow-card">
+              <li key={stream} className="rounded-2xl bg-card p-4 shadow-card">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[15px] font-semibold">{STREAM_LABEL[stream]}</span>
                   <span className="font-mono text-sm font-semibold tabular-nums">{acc}%</span>
@@ -139,7 +139,7 @@ export function ResultScreen({
       </section>
 
       {config.adaptive && (
-        <section aria-labelledby="nb-next" className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-card">
+        <section aria-labelledby="nb-next" className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card">
           {suggested > config.n ? <TrendingUp className="size-5 shrink-0 text-success" aria-hidden /> : suggested < config.n ? <TrendingDown className="size-5 shrink-0 text-warning" aria-hidden /> : <Minus className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
           <div>
             <h2 id="nb-next" className="text-sm font-semibold">

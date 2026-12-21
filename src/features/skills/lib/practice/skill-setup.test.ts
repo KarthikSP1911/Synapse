@@ -100,7 +100,7 @@ describe("remembered skill options", () => {
 
   it("keeps the good fields of a damaged record and defaults the rest", () => {
     const parsed = parseSkillSetup("subtraction", { leftDigits: [3], rightDigits: "many", allowNegative: "yes" }, fresh());
-    assert.deepEqual(parsed.subtraction, { leftDigits: [3], rightDigits: fresh().subtraction.rightDigits, allowNegative: false });
+    assert.deepEqual(parsed.subtraction, { leftDigits: [3], rightDigits: fresh().subtraction.rightDigits, allowNegative: false, terms: "two" });
   });
 
   it("rejects out-of-range numbers and unknown exercise types", () => {
@@ -137,4 +137,29 @@ describe("remembered skill options", () => {
     storage.setItem("mathz:focus:division", "everything");
     assert.equal(loadFocus("division"), "adaptive");
   });
+});
+
+describe("numbers per question", () => {
+  for (const skill of ["addition", "subtraction"] as const) {
+    it(`${skill}: starts on two numbers and turns into the matching exercise types`, () => {
+      assert.equal(fresh()[skill].terms, "two");
+      const types = (terms: "two" | "three" | "mixed") => {
+        const built = configFromState(skill, { ...fresh(), [skill]: { ...fresh()[skill], terms } });
+        assert.ok(built.ok);
+        return built.config.skill === skill ? built.config.exerciseTypes.join() : "";
+      };
+      const [one, three] = skill === "addition" ? ["add", "add3"] : ["subtract", "subtract3"];
+      assert.equal(types("two"), one);
+      assert.equal(types("three"), three);
+      assert.equal(types("mixed"), `${one},${three}`);
+    });
+
+    it(`${skill}: remembers the choice, ignores a bad one, and counts it as customised`, () => {
+      const parsed = parseSkillSetup(skill, { terms: "three" }, fresh());
+      assert.equal(parsed[skill].terms, "three");
+      assert.equal(parseSkillSetup(skill, { terms: "seven" }, fresh())[skill].terms, "two");
+      assert.equal(isCustomized(skill, parsed, fresh()), true);
+      assert.equal(isCustomized(skill, fresh(), fresh()), false);
+    });
+  }
 });

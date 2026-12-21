@@ -128,9 +128,9 @@ export function SetupScreen({
                     aria-label={OPERATION_LABEL[op]}
                     onClick={() => toggleOperation(op)}
                     className={cn(
-                      "flex h-11 items-center justify-center gap-2 rounded-lg border text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
+                      "flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98]",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      active ? "border-foreground bg-foreground text-background" : "border-border bg-background text-muted-foreground hover:border-input hover:bg-accent hover:text-foreground"
+                      active ? "border-brand bg-brand font-semibold text-brand-foreground" : "border-transparent bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
                     )}
                   >
                     <span aria-hidden className="font-mono text-lg leading-none">

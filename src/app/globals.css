@@ -40,28 +40,42 @@
   --chart-1: #0a0a0a;
   --chart-2: #0070f3;
 
-  --radius: 0.5rem;
+  --grade-zap: #a21caf;
+  --grade-rush: #0e7490;
+  --grade-pace: #3f7d0a;
+  --grade-crawl: #b45309;
+  --grade-freeze: #c2261b;
+
+  /* Matiks-inspired: one neon brand accent + one colour per game category. */
+  --brand: #3f7d0a;
+  --brand-foreground: #ffffff;
+  --cat-math: #a16207;
+  --cat-memory: #0369a1;
+  --cat-puzzle: #15803d;
+  --cat-strategy: #be185d;
+
+  --radius: 0.875rem;
   --grid-line: rgb(0 0 0 / 0.045);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 16px -8px rgb(0 0 0 / 0.2);
   --shadow-pop: 0 8px 30px rgb(0 0 0 / 0.08);
 }
 
 .dark {
-  --background: #0b0d14;
+  --background: #171717;
   --foreground: #ededed;
-  --card: #12151f;
+  --card: #252525;
   --card-foreground: #ededed;
-  --popover: #12151f;
+  --popover: #252525;
   --popover-foreground: #ededed;
   --primary: #ededed;
-  --primary-foreground: #0b0d14;
-  --secondary: #1a1e2c;
+  --primary-foreground: #171717;
+  --secondary: #292929;
   --secondary-foreground: #ededed;
-  --muted: #0f121b;
-  --muted-foreground: #a0a8bc;
-  --accent: #1c2132;
-  --border: #23283a;
-  --input: #2d3350;
+  --muted: #1f1f1f;
+  --muted-foreground: #a2a2a2;
+  --accent: #3a3a3a;
+  --border: #2e2e2e;
+  --input: #464646;
   --ring: #52a8ff;
   --link: #52a8ff;
 
@@ -75,14 +89,29 @@
   --chart-1: #ededed;
   --chart-2: #52a8ff;
 
+  --grade-zap: #f06bff;
+  --grade-rush: #22d3ee;
+  --grade-pace: #a3e635;
+  --grade-crawl: #fbbf24;
+  --grade-freeze: #ff6b57;
+
+  --brand: #a3e635;
+  --brand-foreground: #111111;
+  --cat-math: #facc15;
+  --cat-memory: #4fadf5;
+  --cat-puzzle: #22c55e;
+  --cat-strategy: #ec4899;
+
   --grid-line: rgb(255 255 255 / 0.05);
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: none;
   --shadow-pop: 0 8px 30px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-nunito-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-bebas-neue), Impact, "Arial Narrow", sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -101,10 +130,21 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-grade-zap: var(--grade-zap);
+  --color-grade-rush: var(--grade-rush);
+  --color-grade-pace: var(--grade-pace);
+  --color-grade-crawl: var(--grade-crawl);
+  --color-grade-freeze: var(--grade-freeze);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-link: var(--link);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-cat-math: var(--cat-math);
+  --color-cat-memory: var(--cat-memory);
+  --color-cat-puzzle: var(--cat-puzzle);
+  --color-cat-strategy: var(--cat-strategy);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -263,11 +303,6 @@
   }
 }
 
-/* The logo's rainbow, soft pastel, as the underline of the current nav tab. */
-.spectrum-underline {
-  background: linear-gradient(90deg, #ff6b81, #ffb257, #ffd95e, #5fd98a, #5cc8ff, #a78bfa, #f472b6);
-}
-
 /* The card's own border takes the accent while it is previewed (hover or keyboard focus). Fill and text stay put. */
 [data-accent-host]:focus-visible {
   border-color: var(--accent);
@@ -297,6 +332,84 @@
   [data-accent-host]:hover .accent-label {
     color: var(--label);
   }
+}
+
+/*
+  "Calculating result…" hourglass (see ResultReveal), drawn like a cartoon: lime glass, orange and peach sand, a tilt
+  that rocks, a white swoosh and a shadow. One 1.6 s cycle: the top bulb drains while the bottom fills, then the glass
+  flips. The flipped glass looks exactly like the start, so the loop has no seam.
+*/
+@keyframes hg-top {
+  0% { transform: translateY(0); }
+  68%, 100% { transform: translateY(44px); }
+}
+@keyframes hg-bottom {
+  0% { transform: translateY(44px); }
+  68%, 100% { transform: translateY(0); }
+}
+@keyframes hg-stream {
+  0%, 4% { opacity: 0; }
+  10%, 66% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes hg-spin {
+  0%, 70% { transform: rotate(0deg); }
+  92%, 100% { transform: rotate(180deg); }
+}
+@keyframes hg-rock {
+  from { transform: rotate(5deg); }
+  to { transform: rotate(17deg); }
+}
+@keyframes hg-swoosh {
+  0%, 66%, 94%, 100% { opacity: 0; }
+  76%, 86% { opacity: 1; }
+}
+@keyframes hg-shadow {
+  from { transform: scaleX(1); opacity: 0.35; }
+  to { transform: scaleX(0.8); opacity: 0.22; }
+}
+@keyframes hg-dot {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+.hg-rock { animation: hg-rock 0.8s ease-in-out infinite alternate; transform-origin: 50px 112px; }
+.hg-spin { animation: hg-spin 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; transform-origin: 50px 60px; }
+.hg-top { animation: hg-top 1.6s linear infinite; }
+.hg-bottom { animation: hg-bottom 1.6s linear infinite; }
+.hg-stream { animation: hg-stream 1.6s linear infinite; }
+.hg-swoosh { animation: hg-swoosh 1.6s linear infinite; }
+.hg-shadow { animation: hg-shadow 0.8s ease-in-out infinite alternate; transform-origin: 50px 118px; }
+.hg-dot { animation: hg-dot 1.2s ease-in-out infinite; }
+.hg-dot:nth-child(2) { animation-delay: 0.2s; }
+.hg-dot:nth-child(3) { animation-delay: 0.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .hg-rock, .hg-spin, .hg-top, .hg-bottom, .hg-stream, .hg-swoosh, .hg-shadow, .hg-dot { animation: none; }
+  .hg-rock { transform: rotate(12deg); }
+  .hg-top, .hg-bottom { transform: translateY(22px); }
+  .hg-swoosh { opacity: 0; }
+}
+
+/* The 3, 2, 1, GO countdown (see CountdownDisplay): the number slams in, a ring pulses out, GO! pops with a tilt. */
+@keyframes cd-slam {
+  0% { transform: scale(1.8); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes cd-ring {
+  0% { transform: scale(0.55); opacity: 0.8; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+@keyframes cd-go {
+  0% { transform: scale(0.5) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(1.1) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+}
+.cd-num { animation: cd-slam 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.cd-ring { animation: cd-ring 0.9s ease-out both; }
+.cd-go { animation: cd-go 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cd-num, .cd-ring, .cd-go { animation: none; }
+  .cd-ring { opacity: 0; }
 }
 
 @keyframes shake {
