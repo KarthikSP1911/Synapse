@@ -154,7 +154,7 @@ export async function syncUser(userId: number, deps: SyncDeps = defaultDeps()): 
 
     let pulledStats = false;
     if (loadGuestData(key).sessions.every((s) => s.synced !== false)) {
-      pulledStats = await pullStats(userId, deps);
+      pulledStats = await pullStats(userId, deps, uploaded > 0);
     }
     return { ok: true, uploaded, rejected: rejectedCount, pulledStats };
   } catch {
@@ -163,18 +163,67 @@ export async function syncUser(userId: number, deps: SyncDeps = defaultDeps()): 
   }
 }
 
-/** Replaces the device's per-question statistics with the account's. Only called when nothing local is waiting to upload. */
-async function pullStats(userId: number, deps: SyncDeps): Promise<boolean> {
-  const res = await request(deps, "/api/sync/state");
+/**
+ * With nothing uploaded, the account's statistics only change through practice on another device, so they are
+ * checked at most this often. Sync runs every minute, on every navigation and whenever the app comes back to the
+ * front: without this, each of those would read every statistics row of the account.
+ */
+export const STATS_CHECK_MS = 5 * 60 * 1000;
+
+interface StatsVersion {
+  /** The server's ETag for the snapshot the device holds. */
+  etag: string;
+  checkedAt: number;
+}
+
+const statsVersionKey = (userId: number) => `mathz:stats-version:${userId}`;
+
+function readStatsVersion(userId: number): StatsVersion | null {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(statsVersionKey(userId)) ?? "null");
+    const v = parsed as Partial<StatsVersion> | null;
+    return v && typeof v.etag === "string" && typeof v.checkedAt === "number" ? { etag: v.etag, checkedAt: v.checkedAt } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStatsVersion(userId: number, version: StatsVersion): void {
+  try {
+    localStorage.setItem(statsVersionKey(userId), JSON.stringify(version));
+  } catch {
+    // Storage unavailable: the next sync downloads the snapshot again, which is only slower.
+  }
+}
+
+/**
+ * Replaces the device's per-question statistics with the account's. Only called when nothing local is waiting to upload.
+ * `changed` says this sync uploaded practice, so the account's figures are certainly newer than the device's. Otherwise
+ * the server is asked only every `STATS_CHECK_MS`, and with the version the device holds it answers 304 (one small
+ * aggregate query, no rows sent) when nothing changed.
+ */
+async function pullStats(userId: number, deps: SyncDeps, changed: boolean): Promise<boolean> {
+  const key = userStorageKey(userId);
+  // A version is only worth anything while the snapshot it describes is still on the device.
+  const known = Object.keys(loadGuestData(key).stats).length > 0 ? readStatsVersion(userId) : null;
+  if (!changed && known && deps.now() - known.checkedAt < STATS_CHECK_MS) return false;
+
+  const res = await request(deps, "/api/sync/state", known ? { headers: { "If-None-Match": known.etag } } : undefined);
+  if (res.status === 304 && known) {
+    writeStatsVersion(userId, { etag: known.etag, checkedAt: deps.now() });
+    return false;
+  }
   if (!res.ok) return false;
   const body: { userId?: number; stats?: GuestStat[] } = await res.json().catch(() => ({}));
   if (body.userId !== userId || !Array.isArray(body.stats)) return false;
 
-  const key = userStorageKey(userId);
   const data = loadGuestData(key);
   // Practice that started while the snapshot was on its way is newer than the snapshot: keep the local figures.
   if (data.sessions.some((s) => s.synced === false)) return false;
   data.userId = userId;
   data.stats = Object.fromEntries(body.stats.map((s) => [s.questionId, s]));
-  return saveGuestData(data, key);
+  const saved = saveGuestData(data, key);
+  const etag = res.headers.get("ETag");
+  if (saved && etag) writeStatsVersion(userId, { etag, checkedAt: deps.now() });
+  return saved;
 }
