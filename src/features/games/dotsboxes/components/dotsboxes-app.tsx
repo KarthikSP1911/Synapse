@@ -1,0 +1,185 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Page, PageHeader } from "@/components/layout/page-header";
+import { usePlayFocus } from "@/components/layout/use-play-focus";
+import { StrategySetup } from "@/features/games/shared/components/strategy-setup";
+import { useLocalStore } from "@/features/auth/components/viewer-provider";
+import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame, SIZES, winner, type Difficulty, type State } from "@/features/games/dotsboxes/lib/engine";
+import { emptyStats, loadDotsStats, recordGame, type Outcome, type Stats } from "@/features/games/dotsboxes/lib/stats";
+
+const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+const THINK_MS = 450;
+const DESCRIPTION: Record<Difficulty, string> = {
+  easy: "Often misses a box. A friendly start.",
+  medium: "Takes every box and avoids giving them away.",
+  hard: "Searches the endgame for the best line.",
+};
+const YOU = "#38bdf8";
+const CPU = "#f472b6";
+const colourOf = (p: 0 | 1 | 2) => (p === 1 ? YOU : p === 2 ? CPU : "currentColor");
+
+/** Dots and Boxes against the computer. You are blue and go first; closing a box scores it and gives you another line. */
+export default function DotsBoxesApp() {
+  const store = useLocalStore();
+  const [view, setView] = useState<"setup" | "playing">("setup");
+  const [n, setN] = useState<number>(4);
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [game, setGame] = useState<State>(() => newGame(4));
+  const [stats, setStats] = useState<Stats>(emptyStats);
+  const recorded = useRef(false);
+
+  usePlayFocus(view === "playing");
+
+  useEffect(() => {
+    if (!store) return;
+    const timer = setTimeout(() => setStats(loadDotsStats(store)), 0);
+    return () => clearTimeout(timer);
+  }, [store]);
+
+  const over = isOver(game);
+  const myTurn = game.turn === 1 && !over;
+
+  // The computer draws whenever it is its turn (a closed box gives it another line, so this repeats).
+  useEffect(() => {
+    if (over || game.turn !== 2) return;
+    const timer = setTimeout(() => setGame((g) => (isOver(g) || g.turn !== 2 ? g : drawEdge(g, chooseEdge(g, difficulty)))), THINK_MS);
+    return () => clearTimeout(timer);
+  }, [game, over, difficulty]);
+
+  useEffect(() => {
+    if (!over || recorded.current || !store) return;
+    recorded.current = true;
+    const w = winner(game);
+    const outcome: Outcome = w === null ? "drawn" : w === 1 ? "won" : "lost";
+    setStats(recordGame(store, difficulty, outcome, game.scores[0] - game.scores[1]));
+  }, [over, game, store, difficulty]);
+
+  const start = (size: number, level: Difficulty) => {
+    setView("playing");
+    setN(size);
+    setDifficulty(level);
+    setGame(newGame(size));
+    recorded.current = false;
+  };
+
+  const w = winner(game);
+  const status = over ? (w === null ? "Draw." : w === 1 ? "You win!" : "The computer wins.") : myTurn ? "Your line" : "Thinking…";
+  const s = stats[difficulty];
+  const pad = 0.35;
+
+  const point = (e: number): { x1: number; y1: number; x2: number; y2: number } => {
+    if (e < hCount(n)) {
+      const r = Math.floor(e / n);
+      const c = e % n;
+      return { x1: c, y1: r, x2: c + 1, y2: r };
+    }
+    const k = e - hCount(n);
+    const r = Math.floor(k / (n + 1));
+    const c = k % (n + 1);
+    return { x1: c, y1: r, x2: c, y2: r + 1 };
+  };
+
+  if (view === "setup") {
+    return (
+      <Page>
+        <PageHeader title="Dots and Boxes" accent="dotsboxes" description="Draw lines between dots. Close the fourth side of a box to claim it and go again. Most boxes wins." />
+        <StrategySetup
+          groups={[
+            {
+              label: "Difficulty",
+              options: DIFFICULTIES.map((d) => ({ id: d, label: LABEL[d], description: DESCRIPTION[d] })),
+              value: difficulty,
+              onChange: (v) => setDifficulty(v as Difficulty),
+            },
+            {
+              label: "Board",
+              options: SIZES.map((size) => ({ id: String(size), label: `${size}×${size}`, detail: `${size * size} boxes` })),
+              value: String(n),
+              onChange: (v) => setN(Number(v)),
+            },
+          ]}
+          summary={`${LABEL[difficulty]} on a ${n} × ${n} board of boxes. You are blue and go first. ${s.won} won · ${s.drawn} drawn · ${s.lost} lost${s.bestMargin > 0 ? ` · best win by ${s.bestMargin}` : ""}.`}
+          rules={
+            <>
+              <p>Take turns drawing one line between two neighbouring dots. Whoever draws the fourth side of a box claims it and must draw again. When every box is taken, the player with more boxes wins.</p>
+              <p>Avoid drawing the third side of a box: that hands the next box to your opponent. Near the end, giving up a few boxes on purpose can force the other side to open a long chain for you.</p>
+            </>
+          }
+          startLabel="Start game"
+          changed={difficulty !== "medium" || n !== 4}
+          onReset={() => {
+            setDifficulty("medium");
+            setN(4);
+          }}
+          onStart={() => start(n, difficulty)}
+        />
+      </Page>
+    );
+  }
+
+  return (
+    <div className="container play-screen touch-none flex flex-col gap-2 py-3 sm:py-4">
+      <div className="flex items-center justify-between gap-2">
+        <Button size="sm" variant="ghost" onClick={() => setView("setup")}>
+          <ArrowLeft /> Back
+        </Button>
+        <span className="font-display text-xl uppercase tracking-wide">Dots and Boxes</span>
+        <Button size="sm" variant="ghost" onClick={() => start(n, difficulty)}>
+          <RotateCcw /> New
+        </Button>
+      </div>
+
+      <div className="flex items-center justify-between font-label text-sm font-semibold tabular-nums">
+        <span style={{ color: YOU }}>You {game.scores[0]}</span>
+        <span role="status" className="text-foreground">
+          {status}
+        </span>
+        <span style={{ color: CPU }}>Computer {game.scores[1]}</span>
+      </div>
+
+      <div className="play-stage min-h-0 flex-1">
+        <svg viewBox={`${-pad} ${-pad} ${n + 2 * pad} ${n + 2 * pad}`} className="play-square aspect-square touch-manipulation text-border" role="group" aria-label="Dots and Boxes board">
+          {game.boxes.map((owner, b) => owner !== 0 && <rect key={b} x={b % n + 0.08} y={Math.floor(b / n) + 0.08} width={0.84} height={0.84} rx={0.08} fill={colourOf(owner)} opacity={0.35} />)}
+          {game.edges.map((owner, e) => {
+            const { x1, y1, x2, y2 } = point(e);
+            return (
+              <g key={e}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={colourOf(owner)} strokeWidth={owner === 0 ? 0.05 : 0.11} strokeLinecap="round" opacity={owner === 0 ? 0.5 : 1} strokeDasharray={owner === 0 ? "0.04 0.1" : undefined} />
+                {game.last === e && <circle cx={(x1 + x2) / 2} cy={(y1 + y2) / 2} r={0.06} fill="#fff" />}
+                {owner === 0 && (
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="transparent"
+                    strokeWidth={0.42}
+                    strokeLinecap="round"
+                    role="button"
+                    aria-label={`line ${e + 1} of ${edgeCount(n)}`}
+                    className={myTurn ? "cursor-pointer" : ""}
+                    onClick={() => myTurn && setGame((g) => (g.turn === 1 && !isOver(g) ? drawEdge(g, e) : g))}
+                  />
+                )}
+              </g>
+            );
+          })}
+          {Array.from({ length: (n + 1) * (n + 1) }, (_, i) => (
+            <circle key={i} cx={i % (n + 1)} cy={Math.floor(i / (n + 1))} r={0.075} fill="currentColor" className="text-foreground" />
+          ))}
+        </svg>
+      </div>
+
+      {over && (
+        <div className="flex justify-center">
+          <Button size="sm" onClick={() => start(n, difficulty)}>
+            Play again
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

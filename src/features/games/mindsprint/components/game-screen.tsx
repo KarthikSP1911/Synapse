@@ -1,9 +1,12 @@
 "use client";
 
+import { CountdownDisplay } from "@/components/common/countdown-display";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Eye, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnswerKeypad, useTouchKeypad } from "@/components/common/answer-keypad";
+import { AnswerInput } from "@/components/game/answer-input";
+import { GameFrame, GameHeader } from "@/components/game/game-frame";
 import { Button } from "@/components/ui/button";
 import { RoundResult } from "@/features/games/mindsprint/components/round-result";
 import { displayNumber, displayOperand, parseAnswerText, sanitizeAnswer } from "@/features/games/mindsprint/lib/arithmetic";
@@ -60,7 +63,6 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
   const [answer, setAnswer] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const [played, setPlayed] = useState<PlayedRound[]>([]);
 
   const phaseRef = useRef(phase);
   const playedRef = useRef<PlayedRound[]>([]);
@@ -190,7 +192,6 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
 
     const all = [...playedRef.current, playedRound];
     playedRef.current = all;
-    setPlayed(all);
     setPhase({ kind: "result", round: playedRound, outcome });
     if (all.length === rounds.length) onFinished(all);
   };
@@ -203,9 +204,7 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
     setProblem(null);
   };
 
-  const score = played.reduce((sum, p) => sum + scoreRound(p).points, 0);
   const isLast = index + 1 === rounds.length;
-  const showKeypad = touchKeypad && phase.kind === "answer";
   const needsSignButton = config.allowNegative && config.decimals;
 
   const announcement =
@@ -229,213 +228,143 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
     </Button>
   );
 
-  return (
-    <div className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-background" aria-label="MindSprint round">
-      <header data-timer-clear="soft" className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-        <Button variant="ghost" size="sm" onClick={openQuit}>
-          <X /> Quit
-        </Button>
-        <div className="flex flex-col items-center gap-2">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            Round {index + 1} of {rounds.length}
-          </p>
-          <ol className="flex gap-1" aria-hidden>
-            {rounds.map((_, i) => {
-              const done = played[i];
-              const outcome = done ? scoreRound(done) : null;
-              return (
-                <li
-                  key={i}
-                  className={cn(
-                    "h-1.5 w-6 rounded-full transition-colors sm:w-8",
-                    outcome ? (outcome.correct ? "bg-success" : "bg-destructive") : i === index ? "bg-foreground" : "bg-secondary"
-                  )}
-                />
-              );
-            })}
-          </ol>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="min-w-12 text-right font-mono text-sm font-semibold tabular-nums" aria-label={`Score ${score}`}>
-            {score.toLocaleString()}
-          </span>
-          <Button variant="ghost" size="icon-sm" aria-label={soundOn ? "Mute sound" : "Turn sound on"} aria-pressed={soundOn} onClick={() => onSoundChange(!soundOn)}>
-            {soundOn ? <Volume2 /> : <VolumeX />}
-          </Button>
-        </div>
-      </header>
+  const inAnswer = phase.kind === "answer";
+  // Hidden (not removed) outside the answer phase so the question area keeps the same size from the first flash to the answer.
+  const hideUnlessAnswer = inAnswer ? "" : "invisible";
 
+  return (
+    <>
       <p className="sr-only" aria-live="assertive">
         {announcement}
       </p>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        {(phase.kind === "countdown" || phase.kind === "go" || phase.kind === "flash") && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-5 text-center">
-            {phase.kind === "countdown" && (
-              <>
-                <p className="text-sm text-muted-foreground">Get ready</p>
-                <p key={phase.value} className="animate-pop font-mono text-[9rem] font-semibold leading-none tabular-nums sm:text-[12rem]">
-                  {phase.value}
-                </p>
-              </>
+      <GameFrame
+        label="MindSprint round"
+        header={<GameHeader onQuit={openQuit} sub={`Round ${index + 1} / ${rounds.length}`} soundOn={soundOn} onSoundChange={onSoundChange} />}
+        question={
+          <>
+            {phase.kind === "countdown" && <CountdownDisplay step={{ kind: "count", value: phase.value }} />}
+            {phase.kind === "go" && <CountdownDisplay step={{ kind: "go" }} />}
+            {phase.kind === "flash" && <FlashDisplay flash={round.flashes[phase.index]} index={phase.index} visible={phase.visible} />}
+            {(phase.kind === "answer" || phase.kind === "result" || phase.kind === "interrupted") && <div className="h-44 sm:h-56" aria-hidden />}
+          </>
+        }
+        answer={
+          <div className={cn("flex w-full flex-col items-center gap-2", hideUnlessAnswer)} aria-hidden={!inAnswer || undefined} data-timer-clear>
+            <AnswerInput
+              ref={inputRef}
+              inputMode={touchKeypad ? "none" : config.decimals || config.allowNegative ? "text" : "numeric"}
+              // Read-only is what guarantees no OS keyboard on touch devices; the number pad below types instead.
+              readOnly={touchKeypad}
+              disabled={!inAnswer}
+              tabIndex={inAnswer ? 0 : -1}
+              aria-label="Your answer"
+              aria-describedby={problem ? "ms-answer-problem" : undefined}
+              invalid={problem !== null}
+              value={answer}
+              onChange={(e) => {
+                setAnswer(sanitizeAnswer(e.target.value, config));
+                setProblem(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  submit();
+                }
+              }}
+              placeholder="?"
+            />
+            <p id="ms-answer-problem" role="alert" className="min-h-5 text-center text-sm text-destructive">
+              {problem}
+            </p>
+            {needsSignButton && (
+              <Button variant="outline" size="sm" onClick={toggleSign} disabled={!inAnswer} aria-label="Toggle minus sign">
+                <span aria-hidden className="font-mono text-base leading-none">±</span> Sign
+              </Button>
             )}
-            {phase.kind === "go" && (
-              <p className="animate-pop rounded-3xl bg-foreground px-10 py-4 font-mono text-7xl font-semibold tracking-tight text-background sm:text-8xl">GO!</p>
-            )}
-            {phase.kind === "flash" && (
-              <>
-                <FlashDisplay flash={round.flashes[phase.index]} index={phase.index} visible={phase.visible} />
-                <div className="flex gap-1.5" aria-hidden>
-                  {round.flashes.map((_, i) => (
-                    <span key={i} className={cn("size-2 rounded-full transition-colors", i <= phase.index ? "bg-foreground" : "bg-secondary")} />
-                  ))}
-                </div>
-              </>
-            )}
+            {!touchKeypad && <div className="w-full max-w-sm">{submitButton}</div>}
           </div>
-        )}
-
-        {phase.kind === "answer" && (
-          <div className="flex flex-1 flex-col justify-center">
-            <div data-timer-clear className="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-5">
-              <div className="space-y-1 text-center">
-                <p className="text-2xl font-semibold tracking-tight">What is the result?</p>
-                <p className="text-sm text-muted-foreground">
-                  Apply all {config.flashes} numbers in order, left to right.
-                </p>
-              </div>
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode={touchKeypad ? "none" : config.decimals || config.allowNegative ? "text" : "numeric"}
-                // Read-only is what guarantees no OS keyboard on touch devices; the number pad below types instead.
-                readOnly={touchKeypad}
-                aria-label="Your answer"
-                aria-invalid={problem !== null || undefined}
-                aria-describedby={problem ? "ms-answer-problem" : undefined}
-                value={answer}
-                onChange={(e) => {
-                  setAnswer(sanitizeAnswer(e.target.value, config));
-                  setProblem(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    submit();
+        }
+        keypad={
+          touchKeypad && (
+            <div className={hideUnlessAnswer} aria-hidden={!inAnswer || undefined}>
+              <AnswerKeypad
+                format={keypadFormat(config)}
+                disabled={!inAnswer}
+                onKey={(key) => {
+                  if (key === "-") toggleSign();
+                  else {
+                    setAnswer((current) => sanitizeAnswer(current + key, config));
+                    setProblem(null);
                   }
                 }}
-                placeholder="?"
-                autoFocus
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className={cn(
-                  "h-16 w-full rounded-xl border bg-card text-center font-mono text-4xl font-semibold tabular-nums shadow-card transition-colors outline-none",
-                  "placeholder:text-muted-foreground/40 focus:border-foreground focus:ring-4 focus:ring-ring/20",
-                  problem ? "border-destructive" : "border-input"
-                )}
+                onBackspace={() => {
+                  setAnswer((current) => current.slice(0, -1));
+                  setProblem(null);
+                }}
+                action={submitButton}
               />
-              <p id="ms-answer-problem" role="alert" className="min-h-5 text-center text-sm text-destructive">
-                {problem}
-              </p>
-              <div className="flex w-full items-center justify-between gap-2">
-                <Button variant="ghost" size="sm" onClick={() => submit(true)}>
-                  Skip
-                </Button>
-                {needsSignButton && (
-                  <Button variant="outline" size="sm" onClick={toggleSign} aria-label="Toggle minus sign">
-                    <span aria-hidden className="font-mono text-base leading-none">±</span> Sign
-                  </Button>
-                )}
+            </div>
+          )
+        }
+      />
+
+      {phase.kind === "result" && (
+        <div className="fixed inset-0 z-[75] flex flex-col bg-background">
+          <div className="min-h-0 flex-1 overflow-y-auto px-5">
+            <div data-timer-clear="soft" className="mx-auto w-full max-w-xl space-y-5 py-4 pt-[max(1rem,env(safe-area-inset-top))]">
+              <div className="space-y-1 text-center">
+                <p className={cn("animate-pop text-4xl font-semibold tracking-tight sm:text-5xl", phase.outcome.correct ? "text-success" : phase.outcome.answered ? "text-destructive" : "text-muted-foreground")}>
+                  {phase.outcome.correct ? "Correct!" : phase.outcome.answered ? "Not quite" : "Skipped"}
+                </p>
+                <p className="font-mono text-sm tabular-nums text-muted-foreground">{phase.outcome.correct ? `+${phase.outcome.points} points` : "0 points"}</p>
               </div>
-              {!showKeypad && <div className="w-full">{submitButton}</div>}
+              <RoundResult round={phase.round} outcome={phase.outcome} />
             </div>
           </div>
-        )}
-
-        {phase.kind === "result" && (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-5">
-              <div data-timer-clear="soft" className="mx-auto w-full max-w-xl space-y-5 py-4">
-                <div className="space-y-1 text-center">
-                  <p
-                    className={cn(
-                      "animate-pop text-4xl font-semibold tracking-tight sm:text-5xl",
-                      phase.outcome.correct ? "text-success" : phase.outcome.answered ? "text-destructive" : "text-muted-foreground"
-                    )}
-                  >
-                    {phase.outcome.correct ? "Correct!" : phase.outcome.answered ? "Not quite" : "Skipped"}
-                  </p>
-                  <p className="font-mono text-sm tabular-nums text-muted-foreground">
-                    {phase.outcome.correct ? `+${phase.outcome.points} points` : "0 points"}
-                  </p>
-                </div>
-                <RoundResult round={phase.round} outcome={phase.outcome} />
-              </div>
-            </div>
-            <div data-timer-clear="soft" className="border-t border-border bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-              <div className="mx-auto max-w-xl">
-                <Button size="xl" className="w-full" onClick={next} autoFocus>
-                  {isLast ? "See results" : "Next round"} <ArrowRight />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {phase.kind === "interrupted" && !confirmQuit && (
-          <div className="grid flex-1 place-items-center px-5">
-            <div className="max-w-sm space-y-4 text-center">
-              <span className="mx-auto grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground">
-                <Eye className="size-5" aria-hidden />
-              </span>
-              <p className="text-2xl font-semibold tracking-tight">Round stopped</p>
-              <p className="text-sm text-muted-foreground">You switched away, so the numbers were stopped. The round starts again from the countdown.</p>
-              <Button size="lg" onClick={() => startRound(index)} autoFocus>
-                Restart round
+          <div data-timer-clear="soft" className="border-t border-border bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <div className="mx-auto max-w-xl">
+              <Button size="xl" className="w-full" onClick={next} autoFocus>
+                {isLast ? "See results" : "Next round"} <ArrowRight />
               </Button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {confirmQuit && (
-          <div role="alertdialog" aria-modal="true" aria-labelledby="ms-quit-title" className="absolute inset-0 z-10 grid place-items-center bg-background/95 px-5 backdrop-blur-sm">
-            <div className="max-w-sm space-y-4 text-center">
-              <p id="ms-quit-title" className="text-2xl font-semibold tracking-tight">
-                Quit this session?
-              </p>
-              <p className="text-sm text-muted-foreground">Only finished sessions are saved, so this one will be lost.</p>
-              <div className="flex justify-center gap-2">
-                <Button size="lg" onClick={closeQuit} autoFocus>
-                  Keep playing
-                </Button>
-                <Button size="lg" variant="outline" onClick={onQuit}>
-                  Quit
-                </Button>
-              </div>
+      {phase.kind === "interrupted" && !confirmQuit && (
+        <div className="fixed inset-0 z-[75] grid place-items-center bg-background px-5">
+          <div className="max-w-sm space-y-4 text-center">
+            <span className="mx-auto grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground">
+              <Eye className="size-5" aria-hidden />
+            </span>
+            <p className="text-2xl font-semibold tracking-tight">Round stopped</p>
+            <p className="text-sm text-muted-foreground">You switched away, so the numbers were stopped. The round starts again from the countdown.</p>
+            <Button size="lg" onClick={() => startRound(index)} autoFocus>
+              Restart round
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {confirmQuit && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="ms-quit-title" className="fixed inset-0 z-[80] grid place-items-center bg-background/95 px-5 backdrop-blur-sm">
+          <div className="max-w-sm space-y-4 text-center">
+            <p id="ms-quit-title" className="text-2xl font-semibold tracking-tight">
+              Quit this session?
+            </p>
+            <p className="text-sm text-muted-foreground">Only finished sessions are saved, so this one will be lost.</p>
+            <div className="flex justify-center gap-2">
+              <Button size="lg" onClick={closeQuit} autoFocus>
+                Keep playing
+              </Button>
+              <Button size="lg" variant="outline" onClick={onQuit}>
+                Quit
+              </Button>
             </div>
           </div>
-        )}
-      </div>
-
-      {showKeypad && (
-        <AnswerKeypad
-          format={keypadFormat(config)}
-          onKey={(key) => {
-            if (key === "-") toggleSign();
-            else {
-              setAnswer((current) => sanitizeAnswer(current + key, config));
-              setProblem(null);
-            }
-          }}
-          onBackspace={() => {
-            setAnswer((current) => current.slice(0, -1));
-            setProblem(null);
-          }}
-          action={submitButton}
-        />
+        </div>
       )}
-    </div>
+    </>
   );
 }

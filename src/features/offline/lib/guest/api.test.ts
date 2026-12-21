@@ -229,7 +229,7 @@ describe("guest arithmetic sessions", () => {
     // The pool is a sample, so take a negative question from it rather than assuming a particular one is in.
     const questionId = buildPool(config).find((item) => {
       const spec = parseQuestionId(item.id);
-      return spec?.skill === "subtraction" && spec.left < spec.right;
+      return spec?.skill === "subtraction" && spec.exerciseType === "subtract" && spec.left < spec.right;
     })?.id;
     assert.ok(questionId, "the pool should hold a negative question");
     const answer = correct(questionId);

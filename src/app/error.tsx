@@ -31,8 +31,8 @@ export default function Error({ error, retry, reset }: { error: Error & { digest
   return (
     <div className="container grid min-h-[60vh] place-items-center py-16">
       <div className="max-w-md space-y-4 text-center">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Error</p>
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
+        <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">Error</p>
+        <h1 className="font-display text-4xl font-normal uppercase tracking-wide">{copy.title}</h1>
         <p className="text-muted-foreground">{copy.text}</p>
         {error.digest && (
           <p className="text-xs text-muted-foreground">

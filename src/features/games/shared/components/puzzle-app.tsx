@@ -335,10 +335,10 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
   const prefix = kit.idPrefix;
 
   return (
-    <div className="container space-y-6 py-8 sm:py-10">
+    <div className="container space-y-6 py-4 sm:py-6">
       <PageHeader accent={kit.accent} title={kit.name} description={kit.description} />
 
-      <div role="tablist" aria-label={kit.name} className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
+      <div role="tablist" aria-label={kit.name} className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -351,7 +351,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
             className={cn(
               "flex h-8 items-center justify-center rounded-md text-sm font-medium transition-colors pointer-coarse:h-11",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              tab === id ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
+              tab === id ? "bg-brand font-semibold text-brand-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {label}

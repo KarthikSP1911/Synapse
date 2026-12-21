@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bebas_Neue, Geist_Mono, Montserrat, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
-import { MobileNav, SiteHeader } from "@/components/layout/site-header";
+import { MobileNav, SideNav, SiteHeader } from "@/components/layout/site-header";
 import { InstallPrompt } from "@/features/offline/components/install-prompt";
 import { ServiceWorkerRegister } from "@/features/offline/components/service-worker-register";
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
@@ -13,8 +13,11 @@ import { FloatingTimer } from "@/features/timer/components/floating-timer";
 import { getViewer } from "@/features/auth/server/auth";
 import type { ViewerInfo } from "@/features/offline/lib/local-store";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Fonts follow Matiks: Nunito Sans for text, Montserrat for small labels, Bebas Neue for headlines.
+const nunitoSans = Nunito_Sans({ variable: "--font-nunito-sans", subsets: ["latin"] });
+const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const bebasNeue = Bebas_Neue({ variable: "--font-bebas-neue", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   title: { default: "Synapse · Mental maths practice", template: "%s · Synapse" },
@@ -31,8 +34,8 @@ export const viewport: Viewport = {
   // Lets the layout extend under notches; the safe-area insets in globals.css keep content clear of them.
   viewportFit: "cover",
   // Lets the browser paint a dark canvas from the system setting before the stylesheet and theme script load.
-  colorScheme: "light dark",
-  themeColor: "#000000",
+  colorScheme: "dark",
+  themeColor: "#171717",
 };
 
 /**
@@ -52,7 +55,7 @@ export default async function RootLayout({
   const viewerInfo: ViewerInfo = viewer?.kind === "user" ? { kind: "user", userId: viewer.user.id } : viewer?.kind === "guest" ? { kind: "guest" } : { kind: null };
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${nunitoSans.variable} ${montserrat.variable} ${geistMono.variable} ${bebasNeue.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <Script id="capture-install-prompt" strategy="beforeInteractive">
@@ -65,11 +68,16 @@ export default async function RootLayout({
             Skip to content
           </a>
           <ViewerProvider viewer={viewerInfo}>
-            <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
-            <main id="main" className="flex-1">
-              {children}
-            </main>
-            <MobileNav viewer={viewer?.kind ?? null} />
+            <div className="flex min-h-dvh flex-1 flex-col sm:flex-row">
+              <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
+                <main id="main" className="flex-1">
+                  {children}
+                </main>
+                <MobileNav viewer={viewer?.kind ?? null} />
+              </div>
+            </div>
             <InstallPrompt />
             <ServiceWorkerRegister />
             <SyncManager />

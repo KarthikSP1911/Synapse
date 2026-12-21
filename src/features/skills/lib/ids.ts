@@ -9,6 +9,7 @@ import { decimalPlaces, gcd, isTerminating, mul, parseDecimal, PERCENT, rat, typ
  *
  *   multiplication:12:8            percentage:of:25:80          percentage:what:15:60
  *   addition:47:38                 subtraction:23:58            division:15:4
+ *   addition:47:18:26              subtraction:85:27:14:m  (a − b − c)   subtraction:85:27:14:p  (a − b + c)
  *   percentage:change:increase:200:15    percentage:change:decrease:400:25
  *   percentage:change:find:80:100        percentage:change:multi:200:10:-10
  *   percentage:convert:d2p:0.75          fraction:simplify:12:16
@@ -77,9 +78,11 @@ export function idOfSpec(spec: QuestionSpec): string {
     case "multiplication":
       return `multiplication:${spec.left}:${spec.right}`;
     case "addition":
-      return `addition:${spec.left}:${spec.right}`;
+      return spec.exerciseType === "add3" ? `addition:${spec.a}:${spec.b}:${spec.c}` : `addition:${spec.left}:${spec.right}`;
     case "subtraction":
-      return `subtraction:${spec.left}:${spec.right}`;
+      return spec.exerciseType === "subtract3"
+        ? `subtraction:${spec.a}:${spec.b}:${spec.c}:${spec.plus ? "p" : "m"}`
+        : `subtraction:${spec.left}:${spec.right}`;
     case "division":
       return `division:${spec.dividend}:${spec.divisor}`;
     case "percentage":
@@ -160,6 +163,14 @@ function parseSpec(parts: string[]): QuestionSpec | null {
       // <skill>:<left>:<right>; `type` holds the left operand.
       const left = parseInt1(type, 1, MAX_OPERAND_VALUE);
       const right = parseInt1(rest[0], 1, MAX_OPERAND_VALUE);
+      if (left !== null && right !== null && rest.length >= 2) {
+        // Three numbers: <skill>:<a>:<b>:<c>, and for subtraction a closing "m" (a − b − c) or "p" (a − b + c).
+        const third = parseInt1(rest[1], 1, MAX_OPERAND_VALUE);
+        if (third === null) return null;
+        if (skill === "addition") return rest.length === 2 ? { skill, exerciseType: "add3", a: left, b: right, c: third } : null;
+        if (rest.length !== 3 || (rest[2] !== "m" && rest[2] !== "p")) return null;
+        return { skill, exerciseType: "subtract3", a: left, b: right, c: third, plus: rest[2] === "p" };
+      }
       if (left === null || right === null || rest.length !== 1) return null;
       if (skill === "addition") return { skill, exerciseType: "add", left, right };
       return left !== right ? { skill, exerciseType: "subtract", left, right } : null;

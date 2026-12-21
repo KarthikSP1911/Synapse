@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChartNoAxesColumn, Grid3x3, Settings, Target, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive } from "@/lib/nav";
-import { LogoMark } from "@/components/layout/logo-mark";
+import { Wordmark } from "@/components/layout/logo-mark";
 import { ConnectionBadge } from "@/features/offline/components/connection-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar } from "@/features/profile/components/avatar";
@@ -27,35 +27,9 @@ export const MOBILE_NAV_HEIGHT = "3.75rem";
 
 function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-md" aria-label="Synapse home">
-      <LogoMark className="size-9" />
-      <span className="text-[15px] font-semibold tracking-tight">Synapse</span>
+    <Link href="/" className="flex items-center rounded-md" aria-label="Synapse home">
+      <Wordmark />
     </Link>
-  );
-}
-
-function NavLinks({ pathname, className, linkClassName }: { pathname: string; className: string; linkClassName: string }) {
-  return (
-    <nav aria-label="Main" className={className}>
-      {links.map(({ href, label }) => {
-        const active = isNavActive(href, pathname);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative flex items-center text-sm transition-colors",
-              linkClassName,
-              active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {label}
-            {active && <span className="spectrum-underline absolute inset-x-2.5 bottom-0 h-0.5 rounded-full sm:inset-x-3" />}
-          </Link>
-        );
-      })}
-    </nav>
   );
 }
 
@@ -71,13 +45,17 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
   const showNav = viewer !== null && !onAuthScreen;
   const profileActive = pathname.startsWith("/profile");
 
+  // On phones only the home screen keeps the top bar; every other page is a plain screen above the tab bar.
+  const hideOnPhone = showNav && pathname !== "/";
+
   return (
-    <header data-chrome className="sticky top-0 z-50 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <>
+    {hideOnPhone && <div data-chrome aria-hidden className="sm:hidden" style={{ height: "env(safe-area-inset-top)" }} />}
+    <header data-chrome className={cn("sticky top-0 z-50 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md", showNav && "sm:hidden", hideOnPhone && "max-sm:hidden")}>
       <div className="container flex h-14 items-center justify-between gap-4">
         <Logo />
         <div className="flex items-center gap-1 sm:gap-3">
-          {/* From `sm` up the links sit beside the logo; on phones they move to the tab bar at the bottom (MobileNav). */}
-          {showNav && <NavLinks pathname={pathname} className="hidden h-14 items-stretch sm:flex" linkClassName="px-3" />}
+          {/* From `sm` up the links live in the left sidebar (SideNav); on phones they are the tab bar at the bottom (MobileNav). */}
           <ConnectionBadge />
           {viewer === "guest" && !onAuthScreen && (
             <>
@@ -116,6 +94,60 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
         </div>
       </div>
     </header>
+    </>
+  );
+}
+
+/** Left sidebar for tablets and desktops: logo, the main links with their icons, and the visitor at the bottom. Phones use the tab bar instead. */
+export function SideNav({ viewer, avatar }: { viewer: "user" | "guest" | null; avatar?: string }) {
+  const pathname = usePathname();
+  if (!showsMobileNav(pathname, viewer)) return null;
+  const profileActive = pathname.startsWith("/profile");
+
+  return (
+    <aside data-chrome className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-border bg-background py-5 sm:flex">
+      <div className="px-5 pb-6">
+        <Logo />
+      </div>
+      <nav aria-label="Main" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3">
+        {links.map(({ href, label, icon: Icon }) => {
+          const active = isNavActive(href, pathname);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-11 items-center gap-3 rounded-xl border-2 px-3.5 font-label text-[13px] uppercase tracking-wide transition-colors",
+                active ? "border-brand bg-card font-bold text-brand" : "border-transparent font-semibold text-muted-foreground [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
+              )}
+            >
+              <Icon className="size-[18px] shrink-0" strokeWidth={active ? 2.4 : 2} aria-hidden />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="space-y-2 px-3 pt-3">
+        <ConnectionBadge />
+        <Link
+          href="/profile"
+          aria-current={profileActive ? "page" : undefined}
+          className={cn(
+            "flex h-11 items-center gap-3 rounded-xl border-2 px-3 font-label text-[13px] font-semibold uppercase tracking-wide transition-colors",
+            profileActive ? "border-brand bg-card text-brand" : "border-transparent text-muted-foreground [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
+          )}
+        >
+          {viewer === "user" && avatar ? <Avatar id={avatar} className="size-6" /> : <UserRound className="size-[18px] shrink-0" aria-hidden />}
+          <span className="truncate">{viewer === "guest" ? "Guest" : "Profile"}</span>
+        </Link>
+        {viewer === "guest" && (
+          <Link href="/signup" className={cn(buttonVariants({ size: "sm" }), "w-full")}>
+            Sign up
+          </Link>
+        )}
+      </div>
+    </aside>
   );
 }
 
@@ -142,14 +174,13 @@ export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex h-full flex-col items-center justify-center gap-1 text-[11px] transition-colors",
-                    active ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+                    "group flex h-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors",
+                    active ? "font-semibold text-brand" : "font-medium text-muted-foreground"
                   )}
                 >
                   <span
                     className={cn(
-                      "grid h-8 w-14 place-items-center rounded-full transition-[background-color,transform] duration-200 group-active:scale-90",
-                      active && "bg-accent"
+                      "grid h-8 w-14 place-items-center rounded-xl transition-transform duration-200 group-active:scale-90"
                     )}
                   >
                     <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110")} strokeWidth={active ? 2.4 : 2} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { CountdownDisplay } from "@/components/common/countdown-display";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -293,14 +294,13 @@ export function GameScreen({ config, sound, soundOn, onSoundChange, onFinished, 
         {(phase.kind === "countdown" || phase.kind === "go" || phase.kind === "flash") && (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-5 text-center">
             {phase.kind === "countdown" && (
-              <>
-                <p className="text-sm text-muted-foreground">Get ready to memorise {sequence.length} {sequence.length === 1 ? itemOne : itemMany}</p>
-                <p key={phase.value} className="animate-pop font-mono text-[9rem] font-semibold leading-none tabular-nums sm:text-[12rem]">
-                  {phase.value}
-                </p>
-              </>
+              <CountdownDisplay
+                step={{ kind: "count", value: phase.value }}
+                total={config.countdown}
+                label={`Get ready to memorise ${sequence.length} ${sequence.length === 1 ? itemOne : itemMany}`}
+              />
             )}
-            {phase.kind === "go" && <p className="animate-pop rounded-3xl bg-foreground px-10 py-4 font-mono text-7xl font-semibold tracking-tight text-background sm:text-8xl">GO!</p>}
+            {phase.kind === "go" && <CountdownDisplay step={{ kind: "go" }} />}
             {phase.kind === "flash" && (
               <>
                 {/* Only the item on screen is in the page: the rest of the sequence is not rendered anywhere. */}

@@ -20,8 +20,8 @@ export function AuthShell({ eyebrow, title, description, children }: { eyebrow: 
     <div className="container flex min-h-[calc(100dvh-150px-env(safe-area-inset-top))] items-center justify-center py-3 [@media(max-height:40rem)]:py-1 sm:min-h-[calc(100dvh-130px-env(safe-area-inset-top))]">
       <div className="grid w-full max-w-md gap-6 [@media(max-height:40rem)]:gap-4 [@media(max-height:32rem)_and_(min-width:40rem)]:max-w-3xl [@media(max-height:32rem)_and_(min-width:40rem)]:grid-cols-2 [@media(max-height:32rem)_and_(min-width:40rem)]:items-center [@media(max-height:32rem)_and_(min-width:40rem)]:gap-8">
         <header className="space-y-1.5">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
-          <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+          <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
+          <h1 className="text-balance font-display text-3xl font-normal uppercase tracking-wide sm:text-4xl">{title}</h1>
           <p className="text-balance text-sm text-muted-foreground sm:text-base [@media(max-height:40rem)]:hidden">{description}</p>
         </header>
         {children}

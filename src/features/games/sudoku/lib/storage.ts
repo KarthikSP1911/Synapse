@@ -1,3 +1,4 @@
+import { puzzlePerformance } from "@/features/rating/lib/performance";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { sudokuCounts } from "@/features/progress/lib/streak";
@@ -18,6 +19,8 @@ import { CELLS, DEFAULT_SETTINGS, type CellState, type Difficulty, type GameStat
 export type StoredSession = Stored<SessionData>;
 
 export const sudokuHistory = createLocalHistory<SessionData>({
+  rating: (d) => puzzlePerformance("sudoku", d),
+  ratingKey: "game:sudoku",
   suffix: "sudoku",
   parse: dataOrNull(parseSessionData),
   countsAsActivity: sudokuCounts,

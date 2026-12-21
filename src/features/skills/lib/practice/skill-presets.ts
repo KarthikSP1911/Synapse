@@ -177,8 +177,10 @@ export function isCustomized(skill: Skill, state: SetupState, defaults: SetupSta
     case "fraction":
     case "square":
       return !sameValue(state[skill].exerciseTypes, defaults[skill].exerciseTypes);
+    case "addition":
+      return state.addition.terms !== defaults.addition.terms;
     case "subtraction":
-      return state.subtraction.allowNegative !== defaults.subtraction.allowNegative;
+      return state.subtraction.allowNegative !== defaults.subtraction.allowNegative || state.subtraction.terms !== defaults.subtraction.terms;
     case "division":
       return state.division.decimals !== defaults.division.decimals;
     case "exponents":

@@ -5,6 +5,8 @@ import { recordActivityDay } from "@/features/offline/lib/activity-days";
 import { countsAsAnswer } from "@/features/progress/lib/streak";
 import { practiceAnswerGrants, practiceBonusGrants } from "@/features/rewards/lib/grants";
 import { awardGrants } from "@/features/rewards/lib/service";
+import { skillPerformance } from "@/features/rating/lib/performance";
+import { recordRating } from "@/features/rating/lib/storage";
 import {
   GUEST_STORAGE_KEY,
   MAX_ATTEMPTS_PER_SESSION,
@@ -68,6 +70,7 @@ export const rewardRef = (s: GuestSession): string => s.clientId ?? `g${s.id}-${
 function awardSessionBonus(store: LocalStore, session: GuestSession): void {
   if (session.endedAt === null) return;
   awardGrants(store, practiceBonusGrants(rewardRef(session), session.attempts, session.endedAt));
+  recordRating(store, `skill:${session.skill}`, rewardRef(session), skillPerformance(session.attempts));
 }
 
 /** The session as the API returns it: without the attempt log (`undefined` is dropped when serialised). */

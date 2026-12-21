@@ -4,12 +4,14 @@ import {
   MAX_DIGITS,
   MAX_DIVISOR_DIGITS,
   SKILLS,
+  TERMS,
   type Difficulty,
   type ExerciseType,
   type PoolItem,
   type PracticeConfig,
   type QuestionSpec,
   type Skill,
+  type Terms,
 } from "./types";
 import { MAX_BASE, MAX_CUBE, fmt, idOfSpec, parseQuestionId } from "./ids";
 import { buildQuestion } from "./build";
@@ -288,6 +290,58 @@ function pickIndices(total: number, cap: number, random: () => number, accept: (
   return out;
 }
 
+/**
+ * Addition and subtraction with three numbers. The first number follows `leftDigits` and the other two follow
+ * `rightDigits`, so the one "Size of numbers" choice covers all three. Subtraction is a − b − c or a − b + c, picked
+ * from the numbers themselves so the same question always has the same sign.
+ */
+function additive3Pool(
+  skill: "addition" | "subtraction",
+  leftDigits: number[],
+  rightDigits: number[],
+  allowNegative: boolean
+): QuestionSpec[] {
+  const specs: QuestionSpec[] = [];
+  const seen = new Set<string>();
+  const plusFor = (a: number, b: number, c: number) => ((((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 5) & 1) === 1;
+  for (const ld of leftDigits) {
+    for (const rd of rightDigits) {
+      if (skill === "subtraction" && !allowNegative && ld < rd) continue;
+      const first = digitBounds(ld);
+      const other = digitBounds(rd);
+      const otherCount = other.max - other.min + 1;
+      const total = (first.max - first.min + 1) * otherCount * otherCount;
+      const tripleAt = (index: number): [number, number, number] => {
+        const c = other.min + (index % otherCount);
+        const b = other.min + (Math.floor(index / otherCount) % otherCount);
+        const a = first.min + Math.floor(index / (otherCount * otherCount));
+        return [a, b, c];
+      };
+      const resultOf = (a: number, b: number, c: number) => (plusFor(a, b, c) ? a - b + c : a - b - c);
+      const accept = (index: number) => {
+        if (skill === "addition") return true;
+        const [a, b, c] = tripleAt(index);
+        const result = resultOf(a, b, c);
+        return allowNegative ? result !== 0 : result > 0;
+      };
+      const random = seededRandom(`${skill}3:${ld}:${rd}:${allowNegative}`);
+      for (const index of pickIndices(total, ARITHMETIC_GROUP_CAP, random, accept)) {
+        const [a, b, c] = tripleAt(index);
+        const spec: QuestionSpec =
+          skill === "addition"
+            ? { skill, exerciseType: "add3", a, b, c }
+            : { skill, exerciseType: "subtract3", a, b, c, plus: plusFor(a, b, c) };
+        const id = idOfSpec(spec);
+        if (!seen.has(id)) {
+          seen.add(id);
+          specs.push(spec);
+        }
+      }
+    }
+  }
+  return specs;
+}
+
 /** Addition and subtraction: operand pairs for every chosen combination of digit counts. */
 function additivePool(
   skill: "addition" | "subtraction",
@@ -388,10 +442,20 @@ function specsFor(config: PracticeConfig): Array<{ type: ExerciseType; specs: Qu
           ),
         },
       ];
-    case "addition":
-      return [{ type: "add", specs: additivePool("addition", config.leftDigits, config.rightDigits, false) }];
-    case "subtraction":
-      return [{ type: "subtract", specs: additivePool("subtraction", config.leftDigits, config.rightDigits, config.allowNegative) }];
+    case "addition": {
+      const terms = config.terms ?? "two";
+      return [
+        ...(terms !== "three" ? [{ type: "add" as const, specs: additivePool("addition", config.leftDigits, config.rightDigits, false) }] : []),
+        ...(terms !== "two" ? [{ type: "add3" as const, specs: additive3Pool("addition", config.leftDigits, config.rightDigits, false) }] : []),
+      ];
+    }
+    case "subtraction": {
+      const terms = config.terms ?? "two";
+      return [
+        ...(terms !== "three" ? [{ type: "subtract" as const, specs: additivePool("subtraction", config.leftDigits, config.rightDigits, config.allowNegative) }] : []),
+        ...(terms !== "two" ? [{ type: "subtract3" as const, specs: additive3Pool("subtraction", config.leftDigits, config.rightDigits, config.allowNegative) }] : []),
+      ];
+    }
     case "division":
       return [{ type: "divide", specs: divisionPool(config.dividendDigits, config.divisorDigits, config.decimals) }];
     case "percentage":
@@ -503,9 +567,16 @@ export function parseConfig(raw: unknown): ConfigResult {
     const leftDigits = parseDigitList(c.leftDigits, MAX_DIGITS);
     const rightDigits = parseDigitList(c.rightDigits, MAX_DIGITS);
     if (!leftDigits || !rightDigits) return fail(`Digit counts must be whole numbers from 1 to ${MAX_DIGITS}`);
-    if (skill === "addition") return { ok: true, config: { skill, exerciseTypes: ["add"], leftDigits, rightDigits } };
+    // `terms` is how many numbers a question has; configs saved before it existed mean "two".
+    if (c.terms !== undefined && !TERMS.includes(c.terms as Terms)) return fail(`terms must be one of ${TERMS.join(", ")}`);
+    const terms = (c.terms ?? "two") as Terms;
+    if (skill === "addition") {
+      const exerciseTypes = terms === "two" ? (["add"] as const) : terms === "three" ? (["add3"] as const) : (["add", "add3"] as const);
+      return { ok: true, config: { skill, exerciseTypes: [...exerciseTypes], leftDigits, rightDigits, ...(terms === "two" ? {} : { terms }) } };
+    }
     if (typeof c.allowNegative !== "boolean") return fail("allowNegative must be true or false");
-    return { ok: true, config: { skill, exerciseTypes: ["subtract"], leftDigits, rightDigits, allowNegative: c.allowNegative } };
+    const exerciseTypes = terms === "two" ? (["subtract"] as const) : terms === "three" ? (["subtract3"] as const) : (["subtract", "subtract3"] as const);
+    return { ok: true, config: { skill, exerciseTypes: [...exerciseTypes], leftDigits, rightDigits, ...(terms === "two" ? {} : { terms }), allowNegative: c.allowNegative } };
   }
 
   if (skill === "division") {

@@ -1,4 +1,4 @@
-import { MAX_DIGITS, MAX_DIVISOR_DIGITS, DIFFICULTIES, EXERCISE_TYPES, FOCUSES, type Difficulty, type Focus, type Skill } from "@/features/skills/lib/types";
+import { MAX_DIGITS, MAX_DIVISOR_DIGITS, DIFFICULTIES, EXERCISE_TYPES, FOCUSES, TERMS, type Difficulty, type Focus, type Skill, type Terms } from "@/features/skills/lib/types";
 import { loadExponentsSetup, saveExponentsSetup, type SetupState } from "@/features/skills/lib/practice/setup-state";
 
 /**
@@ -28,6 +28,7 @@ function types(skill: "percentage" | "fraction" | "square", value: unknown, fall
 }
 
 const text = (value: unknown, fallback: string) => (typeof value === "string" && /^\d{1,5}$/.test(value) ? value : fallback);
+const terms = (value: unknown, fallback: Terms): Terms => (TERMS.includes(value as Terms) ? (value as Terms) : fallback);
 const flag = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 const level = (value: unknown, fallback: Difficulty): Difficulty => (DIFFICULTIES.includes(value as Difficulty) ? (value as Difficulty) : fallback);
 
@@ -41,13 +42,13 @@ export function parseSkillSetup(skill: Exclude<Skill, "exponents">, raw: unknown
     }
     case "addition": {
       const f = fallback.addition;
-      return { ...fallback, addition: { leftDigits: intList(raw.leftDigits, 1, MAX_DIGITS, f.leftDigits), rightDigits: intList(raw.rightDigits, 1, MAX_DIGITS, f.rightDigits) } };
+      return { ...fallback, addition: { leftDigits: intList(raw.leftDigits, 1, MAX_DIGITS, f.leftDigits), rightDigits: intList(raw.rightDigits, 1, MAX_DIGITS, f.rightDigits), terms: terms(raw.terms, f.terms) } };
     }
     case "subtraction": {
       const f = fallback.subtraction;
       return {
         ...fallback,
-        subtraction: { leftDigits: intList(raw.leftDigits, 1, MAX_DIGITS, f.leftDigits), rightDigits: intList(raw.rightDigits, 1, MAX_DIGITS, f.rightDigits), allowNegative: flag(raw.allowNegative, f.allowNegative) },
+        subtraction: { leftDigits: intList(raw.leftDigits, 1, MAX_DIGITS, f.leftDigits), rightDigits: intList(raw.rightDigits, 1, MAX_DIGITS, f.rightDigits), allowNegative: flag(raw.allowNegative, f.allowNegative), terms: terms(raw.terms, f.terms) },
       };
     }
     case "division": {

@@ -15,8 +15,8 @@ export const isSkill = (value: unknown): value is Skill => SKILLS.includes(value
 
 export const EXERCISE_TYPES = {
   multiplication: ["multiply"],
-  addition: ["add"],
-  subtraction: ["subtract"],
+  addition: ["add", "add3"],
+  subtraction: ["subtract", "subtract3"],
   division: ["divide"],
   percentage: ["of", "what", "change", "convert"],
   fraction: ["simplify", "of", "compare", "convert"],
@@ -80,8 +80,12 @@ type FractionConvertDirection = "f2d" | "f2p" | "d2f" | "p2f";
 export type QuestionSpec =
   | { skill: "multiplication"; exerciseType: "multiply"; left: number; right: number }
   | { skill: "addition"; exerciseType: "add"; left: number; right: number }
+  /** Three numbers added at once: a + b + c. */
+  | { skill: "addition"; exerciseType: "add3"; a: number; b: number; c: number }
   /** `right` may be larger than `left`, giving a negative answer. */
   | { skill: "subtraction"; exerciseType: "subtract"; left: number; right: number }
+  /** Three numbers: a − b − c, or a − b + c when `plus` is true. The result may be negative. */
+  | { skill: "subtraction"; exerciseType: "subtract3"; a: number; b: number; c: number; plus: boolean }
   /** The answer is whole or ends within two decimal places (15 ÷ 4 = 3.75). */
   | { skill: "division"; exerciseType: "divide"; dividend: number; divisor: number }
   | { skill: "percentage"; exerciseType: "of"; percent: number; base: number }
@@ -155,14 +159,26 @@ export const MAX_DIGITS = 4;
 /** Divisors stop at three digits: a four-digit divisor leaves almost no dividends that divide cleanly. */
 export const MAX_DIVISOR_DIGITS = 3;
 
+/** How many numbers a question has in Addition and Subtraction: always two, always three, or a mix of both. */
+export const TERMS = ["two", "three", "mixed"] as const;
+export type Terms = (typeof TERMS)[number];
+
 export type PracticeConfig =
   | { skill: "multiplication"; exerciseTypes: ExerciseTypeOf<"multiplication">[]; left: number[]; right: number[] }
-  | { skill: "addition"; exerciseTypes: ExerciseTypeOf<"addition">[]; leftDigits: number[]; rightDigits: number[] }
+  | {
+      skill: "addition";
+      exerciseTypes: ExerciseTypeOf<"addition">[];
+      leftDigits: number[];
+      rightDigits: number[];
+      /** Absent on configs saved before three-number questions existed, which means "two". */
+      terms?: Terms;
+    }
   | {
       skill: "subtraction";
       exerciseTypes: ExerciseTypeOf<"subtraction">[];
       leftDigits: number[];
       rightDigits: number[];
+      terms?: Terms;
       /** Also ask questions whose second number is larger (23 − 58). */
       allowNegative: boolean;
     }

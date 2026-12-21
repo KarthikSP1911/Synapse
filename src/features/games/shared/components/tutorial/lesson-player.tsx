@@ -58,7 +58,7 @@ export function LessonPlayer<S>({
   const next = () => (last ? onDone() : setIndex(index + 1));
 
   return (
-    <div className="container flex min-h-[calc(100dvh-3.5rem)] flex-col gap-4 py-4 sm:py-8" style={style}>
+    <div className="container flex min-h-[calc(100dvh-3.5rem)] flex-col gap-4 py-3 sm:py-4" style={style}>
       <header className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold tracking-tight" style={{ color: "var(--lesson)" }}>
           {name} · How to play

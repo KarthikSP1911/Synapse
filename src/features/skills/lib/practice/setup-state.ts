@@ -1,6 +1,6 @@
 import { DEFAULT_BASE_RANGE, MAX_OPERAND, MAX_SQUARE, MIN_OPERAND, SQUARE_PRESETS, parseConfig } from "@/features/skills/lib/pools";
 import { MAX_BASE } from "@/features/skills/lib/ids";
-import type { Difficulty, ExponentLevel, ExponentMode, PracticeConfig, Skill } from "@/features/skills/lib/types";
+import type { Difficulty, ExponentLevel, ExponentMode, PracticeConfig, Skill, Terms } from "@/features/skills/lib/types";
 import { DIFFICULTIES, EXERCISE_TYPES, EXPONENT_LEVELS, EXPONENT_MODES } from "@/features/skills/lib/types";
 import {
   EXPONENT_BASE_MAX,
@@ -18,8 +18,8 @@ import type { Settings } from "@/features/settings/lib/settings";
  */
 export interface SetupState {
   multiplication: { left: number[]; right: number[] };
-  addition: { leftDigits: number[]; rightDigits: number[] };
-  subtraction: { leftDigits: number[]; rightDigits: number[]; allowNegative: boolean };
+  addition: { leftDigits: number[]; rightDigits: number[]; terms: Terms };
+  subtraction: { leftDigits: number[]; rightDigits: number[]; allowNegative: boolean; terms: Terms };
   division: { dividendDigits: number[]; divisorDigits: number[]; decimals: boolean };
   percentage: { exerciseTypes: string[]; difficulty: Difficulty; baseMin: string; baseMax: string };
   fraction: { exerciseTypes: string[]; difficulty: Difficulty };
@@ -137,9 +137,9 @@ export function initialSetupState(settings: Settings): SetupState {
   const { difficulty } = settings;
   return {
     multiplication: { left: allNumbers, right: allNumbers },
-    addition: { leftDigits: [1, 2], rightDigits: [1, 2] },
+    addition: { leftDigits: [1, 2], rightDigits: [1, 2], terms: "two" },
     // The first number starts as the longer one, so every default combination can give a non-negative answer.
-    subtraction: { leftDigits: [2], rightDigits: [1, 2], allowNegative: false },
+    subtraction: { leftDigits: [2], rightDigits: [1, 2], allowNegative: false, terms: "two" },
     division: { dividendDigits: [2], divisorDigits: [1], decimals: true },
     percentage: {
       exerciseTypes: settings.enabledExercises.percentage,

@@ -1,3 +1,4 @@
+import { puzzlePerformance } from "@/features/rating/lib/performance";
 import type { LocalStore } from "@/features/offline/lib/guest/api";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { isDifficulty, type Difficulty } from "@/features/games/shared/lib/puzzle-session";
@@ -20,6 +21,8 @@ import { DEFAULT_SETTINGS, type GameState, type SessionData, type ZipSettings } 
 export type StoredSession = Stored<SessionData>;
 
 export const zipHistory = createLocalHistory<SessionData>({
+  rating: (d) => puzzlePerformance("zip", d),
+  ratingKey: "game:zip",
   suffix: "zip",
   parse: dataOrNull(parseSessionData),
   countsAsActivity: zipCounts,

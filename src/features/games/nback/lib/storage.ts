@@ -1,3 +1,4 @@
+import { nbackPerformance } from "@/features/rating/lib/performance";
 import { markTutorialSeen as sharedMarkTutorialSeen, tutorialSeen as sharedTutorialSeen } from "@/features/games/shared/lib/tutorial-seen";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { nbackCounts } from "@/features/progress/lib/streak";
@@ -17,6 +18,8 @@ import { DEFAULT_CONFIG, type NBackConfig, type SessionData } from "./types";
 export type StoredSession = Stored<SessionData>;
 
 export const nbackHistory = createLocalHistory<SessionData>({
+  rating: nbackPerformance,
+  ratingKey: "game:nback",
   suffix: "nback",
   parse: dataOrNull(parseSessionData),
   countsAsActivity: nbackCounts,

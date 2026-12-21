@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Delete } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { loadKeypadLayout, subscribeKeypadLayout } from "@/lib/app-preferences";
 import type { AnswerFormat } from "@/features/skills/lib/types";
 
 const subscribe = (onChange: () => void) => {
@@ -42,11 +43,13 @@ interface AnswerKeypadProps {
  * fixed height for the whole session instead of jumping every time a keyboard opens or closes.
  */
 export function AnswerKeypad({ format, disabled, onKey, onBackspace, action }: AnswerKeypadProps) {
+  const layout = useSyncExternalStore(subscribeKeypadLayout, loadKeypadLayout, () => "telephone" as const);
+  const digits = layout === "calculator" ? "789456123" : "123456789";
   const extras = extraKeys(format);
   // One extra key shares the bottom row with 0 and backspace; more get a row of their own so none is squeezed.
   const extra = extras.length === 1 ? extras[0] : null;
   const keyClass = cn(
-    "grid h-11 [@media(max-height:700px)]:h-9 place-items-center rounded-lg border border-border bg-card font-mono text-2xl font-semibold shadow-card transition-[background-color,transform] duration-100",
+    "grid h-14 [@media(max-height:700px)]:h-11 place-items-center rounded-lg border border-border bg-secondary font-mono text-2xl font-semibold transition-[background-color,transform] duration-100",
     "select-none touch-manipulation active:scale-95 active:bg-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
   );
   // Keeps focus on the answer field so a tap never blurs it.
@@ -59,7 +62,7 @@ export function AnswerKeypad({ format, disabled, onKey, onBackspace, action }: A
       data-timer-clear
       className="grid grid-cols-3 gap-2 border-t border-border bg-background px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3"
     >
-      {"123456789".split("").map((digit) => (
+      {digits.split("").map((digit) => (
         <button key={digit} type="button" className={keyClass} disabled={disabled} onPointerDown={keepFocus} onClick={() => onKey(digit)}>
           {digit}
         </button>

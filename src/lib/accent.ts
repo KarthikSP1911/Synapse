@@ -1,7 +1,7 @@
 import type { Skill } from "@/features/skills/lib/types";
 
 /** Games and skills each own one accent colour. No React here, so server and client share it. */
-export type AccentId = Skill | "mindsprint" | "recall" | "sudoku" | "game2048" | "queens" | "zip" | "patches" | "nback";
+export type AccentId = Skill | "mindsprint" | "recall" | "sudoku" | "game2048" | "queens" | "zip" | "patches" | "nback" | "minesweeper" | "gomoku" | "dotsboxes" | "abilityduel";
 
 /** The one place accent colours are defined. Tiles, outlines and selected labels all read from this. */
 export const ACCENT: Record<AccentId, string> = {
@@ -21,4 +21,8 @@ export const ACCENT: Record<AccentId, string> = {
   zip: "#60A5FA",
   patches: "#A3E635",
   nback: "#F0ABFC",
+  minesweeper: "#F43F5E",
+  gomoku: "#FBBF24",
+  dotsboxes: "#38BDF8",
+  abilityduel: "#E879F9",
 };

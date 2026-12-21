@@ -54,7 +54,7 @@ function describeGrid(grid: readonly number[]): string {
 
 function ScoreBox({ label, value, gain }: { label: string; value: number; gain?: { key: number; value: number } }) {
   return (
-    <div className="relative min-w-[4.75rem] rounded-lg border border-border bg-card px-3 py-1.5 text-right shadow-card sm:min-w-[5.5rem]">
+    <div className="relative min-w-[4.75rem] rounded-xl bg-card px-3 py-1.5 text-right shadow-card sm:min-w-[5.5rem]">
       <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="font-mono text-lg font-semibold tabular-nums leading-tight">{value.toLocaleString()}</p>
       {gain && gain.value > 0 && (
@@ -290,7 +290,7 @@ export default function Game2048App() {
       ) : (
         <div className="w-full max-w-xs space-y-4 text-center">
           <p className="text-3xl font-semibold tracking-tight">Game over</p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border bg-card p-3 text-left text-sm shadow-card">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-card p-3 text-left text-sm shadow-card">
             <div>
               <dt className="text-xs text-muted-foreground">Final score</dt>
               <dd className="font-mono text-lg font-semibold tabular-nums">{game.score.toLocaleString()}</dd>
@@ -348,7 +348,7 @@ export default function Game2048App() {
         <div data-timer-clear="soft" className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <AccentTile id="game2048" active />
-            <h1 className="accent-label text-3xl font-semibold tracking-tight sm:text-4xl" data-active style={accentStyle("game2048")}>
+            <h1 className="accent-label font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl" data-active style={accentStyle("game2048")}>
               2048
             </h1>
             <HelpTip label="how to play 2048" className="-ml-1">
@@ -365,7 +365,7 @@ export default function Game2048App() {
           </div>
         </div>
 
-        <div data-timer-clear="soft" role="tablist" aria-label="2048" className="grid w-full shrink-0 grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
+        <div data-timer-clear="soft" role="tablist" aria-label="2048" className="grid w-full shrink-0 grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
           {tabs.map(({ id, label }) => (
             <button
               key={id}
@@ -378,7 +378,7 @@ export default function Game2048App() {
               className={cn(
                 "flex h-8 items-center justify-center rounded-md text-sm font-medium transition-colors pointer-coarse:h-10",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                tab === id ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
+                tab === id ? "bg-brand font-semibold text-brand-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
               {label}
@@ -401,7 +401,7 @@ export default function Game2048App() {
           </p>
 
           {status === "over" && overDismissed && (
-            <p className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm shadow-card" role="status">
+            <p className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-card" role="status">
               <span>
                 Game over · score <span className="font-mono font-semibold tabular-nums">{game?.score.toLocaleString()}</span>
               </span>
@@ -425,7 +425,7 @@ export default function Game2048App() {
           {tab === "stats" && (
             <div className="space-y-6">
               <StatsPanel stats={stats} />
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3 shadow-card">
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3 shadow-card">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">Best score</p>
                   <p className="font-mono text-sm tabular-nums text-muted-foreground">{(game?.best ?? 0).toLocaleString()}</p>

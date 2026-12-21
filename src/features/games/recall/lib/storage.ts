@@ -1,3 +1,4 @@
+import { recallPerformance } from "@/features/rating/lib/performance";
 import { createLocalHistory, type Stored } from "@/features/games/shared/lib/history/local";
 import { dataOrNull } from "@/lib/records";
 import { defaultConfig, parseConfig } from "./config";
@@ -13,6 +14,8 @@ import { RECALL_MODES, type RecallConfig, type RecallMode, type SessionData } fr
 export type StoredSession = Stored<SessionData>;
 
 export const recallHistory = createLocalHistory<SessionData>({
+  rating: recallPerformance,
+  ratingKey: "game:recall",
   suffix: "recall",
   parse: dataOrNull(parseSessionData),
   grants: sessionGrants,

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import PracticeHub from "@/features/home/components/practice-hub";
 import { getSkillSummaries } from "@/features/progress/server/progress-queries";
@@ -26,9 +27,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         });
 
   return (
-    <div className="container py-8 sm:py-10">
+    <div className="container py-4 sm:py-6">
       <h1 className="sr-only">Practice</h1>
-      <PracticeHub summaries={summaries} />
+      {/* The hub reads the ?tab= in the address, which needs a Suspense boundary. */}
+      <Suspense>
+        <PracticeHub summaries={summaries} />
+      </Suspense>
     </div>
   );
 }

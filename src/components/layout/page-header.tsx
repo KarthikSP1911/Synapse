@@ -1,4 +1,5 @@
 import { AccentTile, accentStyle } from "@/components/common/accent-tile";
+import { BackButton } from "@/features/analysis/components/back-button";
 import { cn } from "@/lib/utils";
 import type { AccentId } from "@/lib/accent";
 
@@ -14,30 +15,42 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, eyebrow, actions, className, accent }: PageHeaderProps) {
   return (
-    <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="space-y-1.5">
-        {eyebrow && <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{eyebrow}</p>}
-        {accent ? (
-          <div className="flex items-center gap-4">
-            <AccentTile id={accent} active />
-            <h1 className="accent-label text-3xl font-semibold tracking-tight sm:text-4xl" data-active style={accentStyle(accent)}>
-              {title}
-            </h1>
-          </div>
-        ) : (
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-        )}
-        {description && <p className="max-w-2xl text-balance text-muted-foreground">{description}</p>}
+    <>
+      {/* Phones: a back button beside a plain title, like a native screen, with the description and actions below. */}
+      <div className={cn("space-y-3 sm:hidden", className)}>
+        <div className="flex items-center gap-4">
+          <BackButton label="Back to practice" href="/" />
+          <h1 className="min-w-0 truncate text-2xl font-semibold">{title}</h1>
+        </div>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+      <div className={cn("hidden flex-col gap-4 sm:flex sm:flex-row sm:items-end sm:justify-between", className)}>
+        <div className="space-y-1.5">
+          {eyebrow && <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>}
+          {accent ? (
+            <div className="flex items-center gap-4">
+              <AccentTile id={accent} active />
+              <h1 className="accent-label font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl" data-active style={accentStyle(accent)}>
+                {title}
+              </h1>
+            </div>
+          ) : (
+            <h1 className="font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl">{title}</h1>
+          )}
+          {description && <p className="max-w-2xl text-balance text-muted-foreground">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+    </>
   );
 }
 
-export function Page({ children, className, narrow }: { children: React.ReactNode; className?: string; narrow?: boolean }) {
+/** `tight`: little padding and gaps, for result screens that should show their content straight away. */
+export function Page({ children, className, narrow, tight }: { children: React.ReactNode; className?: string; narrow?: boolean; tight?: boolean }) {
   return (
-    <div className={cn("container py-10 sm:py-14", narrow && "max-w-3xl", className)}>
-      <div className="space-y-8">{children}</div>
+    <div className={cn("container", tight ? "py-3 sm:py-4" : "py-4 sm:py-6", narrow && "max-w-3xl", className)}>
+      <div className={tight ? "space-y-4" : "space-y-5 sm:space-y-8"}>{children}</div>
     </div>
   );
 }

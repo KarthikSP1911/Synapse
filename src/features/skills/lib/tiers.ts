@@ -100,8 +100,9 @@ export function difficultyOfSpec(spec: QuestionSpec): Difficulty {
       return biggest <= 10 ? "beginner" : biggest <= 15 ? "intermediate" : "advanced";
     }
     case "addition":
+      return digitTier(spec.exerciseType === "add3" ? Math.max(spec.a, spec.b, spec.c) : Math.max(spec.left, spec.right));
     case "subtraction":
-      return digitTier(Math.max(spec.left, spec.right));
+      return digitTier(spec.exerciseType === "subtract3" ? Math.max(spec.a, spec.b, spec.c) : Math.max(spec.left, spec.right));
     case "division": {
       const base = digitTier(spec.dividend);
       // A decimal answer is a step harder than the same-sized whole-number one.

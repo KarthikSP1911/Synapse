@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, Volume2, VolumeX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CountdownDisplay } from "@/components/common/countdown-display";
 import { startAfterCountdown, type CountdownStep } from "@/features/skills/lib/practice/practice-countdown";
 import { COUNTDOWN_FROM } from "@/lib/timeline";
 import type { SoundPlayer } from "@/lib/sound";
@@ -125,16 +126,7 @@ export function StartCountdown({ sound, soundOn, onSoundChange, onComplete, onCa
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 px-5 text-center">
-          {shown.kind === "count" ? (
-            <>
-              <p className="text-sm text-muted-foreground">Get ready</p>
-              <p key={shown.value} className="animate-pop font-mono text-[9rem] font-semibold leading-none tabular-nums sm:text-[12rem]">
-                {shown.value}
-              </p>
-            </>
-          ) : (
-            <p className="animate-pop rounded-3xl bg-foreground px-10 py-4 font-mono text-7xl font-semibold tracking-tight text-background sm:text-8xl">GO!</p>
-          )}
+          <CountdownDisplay step={shown} />
         </div>
       )}
     </div>

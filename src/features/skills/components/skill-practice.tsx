@@ -192,7 +192,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
   };
 
   return (
-    <div className="container space-y-6 py-8 sm:py-10">
+    <div className="container space-y-6 py-4 sm:py-6">
       <PageHeader accent={skill} title={SKILL_META[skill].title} description={SKILL_META[skill].description} />
 
       <SetupLayout
@@ -214,7 +214,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
               title="Session length"
               description={kind === "count" ? "Finish a fixed number of questions, or practise endlessly and end whenever you like." : "Answer as many as you can before the clock runs out. Beat your personal best."}
             >
-              <div role="tablist" aria-label="Session type" className="grid max-w-xs grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
+              <div role="tablist" aria-label="Session type" className="grid max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
                 {(
                   [
                     { id: "count", label: "Questions", icon: ListOrdered },
@@ -229,7 +229,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
                     onClick={() => switchKind(id)}
                     className={cn(
                       "flex h-8 items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors pointer-coarse:h-10",
-                      kind === id ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
+                      kind === id ? "bg-brand font-semibold text-brand-foreground" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Icon className="size-3.5" />
@@ -274,7 +274,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
           </>
         }
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3 shadow-card">
             {EXERCISE_TYPES[skill].length > 1 && (
               <label className="flex items-center gap-3 text-sm">
                 <span className="text-muted-foreground">Review type</span>

@@ -166,14 +166,14 @@ export default function RecallApp() {
   ] as const;
 
   return (
-    <div className="container space-y-6 py-8 sm:py-10">
+    <div className="container space-y-6 py-4 sm:py-6">
       <PageHeader
         accent="recall"
         title="Number Recall"
         description="Watch a sequence of digits flash by, then type it back in the exact original order."
       />
 
-      <div role="tablist" aria-label="Number Recall" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
+      <div role="tablist" aria-label="Number Recall" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
@@ -186,7 +186,7 @@ export default function RecallApp() {
             className={cn(
               "flex h-8 items-center justify-center rounded-md text-sm font-medium transition-colors pointer-coarse:h-10",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              tab === id ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground"
+              tab === id ? "bg-brand font-semibold text-brand-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {label}
