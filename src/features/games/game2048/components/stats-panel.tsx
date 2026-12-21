@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { StatTile } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -12,7 +13,7 @@ export function StatsPanel({ stats }: { stats: Stats2048 | null }) {
   if (!stats) {
     return (
       <div className="grid min-h-48 place-items-center" role="status" aria-label="Loading your stats">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }
@@ -21,7 +22,7 @@ export function StatsPanel({ stats }: { stats: Stats2048 | null }) {
     return (
       <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
         <p className="text-lg font-semibold tracking-tight">No finished games yet</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">A game counts once it ends or you start a new one after making a move. Your scores and tiles will show up here.</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a game to see your scores here.</p>
       </div>
     );
   }

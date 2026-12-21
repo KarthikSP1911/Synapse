@@ -12,42 +12,42 @@ export const SKILL_META: Record<Skill, SkillMeta> = {
   multiplication: {
     title: "Multiplication",
     short: "Times tables",
-    description: "Drill the times tables, 1 to 20, on the numbers you choose.",
+    description: "Times tables from 1 to 20.",
   },
   addition: {
     title: "Addition",
     short: "Addition",
-    description: "Add numbers of one to four digits, in the sizes you choose.",
+    description: "Add numbers of one to four digits.",
   },
   subtraction: {
     title: "Subtraction",
     short: "Subtraction",
-    description: "Subtract numbers of one to four digits, with negative answers if you like.",
+    description: "Subtract numbers of one to four digits.",
   },
   division: {
     title: "Division",
     short: "Division",
-    description: "Divide whole numbers, with whole or decimal answers.",
+    description: "Whole or decimal answers.",
   },
   percentage: {
     title: "Percentages",
     short: "Percentages",
-    description: "Percent of a number, increases and decreases, and conversions.",
+    description: "Percent of, changes and conversions.",
   },
   fraction: {
     title: "Fractions",
     short: "Fractions",
-    description: "Simplify, find a fraction of a number, compare and convert.",
+    description: "Simplify, compare and convert.",
   },
   square: {
     title: "Squares",
     short: "Squares",
-    description: "Recall squares and square roots up to 100, and cubes and cube roots up to 20.",
+    description: "Squares to 100, cubes to 20, and their roots.",
   },
   exponents: {
     title: "Exponents",
     short: "Exponents",
-    description: "Powers and the laws of exponents, as an exponent or a final value.",
+    description: "Powers and the laws of exponents.",
   },
 };
 
@@ -104,22 +104,22 @@ export const EXERCISE_META: { [S in Skill]: Record<string, ExerciseMeta> } = {
 };
 
 export const EXPONENT_LEVEL_META: Record<ExponentLevel, { label: string; description: string }> = {
-  easy: { label: "Easy", description: "Small positive bases and exponents: direct evaluation and the basic multiplication and division laws." },
-  medium: { label: "Medium", description: "Larger exponents, missing bases and exponents, power of a power and the zero exponent." },
-  hard: { label: "Hard", description: "Negative exponents and bases, mixed laws, brackets and multi-step simplifying." },
-  custom: { label: "Custom", description: "Your own ranges, exercise types and answer mode. Changing any option below switches to Custom." },
+  easy: { label: "Easy", description: "Small powers and the basic laws." },
+  medium: { label: "Medium", description: "Bigger powers, missing values, zero exponent." },
+  hard: { label: "Hard", description: "Negatives, brackets and multi-step laws." },
+  custom: { label: "Custom", description: "Your own settings below." },
 };
 
 export const EXPONENT_MODE_META: Record<ExponentMode, { label: string; example: string; description: string }> = {
   power: {
     label: "Power form",
     example: "2^5 × 2^7 = 2^?",
-    description: "Apply the laws and give the missing exponent (or base) without working out the big number.",
+    description: "Give the missing exponent or base.",
   },
   value: {
     label: "Final value",
     example: "2^5 × 2^7 = ?",
-    description: "Work the whole thing out and give the number. Negative exponents give decimals or fractions, like 0.125 or 1/8.",
+    description: "Give the number, like 0.125 or 1/8.",
   },
 };
 
@@ -156,22 +156,22 @@ export const DIFFICULTY_META: Record<Difficulty, { label: string; description: R
   beginner: {
     label: "Beginner",
     description: {
-      percentage: "Common percentages: 1%, 5%, 10%, 20%, 25%, 50%, 75%.",
-      fraction: "Small, familiar denominators and clean results.",
+      percentage: "Common ones like 10%, 25% and 50%.",
+      fraction: "Small denominators, clean results.",
     },
   },
   intermediate: {
     label: "Intermediate",
     description: {
-      percentage: "Less common whole-number percentages and larger values.",
-      fraction: "Denominators up to 12 and trickier simplifying.",
+      percentage: "Any whole percent, larger values.",
+      fraction: "Denominators up to 12.",
     },
   },
   advanced: {
     label: "Advanced",
     description: {
-      percentage: "Decimal percentages, percentages over 100 and multi-step changes.",
-      fraction: "Larger denominators, improper fractions and decimal results.",
+      percentage: "Decimals, over 100%, two-step changes.",
+      fraction: "Larger and improper fractions.",
     },
   },
 };

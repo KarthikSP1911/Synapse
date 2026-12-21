@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { endSession, normalizeEmail, passwordProblem, registerUser, safeNextPath, startGuest, startSession, verifyLogin } from "@/features/auth/server/auth";
+import { endSession, normalizeEmail, passwordProblem, registerUser, safeNextPath, startSession, verifyLogin } from "@/features/auth/server/auth";
 import { log } from "@/lib/logger";
 import { normalizeUsername, usernameProblem } from "@/features/profile/lib/profile";
 
@@ -78,11 +78,6 @@ export async function signupAction(_previous: AuthFormState, form: FormData): Pr
   log.info("Account created", { userId });
   // New accounts finish setting up their profile (photo, name, goal) before anything else.
   redirect("/profile/edit?welcome=1");
-}
-
-export async function guestAction(): Promise<void> {
-  await startGuest();
-  redirect("/");
 }
 
 export async function logoutAction(): Promise<void> {

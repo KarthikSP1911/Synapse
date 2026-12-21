@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Page, PageHeader, StatTile } from "@/components/layout/page-header";
-import { RecordBanner, ResultActions, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { Page } from "@/components/layout/page-header";
+import { RecordBanner, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { DIFFICULTY_LABEL, formatTime, type ScoreBreakdown } from "@/features/games/shared/lib/puzzle-session";
 import type { PuzzleRecord } from "@/features/games/shared/lib/puzzle-stats";
 import type { AccentId } from "@/lib/accent";
@@ -42,31 +43,34 @@ export function PuzzleResultScreen({
   const id = `${accent}-score-heading`;
 
   return (
+    <GameResultHero
+      game={{ name, accent }}
+      outcome="won"
+      stats={[
+        { label: "Time", value: formatTime(data.elapsedMs) },
+        { label: "Score", value: score.total.toLocaleString() },
+        { label: "Hints", value: data.hintsUsed },
+      ]}
+      note={
+        newBestTime || newBestScore ? (
+          <RecordBanner>
+            {previousBestMs === null
+              ? `First ${label.toLowerCase()} ${noun} solved.`
+              : newBestTime
+                ? `New best time, ${formatTime(previousBestMs - data.elapsedMs)} faster.`
+                : `New best score, ${(score.total - previousBestScore).toLocaleString()} points more.`}
+          </RecordBanner>
+        ) : (
+          <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {label} · {data.hintsUsed === 0 ? "solved on your own" : "solved with help"}
+          </p>
+        )
+      }
+      onBack={onChangeDifficulty}
+      onPlayAgain={onReplay}
+      detailsLabel="Score breakdown"
+    >
     <Page narrow>
-      <PageHeader
-        accent={accent}
-        eyebrow={`${name} · ${label}`}
-        title={`${noun[0].toUpperCase()}${noun.slice(1)} solved`}
-        description={data.hintsUsed === 0 ? "Solved on your own, without a single hint." : `Solved with ${data.hintsUsed} ${data.hintsUsed === 1 ? "hint" : "hints"}.`}
-        actions={<ResultActions onChange={onChangeDifficulty} onReplay={onReplay} changeLabel="Another difficulty" />}
-      />
-
-      {(newBestTime || newBestScore) && (
-        <RecordBanner>
-          {previousBestMs === null
-            ? `First ${label.toLowerCase()} ${noun} solved.`
-            : newBestTime
-              ? `New best time, ${formatTime(previousBestMs - data.elapsedMs)} faster than before.`
-              : `New best score, ${(score.total - previousBestScore).toLocaleString()} points more than before.`}
-        </RecordBanner>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Score" value={score.total.toLocaleString()} />
-        <StatTile label="Time" value={formatTime(data.elapsedMs)} hint="playing time, pauses excluded" />
-        <StatTile label="Hints used" value={data.hintsUsed} tone={data.hintsUsed === 0 ? "success" : undefined} />
-        <StatTile label="Solved" value={data.hintsUsed === 0 ? "On your own" : "With help"} tone={data.hintsUsed === 0 ? "success" : undefined} />
-      </div>
 
       <section aria-labelledby={id} className="rounded-2xl bg-card p-5 shadow-card">
         <h2 id={id} className="text-[15px] font-semibold tracking-tight">
@@ -101,5 +105,6 @@ export function PuzzleResultScreen({
         <SaveStatus state={saveState} noun="game" />
       </div>
     </Page>
+    </GameResultHero>
   );
 }

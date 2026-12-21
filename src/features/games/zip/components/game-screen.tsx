@@ -325,7 +325,7 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
             <h3 className="mb-3 text-sm font-semibold">Display</h3>
             <AssistanceSwitches settings={settings} onChange={onSettingsChange} />
           </div>
-          <p className="text-xs text-muted-foreground">Drag from 1 through the numbers in order, filling every square. The last number opens once all other squares are filled. Drag back over the path to erase it.</p>
+          <p className="text-xs text-muted-foreground">Drag from 1 through the numbers, filling every square. Drag back to erase.</p>
         </MoreSheet>
       )}
 

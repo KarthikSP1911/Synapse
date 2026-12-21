@@ -184,7 +184,7 @@ export default function MindsprintApp() {
       <PageHeader
         accent="mindsprint"
         title="MindSprint"
-        description="Numbers flash by one at a time. Do the sums in your head, then give the result once they are gone."
+        description="Numbers flash by. Add them in your head, then answer."
       />
 
       <div role="tablist" aria-label="MindSprint" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">

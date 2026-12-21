@@ -16,7 +16,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 const DIFFICULTY_OPTIONS: readonly PresetOption<PresetId | "custom">[] = [
   ...PRESETS.map((p) => ({ id: p.id, label: p.label, description: p.description })),
-  { id: "custom", label: "Custom", description: "Set every number yourself. Changing any setting switches to Custom." },
+  { id: "custom", label: "Custom", description: "Your own settings." },
 ];
 
 export interface SetupProblem {

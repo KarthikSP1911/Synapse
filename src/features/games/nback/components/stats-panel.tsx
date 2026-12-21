@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { StatTile } from "@/components/layout/page-header";
@@ -13,7 +15,7 @@ import { MODE_LABEL, STREAM_MODES, STREAM_LABEL, type SessionData, type StreamMo
 // Recharts is only needed on this tab, so it loads when the tab opens.
 const ProgressChart = dynamic(() => import("@/features/games/nback/components/progress-chart"), {
   ssr: false,
-  loading: () => <div className="h-56 w-full animate-pulse rounded-lg bg-secondary" aria-hidden />,
+  loading: () => <Skeleton className="h-56 w-full rounded-2xl" />,
 });
 
 /** Figures and charts for the sessions on this account or device, all together or one stream mode at a time. */
@@ -25,7 +27,7 @@ export function StatsPanel({ history }: { history: readonly SessionData[] | null
   if (!history || !stats) {
     return (
       <div className="grid min-h-48 place-items-center" role="status" aria-label="Loading your stats">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }
@@ -53,7 +55,7 @@ export function StatsPanel({ history }: { history: readonly SessionData[] | null
       {shown.sessions === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
           <p className="text-lg font-semibold tracking-tight">{filter === "all" ? "No N-Back sessions yet" : `No ${MODE_LABEL[filter].toLowerCase()} sessions yet`}</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a session, or run out of lives, and your accuracy and n level will show up here.</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a session to see your stats here.</p>
         </div>
       ) : (
         <>

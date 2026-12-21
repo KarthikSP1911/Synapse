@@ -170,7 +170,7 @@ export default function RecallApp() {
       <PageHeader
         accent="recall"
         title="Number Recall"
-        description="Watch a sequence of digits flash by, then type it back in the exact original order."
+        description="Watch the digits, then type them back in order."
       />
 
       <div role="tablist" aria-label="Number Recall" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">

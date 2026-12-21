@@ -49,7 +49,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "expert",
     label: "Expert",
-    description: "Three digits, decimals, negatives and very fast flashes.",
+    description: "Three digits, decimals, negatives, fast.",
     round: { flashes: 7, digits: 3, operations: ["add", "subtract", "multiply", "divide"], allowNegative: true, decimals: true, decimalPlaces: 1, displayMs: 500, gapMs: 200 },
   },
 ];

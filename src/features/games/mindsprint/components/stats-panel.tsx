@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useMemo } from "react";
 import { StatTile } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,7 +35,7 @@ export function StatsPanel({ history }: { history: readonly SessionData[] | null
   if (!stats) {
     return (
       <div className="grid min-h-48 place-items-center" role="status" aria-label="Loading your stats">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }
@@ -43,7 +44,7 @@ export function StatsPanel({ history }: { history: readonly SessionData[] | null
     return (
       <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
         <p className="text-lg font-semibold tracking-tight">No sessions yet</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a MindSprint session and your scores, accuracy and speed will show up here.</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a session to see your stats here.</p>
       </div>
     );
   }

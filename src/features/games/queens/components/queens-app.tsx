@@ -17,7 +17,7 @@ const kit: PuzzleKit<GameState, QueensSettings, SessionData> = {
   tutorialId: "queens",
   name: "Queens",
   noun: "puzzle",
-  description: "Place one queen in every row, column and colour region, with no two queens touching.",
+  description: "One queen per row, column and region. No two touch.",
   idPrefix: "qn",
   defaultSettings: DEFAULT_SETTINGS,
   difficultyDescription: {
@@ -44,7 +44,7 @@ const kit: PuzzleKit<GameState, QueensSettings, SessionData> = {
     <>
       <p>Put exactly one queen in every row, every column and every colour region.</p>
       <p>No two queens may touch, not even diagonally.</p>
-      <p>Tap a square once to cross it out, twice for a queen, three times to clear it. Drag across empty squares to cross out many at once.</p>
+      <p>Tap once to cross out, twice for a queen, three times to clear. Drag to cross out many.</p>
     </>
   ),
 };

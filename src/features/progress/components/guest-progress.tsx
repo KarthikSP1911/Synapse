@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Info } from "lucide-react";
@@ -45,7 +46,7 @@ export function GuestProgress({ filter }: { filter: SkillFilter }) {
       <PageHeader
         eyebrow="Guest progress"
         title="Your progress"
-        description="Track accuracy and speed over time, and see exactly which questions need more work."
+        description="Your accuracy, speed and weak spots."
         actions={
           <Link href={practiceHref} className={buttonVariants({})}>
             Practice <ArrowRight />
@@ -71,7 +72,7 @@ export function GuestProgress({ filter }: { filter: SkillFilter }) {
       <Page>
         {header}
         <div className="grid h-40 place-items-center" role="status">
-          <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+          <Spinner />
         </div>
       </Page>
     );

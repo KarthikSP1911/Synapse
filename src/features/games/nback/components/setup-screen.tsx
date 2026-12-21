@@ -12,7 +12,7 @@ import { STREAM_KEY } from "@/features/games/nback/lib/keys";
 import { MODE_PRESETS, modeOf, presetStreams, summarizeConfig, type ModePresetId } from "@/features/games/nback/lib/summary";
 import { sameValue } from "@/lib/same-value";
 import { activeStreams } from "@/features/games/nback/lib/config";
-import { ADAPT_DOWN_PERCENT, ADAPT_UP_PERCENT, DEFAULT_CONFIG, LIMITS, LIVES, MIN_GAP_MS, MIN_SCOREABLE, STREAMS, STREAM_LABEL, defaultTrialCount, type NBackConfig, type StreamId } from "@/features/games/nback/lib/types";
+import { ADAPT_DOWN_PERCENT, ADAPT_UP_PERCENT, DEFAULT_CONFIG, LIMITS, LIVES, MIN_GAP_MS, STREAMS, STREAM_LABEL, defaultTrialCount, type NBackConfig, type StreamId } from "@/features/games/nback/lib/types";
 
 const STREAM_HELP: Record<StreamId, string> = {
   position: "Which cell lights up.",
@@ -24,7 +24,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(ms % 1000 === 0 ? 0 : ms 
 
 const MODE_OPTIONS: readonly PresetOption<ModePresetId>[] = [
   ...MODE_PRESETS.map((p) => ({ id: p.id, label: p.label, detail: p.detail, description: p.description })),
-  { id: "custom", label: "Custom", description: "Any other mix of streams. Choose them under Customize." },
+  { id: "custom", label: "Custom", description: "Your own mix, under Customize." },
 ];
 
 function Group({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
@@ -88,7 +88,7 @@ export function SetupScreen({
       customized={mode === "custom"}
       customize={
         <>
-          <Group title="Streams" help="What you track. Turn on one for a single n-back, two for dual, three for triple.">
+          <Group title="Streams" help="What to track: one, two or three at once.">
             <div role="group" aria-label="Streams" className="grid gap-2 sm:grid-cols-3">
               {STREAMS.map((stream) => {
                 const on = config.streams[stream];
@@ -133,7 +133,7 @@ export function SetupScreen({
           <Group title="Timing">
             <Switch
               label="Unlimited flashes"
-              hint={`No set length. You play until you run out of ${LIVES} lives, or finish when you choose (after ${MIN_SCOREABLE} scored flashes).`}
+              hint={`Play until your ${LIVES} lives run out.`}
               note="Finishing saves a completed session; Game Over does not."
               checked={config.unlimited}
               onChange={(unlimited) => edit({ unlimited })}
@@ -148,7 +148,7 @@ export function SetupScreen({
                   max={LIMITS.trials.max}
                   onChange={(trials) => edit({ trials, autoTrials: trials === defaultTrialCount(config.n) ? config.autoTrials : false })}
                 />
-                <Switch label="Follow n" hint={`Use ${defaultTrialCount(config.n)} flashes (20 + n) and keep that as n changes`} checked={config.autoTrials} onChange={(autoTrials) => edit(autoTrials ? { autoTrials, trials: defaultTrialCount(config.n) } : { autoTrials })} />
+                <Switch label="Follow n" hint={`20 + n flashes (${defaultTrialCount(config.n)})`} checked={config.autoTrials} onChange={(autoTrials) => edit(autoTrials ? { autoTrials, trials: defaultTrialCount(config.n) } : { autoTrials })} />
               </>
             )}
             <div className="grid gap-6 sm:grid-cols-2">
@@ -164,7 +164,7 @@ export function SetupScreen({
               />
               <Slider
                 label="Time per flash"
-                hint={`Lit time plus a gap of at least ${MIN_GAP_MS} ms; you can answer the whole time`}
+                hint={`Lit time plus a ${MIN_GAP_MS} ms gap`}
                 value={config.trialMs}
                 min={Math.max(LIMITS.trialMs.min, config.stimulusMs + MIN_GAP_MS)}
                 max={LIMITS.trialMs.max}
@@ -178,13 +178,13 @@ export function SetupScreen({
           <Group title="Difficulty and feedback">
             <Switch
               label="Adaptive n"
-              hint={`After a session n goes up at ${ADAPT_UP_PERCENT}% accuracy or better and down below ${ADAPT_DOWN_PERCENT}%. A Game Over lowers it by one. It never changes during a session.`}
+              hint={`n goes up at ${ADAPT_UP_PERCENT}%+, down below ${ADAPT_DOWN_PERCENT}% or on Game Over.`}
               checked={config.adaptive}
               onChange={(adaptive) => edit({ adaptive })}
             />
             <Switch
               label="Per-flash feedback"
-              hint="Mark each stream right or wrong after every flash. Off, it plays like a test and everything shows at the end. Your hearts update either way."
+              hint="Show right or wrong after every flash."
               checked={config.feedback}
               onChange={(feedback) => edit({ feedback })}
             />

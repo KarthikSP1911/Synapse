@@ -2,8 +2,9 @@
 
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Page, PageHeader, StatTile } from "@/components/layout/page-header";
-import { RecordBanner, ResultActions, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { Page, StatTile } from "@/components/layout/page-header";
+import { RecordBanner, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { formatSeconds } from "@/features/games/shared/lib/format";
 import { PerfectLabel, SequenceComparison } from "@/features/games/recall/components/round-result";
 import { scoreSession } from "@/features/games/recall/lib/scoring";
@@ -34,24 +35,34 @@ export function SummaryScreen({
   const [itemOne, itemMany] = ITEM_NAME[config.mode];
 
   return (
+    <GameResultHero
+      game={{ name: "Number Recall", accent: "recall" }}
+      outcome={newBest || newLongest ? "won" : "done"}
+      title={newBest ? "New best" : "Well played"}
+      stats={[
+        { label: "Points", value: scored.score.toLocaleString() },
+        { label: "Perfect", value: `${scored.perfect}/${scored.total}` },
+        { label: "Longest", value: scored.longestRecalled === 0 ? "—" : scored.longestRecalled },
+      ]}
+      note={
+        newBest || newLongest ? (
+          <div className="space-y-2" role="status">
+            {newBest && previousBest > 0 && <RecordBanner announce={false}>Up from {previousBest.toLocaleString()} points.</RecordBanner>}
+            {newLongest && (
+              <RecordBanner announce={false}>
+                Longest recall so far: {scored.longestRecalled} {scored.longestRecalled === 1 ? itemOne : itemMany}.
+              </RecordBanner>
+            )}
+          </div>
+        ) : (
+          <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">{MODE_LABEL[config.mode]}</p>
+        )
+      }
+      onBack={onNewSetup}
+      onPlayAgain={onReplay}
+      detailsLabel="Round by round"
+    >
     <Page narrow>
-      <PageHeader
-        eyebrow={`Session complete · ${MODE_LABEL[config.mode]}`}
-        title={`${scored.score.toLocaleString()} points`}
-        description={`${scored.perfect} of ${scored.total} ${scored.total === 1 ? "round" : "rounds"} recalled perfectly.`}
-        actions={<ResultActions onChange={onNewSetup} onReplay={onReplay} />}
-      />
-
-      {(newBest || newLongest) && (
-        <div className="space-y-2" role="status">
-          {newBest && <RecordBanner announce={false}>New best score{previousBest > 0 ? `, up from ${previousBest.toLocaleString()}` : ""}.</RecordBanner>}
-          {newLongest && (
-            <RecordBanner announce={false}>
-              Longest recall so far: {scored.longestRecalled} {scored.longestRecalled === 1 ? itemOne : itemMany}.
-            </RecordBanner>
-          )}
-        </div>
-      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Score" value={scored.score.toLocaleString()} hint={`out of ${scored.maxScore.toLocaleString()}`} />
@@ -95,5 +106,6 @@ export function SummaryScreen({
 
       <SaveStatus state={saveState} noun="session" className="text-center" />
     </Page>
+    </GameResultHero>
   );
 }

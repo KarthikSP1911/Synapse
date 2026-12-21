@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Chip, ExercisePicker, Switch } from "@/components/form/choice-controls";
+import { rangeFillStyle } from "@/components/form/number-controls";
 import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference";
 import {
   loadAutoSubmitPreference,
@@ -74,7 +75,8 @@ function SliderField({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-foreground"
+        className="range"
+        style={rangeFillStyle(value, min, max)}
       />
       <p className="text-sm text-muted-foreground">{help}</p>
     </div>
@@ -165,14 +167,14 @@ function AppearanceAndSound() {
       <CardContent className="max-sm:px-0 space-y-6">
         <Switch
           label="Display clock"
-          hint="The floating study timer. Turning it off hides it (a running timer keeps going and still alerts you when time is up)."
+          hint="Show the floating study timer. Hiding it doesn't stop it."
           checked={mounted && !clock.hidden}
           onChange={(next) => updateClock({ ...clock, hidden: !next })}
         />
         <div className="border-t border-border" />
         <Switch
           label="Sound"
-          hint="Every sound in the app: countdown, start and result cues, and the study timer alert. The mute buttons in practice and games change this same setting."
+          hint="All app sounds. The mute buttons change this too."
           checked={sound}
           onChange={(next) => {
             setSound(next);
@@ -182,7 +184,7 @@ function AppearanceAndSound() {
         <div className="border-t border-border" />
         <Switch
           label="Start countdown (3-2-1)"
-          hint="The 3-2-1 before a practice session, a game round or N-Back. Off starts straight away."
+          hint="A 3-2-1 before each session or round."
           checked={countdown}
           onChange={(next) => {
             setCountdown(next);
@@ -192,7 +194,7 @@ function AppearanceAndSound() {
         <div className="border-t border-border" />
         <Switch
           label="Auto-submit answers"
-          hint="In practice, your typed answer is sent as soon as it has the right number of digits, with no Submit press. You can still press Submit or Enter."
+          hint="Submit as soon as the answer has enough digits."
           checked={autoSubmit}
           onChange={(next) => {
             setAutoSubmit(next);
@@ -277,9 +279,7 @@ export default function SettingsForm() {
       <Card className={SECTION}>
         <CardHeader className="max-sm:px-0">
           <CardTitle className={SECTION_TITLE}>Training behaviour</CardTitle>
-          <CardDescription>
-            Adjust how the adaptive algorithm selects questions. Applies to new sessions of every skill, including mistake reviews.
-          </CardDescription>
+          <CardDescription>How questions are picked in new sessions.</CardDescription>
         </CardHeader>
         <CardContent className="max-sm:px-0 space-y-8">
           <SliderField
@@ -290,7 +290,7 @@ export default function SettingsForm() {
             min={0}
             max={MAX_WEAK_FOCUS_PERCENT}
             step={5}
-            help="Share of questions drawn from your historically weakest questions (0 turns it off)."
+            help="Share of questions from your weakest (0 = off)."
             onChange={(v) => update({ weakFocusPercent: v })}
           />
           <div className="border-t border-border" />
@@ -302,15 +302,14 @@ export default function SettingsForm() {
             min={0}
             max={MAX_RECENT_WINDOW}
             step={1}
-            help="Prevents the same question from reappearing too soon (0 allows repeats)."
+            help="Gap before a question can repeat (0 = none)."
             onChange={(v) => update({ recentWindow: v })}
           />
           <div className="border-t border-border" />
           <div className="space-y-2">
             <p className="text-sm font-medium max-sm:text-[17px]">Spaced repetition</p>
             <p className="text-sm text-muted-foreground">
-              Every skill uses the same five Leitner boxes. A question you answer correctly without a hint moves up a box and comes back after{" "}
-              {REVIEW_INTERVAL_DAYS.join(", ")} days; a miss, skip or timeout sends it back to box 1. Due questions are favoured when picking what to ask.
+              Right answers come back after {REVIEW_INTERVAL_DAYS.join(", ")} days. A miss starts over.
             </p>
           </div>
         </CardContent>
@@ -319,7 +318,7 @@ export default function SettingsForm() {
       <Card className={SECTION}>
         <CardHeader className="max-sm:px-0">
           <CardTitle className={SECTION_TITLE}>Practice defaults</CardTitle>
-          <CardDescription>What the setup screen starts with. You can still change it for each session.</CardDescription>
+          <CardDescription>Where each setup screen starts.</CardDescription>
         </CardHeader>
         <CardContent className="max-sm:px-0 space-y-8">
           <div className="space-y-3">
@@ -332,7 +331,7 @@ export default function SettingsForm() {
               ))}
             </div>
             <p className="text-sm text-muted-foreground">
-              Used for percentages and fractions, and to choose the starting range for squares (1–20, 1–50 or 1–100).
+              For percentages, fractions and squares.
             </p>
           </div>
 
@@ -363,7 +362,7 @@ export default function SettingsForm() {
       <Card className={SECTION}>
         <CardHeader className="max-sm:px-0">
           <CardTitle className={SECTION_TITLE}>Display and timing</CardTitle>
-          <CardDescription>How the practice screen behaves. Animations follow your system&apos;s reduced-motion setting.</CardDescription>
+          <CardDescription>How the practice screen behaves.</CardDescription>
         </CardHeader>
         <CardContent className="max-sm:px-0 space-y-8">
           <div className="space-y-3">
@@ -376,35 +375,35 @@ export default function SettingsForm() {
               ))}
             </div>
             <p className="text-sm text-muted-foreground">
-              A question left unanswered past the limit is recorded as timed out and returns to Box 1. Pausing stops this clock too.
+              Unanswered in time counts as a miss.
             </p>
           </div>
           <div className="space-y-6 border-t border-border pt-8">
             <ToggleField
               id="show-explanations"
               label="Explain wrong answers"
-              help="Show a short worked explanation after a miss and wait for Enter. Timed sessions never wait."
+              help="Show a worked answer after a miss."
               checked={settings.showExplanations}
               onChange={(showExplanations) => update({ showExplanations })}
             />
             <ToggleField
               id="auto-advance"
               label="Auto-advance after correct answers"
-              help="Move on to the next question right after a correct answer. Turn off to wait for Continue or Enter. Timed sessions always move on."
+              help="Go to the next question after a correct answer."
               checked={settings.autoAdvance}
               onChange={(autoAdvance) => update({ autoAdvance })}
             />
             <ToggleField
               id="allow-hints"
               label="Offer hints"
-              help="Adds a Hint button (press ?). A correct answer after a hint counts as right, but does not move the question up a box."
+              help="Adds a Hint button (press ?). Hinted answers count but don't level up."
               checked={settings.allowHints}
               onChange={(allowHints) => update({ allowHints })}
             />
             <ToggleField
               id="show-live-stats"
               label="Show live stats"
-              help="Correct count, accuracy and streak along the bottom of the practice screen."
+              help="Score, accuracy and streak during practice."
               checked={settings.showLiveStats}
               onChange={(showLiveStats) => update({ showLiveStats })}
             />

@@ -40,8 +40,8 @@ export const CATEGORIES: Category[] = [
     accent: "addition",
     items: [
       ...SKILL_ORDER.map((id): HubItem => ({ href: skillHref(id), title: SKILL_META[id].title, tagline: SKILL_META[id].description, accent: id, ratingKey: `skill:${id}`, skill: id })),
-      game("mindsprint", "/games/mindsprint", "MindSprint", "Numbers flash by. Add them up in your head."),
-      game("abilityduel", "/games/ability-duel", "Ability Duel", "Race an opponent: GCD, LCM and prime factors."),
+      game("mindsprint", "/games/mindsprint", "MindSprint", "Add flashing numbers in your head."),
+      game("abilityduel", "/games/ability-duel", "Ability Duel", "Race to GCD, LCM and factors."),
     ],
   },
   {
@@ -49,8 +49,8 @@ export const CATEGORIES: Category[] = [
     label: "Memory",
     accent: "multiplication",
     items: [
-      game("recall", "/games/recall", "Number Recall", "Memorise digits, then type them back in order."),
-      game("nback", "/games/n-back", "N-Back", "Does it match the one from n steps back?"),
+      game("recall", "/games/recall", "Number Recall", "Memorise digits, type them back."),
+      game("nback", "/games/n-back", "N-Back", "Match what came n steps back."),
     ],
   },
   {
@@ -58,10 +58,10 @@ export const CATEGORIES: Category[] = [
     label: "Puzzle",
     accent: "division",
     items: [
-      game("sudoku", "/games/sudoku", "Sudoku", "Fill the grid with 1 to 9, no repeats."),
-      game("queens", "/games/queens", "Queens", "One queen in every row, column and region."),
-      game("zip", "/games/zip", "Zip", "Join the numbers with one path that fills the grid."),
-      game("patches", "/games/patches", "Patches", "Split the grid into patches that match each clue."),
+      game("sudoku", "/games/sudoku", "Sudoku", "Fill 1 to 9, no repeats."),
+      game("queens", "/games/queens", "Queens", "One queen per row, column, region."),
+      game("zip", "/games/zip", "Zip", "One path through every number."),
+      game("patches", "/games/patches", "Patches", "Split the grid to match the clues."),
     ],
   },
   {
@@ -69,10 +69,10 @@ export const CATEGORIES: Category[] = [
     label: "Strategy",
     accent: "exponents",
     items: [
-      game("game2048", "/games/2048", "2048", "Slide and merge matching tiles to reach 2048."),
-      game("gomoku", "/games/gomoku", "Gomoku", "Get five stones in a row before the computer does."),
-      game("minesweeper", "/games/minesweeper", "Minesweeper", "Open every safe square. Numbers count nearby mines."),
-      game("dotsboxes", "/games/dots-and-boxes", "Dots and Boxes", "Close boxes by drawing lines. Most boxes wins."),
+      game("game2048", "/games/2048", "2048", "Merge tiles to reach 2048."),
+      game("gomoku", "/games/gomoku", "Gomoku", "Get five in a row first."),
+      game("minesweeper", "/games/minesweeper", "Minesweeper", "Clear the board, dodge the mines."),
+      game("dotsboxes", "/games/dots-and-boxes", "Dots and Boxes", "Draw lines, claim the most boxes."),
     ],
   },
 ];

@@ -22,16 +22,16 @@ import {
 import { sameValue } from "@/lib/same-value";
 
 const DIFFICULTY_OPTIONS: readonly PresetOption<Difficulty>[] = [
-  { id: "easy", label: "Easy", description: "Small numbers and a slow, error-prone opponent." },
-  { id: "medium", label: "Medium", description: "Two-digit numbers against a steady opponent." },
-  { id: "hard", label: "Hard", description: "Three numbers up to 600 against a fast, accurate opponent." },
-  { id: "custom", label: "Custom", description: "Set everything yourself. Changing any number, speed or timing switches to Custom." },
+  { id: "easy", label: "Easy", description: "Small numbers, slow opponent." },
+  { id: "medium", label: "Medium", description: "Two digits, steady opponent." },
+  { id: "hard", label: "Hard", description: "Big numbers, fast opponent." },
+  { id: "custom", label: "Custom", description: "Your own settings." },
 ];
 
 const FORMAT_OPTIONS: readonly PresetOption<Format>[] = [
-  { id: "timed", label: "Timed", description: "Answer as many as you can before the clock ends. The higher score wins." },
-  { id: "race", label: "Race", description: "The first to reach the target score wins." },
-  { id: "rounds", label: "Rounds", description: "A fixed number of questions. The higher score wins." },
+  { id: "timed", label: "Timed", description: "Most answers before time runs out wins." },
+  { id: "race", label: "Race", description: "First to the target wins." },
+  { id: "rounds", label: "Rounds", description: "Set questions, higher score wins." },
 ];
 
 const WRONG_OPTIONS: readonly { id: WrongRule; label: string }[] = [
@@ -105,7 +105,7 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
             />
             <Slider
               label="Largest number"
-              hint="Questions use numbers between the smallest and largest."
+              hint="The range numbers come from."
               value={config.maxValue}
               min={Math.max(LIMITS.maxValue.min, config.minValue + MIN_SPAN)}
               max={LIMITS.maxValue.max}
@@ -130,7 +130,7 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
             )}
             <Slider
               label="Time per question"
-              hint="A question nobody answers in this time is dropped with no point."
+              hint="Unanswered questions score nothing."
               value={config.questionSeconds}
               min={LIMITS.questionSeconds.min}
               max={LIMITS.questionSeconds.max}
@@ -143,7 +143,7 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
           <div className="grid gap-6 border-t border-border pt-5 sm:grid-cols-2">
             <Slider
               label="Opponent speed"
-              hint="How long the opponent takes on a typical question, in seconds. Harder abilities and bigger numbers take it longer."
+              hint="Opponent's usual time per question, in seconds."
               value={config.botSeconds}
               min={LIMITS.botSeconds.min}
               max={LIMITS.botSeconds.max}
@@ -153,7 +153,7 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
             />
             <Slider
               label="Opponent accuracy"
-              hint="How often the opponent's answer is right. When it is wrong it is out of that round."
+              hint="How often the opponent is right."
               value={config.botAccuracy}
               min={LIMITS.botAccuracy.min}
               max={LIMITS.botAccuracy.max}
@@ -175,10 +175,10 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
               </div>
             </div>
             {config.wrongRule === "lockout" && (
-              <Stepper label="Lockout" hint="Seconds you cannot answer after a wrong answer. The opponent can still answer." value={config.lockoutSeconds} min={LIMITS.lockoutSeconds.min} max={LIMITS.lockoutSeconds.max} onChange={(lockoutSeconds) => edit({ lockoutSeconds })} format={(v) => `${v}s`} />
+              <Stepper label="Lockout" hint="Lockout after a wrong answer, in seconds." value={config.lockoutSeconds} min={LIMITS.lockoutSeconds.min} max={LIMITS.lockoutSeconds.max} onChange={(lockoutSeconds) => edit({ lockoutSeconds })} format={(v) => `${v}s`} />
             )}
-            <Switch label="Numbers grow" hint="Questions start with smaller numbers and reach the full range by round 10." checked={config.ramp} onChange={(ramp) => edit({ ramp })} />
-            {config.format !== "race" && <Switch label="Sudden death" hint="A tied match goes on until someone leads. Off, a tie is a draw." checked={config.suddenDeath} onChange={(suddenDeath) => edit({ suddenDeath })} />}
+            <Switch label="Numbers grow" hint="Numbers grow until round 10." checked={config.ramp} onChange={(ramp) => edit({ ramp })} />
+            {config.format !== "race" && <Switch label="Sudden death" hint="Play on until someone leads." checked={config.suddenDeath} onChange={(suddenDeath) => edit({ suddenDeath })} />}
           </div>
         </>
       }

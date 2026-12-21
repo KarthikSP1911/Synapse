@@ -7,6 +7,8 @@ import { Page, PageHeader } from "@/components/layout/page-header";
 import { cn } from "@/lib/utils";
 import { usePlayFocus } from "@/components/layout/use-play-focus";
 import { StrategySetup } from "@/features/games/shared/components/strategy-setup";
+import { GameResultHero, useShowAfter } from "@/features/games/shared/components/result-hero";
+import { RecordBanner } from "@/features/games/shared/components/result-parts";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chord, flagsLeft, LEVEL_CONFIG, LEVELS, newGame, reveal, toggleFlag, type Game, type Level } from "@/features/games/minesweeper/lib/engine";
 import { emptyStats, formatTime, loadMinesweeperStats, recordResult, type Stats } from "@/features/games/minesweeper/lib/stats";
@@ -96,11 +98,13 @@ export default function MinesweeperApp() {
   const over = game.status === "won" || game.status === "lost";
   const config = LEVEL_CONFIG[level];
   const s = stats[level];
+  // A little longer than other games: a loss uncovers every mine, which is worth a look.
+  const showResult = useShowAfter(view === "playing" && over, 1200);
 
   if (view === "setup") {
     return (
       <Page>
-        <PageHeader title="Minesweeper" accent="minesweeper" description="Open every safe square. Numbers count the mines next to them." />
+        <PageHeader title="Minesweeper" accent="minesweeper" description="Open every safe square. Numbers count nearby mines." />
         <StrategySetup
           groups={[
             {
@@ -113,8 +117,8 @@ export default function MinesweeperApp() {
           summary={`${config.label}: ${config.cols} × ${config.rows} squares, ${config.mines} mines. ${s.bestMs === null ? "No best time yet." : `Best time ${formatTime(s.bestMs)}.`} ${s.won} won of ${s.played} played.`}
           rules={
             <>
-              <p>Tap a square to open it. A number tells you how many of the 8 squares around it hold a mine. Open every safe square to win; open a mine and you lose.</p>
-              <p>Your first tap is always safe. Long-press (or right-click, or use the flag button) to flag a square you think is a mine. Tap a number that has enough flags around it to open the rest of its neighbours.</p>
+              <p>Tap to open a square. Numbers count mines in the 8 around it. Open every safe square to win.</p>
+              <p>The first tap is safe. Long-press or right-click to flag. Tap a fully flagged number to open its neighbours.</p>
             </>
           }
           startLabel={`Start ${config.label} game`}
@@ -123,6 +127,29 @@ export default function MinesweeperApp() {
           onStart={() => start(level)}
         />
       </Page>
+    );
+  }
+
+  if (showResult) {
+    return (
+      <GameResultHero
+        game={{ name: "Minesweeper", accent: "minesweeper" }}
+        outcome={game.status === "won" ? "won" : "lost"}
+        stats={[
+          { label: "Time", value: game.status === "won" ? formatTime(elapsed) : "—" },
+          { label: "Best", value: s.bestMs === null ? "—" : formatTime(s.bestMs) },
+          { label: "Wins", value: `${s.won}/${s.played}` },
+        ]}
+        note={
+          game.status === "won" && newBest ? (
+            <RecordBanner>New best time on {config.label.toLowerCase()}.</RecordBanner>
+          ) : (
+            <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">{config.label}</p>
+          )
+        }
+        onBack={() => setView("setup")}
+        onPlayAgain={() => start(level)}
+      />
     );
   }
 
@@ -198,20 +225,9 @@ export default function MinesweeperApp() {
         </div>
       </div>
 
-      {over ? (
-        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2">
-          <span className="text-sm font-semibold">
-            {game.status === "won" ? (newBest ? `New best time! ${formatTime(elapsed)}` : `Cleared in ${formatTime(elapsed)}`) : "Boom. A mine was opened."}
-          </span>
-          <Button size="sm" onClick={() => start(level)}>
-            Play again
-          </Button>
-        </div>
-      ) : (
-        <p className="text-center font-label text-xs text-muted-foreground">
-          {s.won} won of {s.played}{s.bestMs !== null ? ` · best ${formatTime(s.bestMs)}` : ""}
-        </p>
-      )}
+      <p role="status" className="text-center font-label text-xs text-muted-foreground">
+        {game.status === "won" ? "Cleared!" : game.status === "lost" ? "Boom. A mine was opened." : `${s.won} won of ${s.played}${s.bestMs !== null ? ` · best ${formatTime(s.bestMs)}` : ""}`}
+      </p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { log } from "@/lib/logger";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -363,7 +364,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
     return (
       <div className="grid min-h-dvh place-items-center" role="status">
         <div className="flex flex-col items-center gap-4">
-          <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+          <Spinner />
           <p className="text-sm text-muted-foreground">Preparing your session…</p>
         </div>
       </div>

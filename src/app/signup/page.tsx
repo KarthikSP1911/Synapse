@@ -10,7 +10,7 @@ export default async function SignupPage() {
   if (await getCurrentUser()) redirect("/");
 
   return (
-    <AuthShell eyebrow="Get started" title="Create your account" description="Your questions, accuracy and streak are saved to your account on any device.">
+    <AuthShell eyebrow="Get started" title="Create your account" description="Keep your progress and streak on every device.">
       <AuthForm mode="signup" />
     </AuthShell>
   );

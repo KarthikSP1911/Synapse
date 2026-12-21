@@ -17,7 +17,7 @@ const kit: PuzzleKit<GameState, PatchesSettings, SessionData> = {
   tutorialId: "patches",
   name: "Patches",
   noun: "puzzle",
-  description: "Divide the grid into patches, each holding one clue and matching its area and shape.",
+  description: "Split the grid so each patch fits its clue.",
   idPrefix: "pt",
   defaultSettings: DEFAULT_SETTINGS,
   difficultyDescription: {
@@ -42,9 +42,9 @@ const kit: PuzzleKit<GameState, PatchesSettings, SessionData> = {
   Assistance: AssistanceSwitches,
   rules: (
     <>
-      <p>Divide the whole grid into patches. Every cell belongs to exactly one patch, and every patch holds exactly one clue.</p>
-      <p>A number is the patch&apos;s area. A symbol is its shape: a square, a wide rectangle, a tall rectangle, or a freeform shape of any outline (drag across its cells). A clue with only a dot says nothing, so its patch is any rectangle.</p>
-      <p>Drag from one corner of a patch to the opposite one; the patch fills with the colour of its clue as you go. Drag from the edge of a patch to resize it, draw over a patch to replace it, or tap a patch to erase it. Undo takes any of that back.</p>
+      <p>Split the grid into patches, one clue in each.</p>
+      <p>A number is the area. A symbol is the shape: square, wide, tall or freeform. A dot means any rectangle.</p>
+      <p>Drag corner to corner to draw. Drag an edge to resize, draw over to replace, tap to erase.</p>
     </>
   ),
 };

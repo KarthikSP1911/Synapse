@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Synapse · Mental maths practice",
     short_name: "Synapse",
-    description: "Build mental-maths speed with adaptive practice in multiplication, percentages, fractions and squares.",
+    description: "Adaptive mental maths, memory and logic training.",
     start_url: "/",
     scope: "/",
     display: "standalone",

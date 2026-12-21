@@ -75,7 +75,7 @@ export default function AbilityDuelApp() {
 
   return (
     <div className="container space-y-6 py-4 sm:py-6">
-      <PageHeader accent="abilityduel" title="Ability Duel" description="Race an opponent to the answer: GCD, LCM, prime factors and remainders. First correct answer takes the round." />
+      <PageHeader accent="abilityduel" title="Ability Duel" description="Race an opponent on GCD, LCM, factors and remainders." />
       <SetupScreen config={config} onChange={changeConfig} onStart={start} />
     </div>
   );

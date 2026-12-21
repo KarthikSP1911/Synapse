@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useMemo, useState } from "react";
 import { StatTile } from "@/components/layout/page-header";
 import { Chip } from "@/components/form/choice-controls";
@@ -19,7 +20,7 @@ export function StatsPanel({ history, initialMode }: { history: readonly Session
   if (!all) {
     return (
       <div className="grid min-h-48 place-items-center" role="status" aria-label="Loading your stats">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }
@@ -40,7 +41,7 @@ export function StatsPanel({ history, initialMode }: { history: readonly Session
       {stats.sessions === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
           <p className="text-lg font-semibold tracking-tight">No {MODE_LABEL[mode].toLowerCase()} sessions yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a session in this mode and your scores and longest recall will show up here.</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Finish a session to see your stats here.</p>
         </div>
       ) : (
         <>
@@ -54,7 +55,7 @@ export function StatsPanel({ history, initialMode }: { history: readonly Session
           <Card>
             <CardHeader>
               <CardTitle>By sequence length</CardTitle>
-              <CardDescription>How often a sequence of each length was recalled perfectly, and how many items landed in the right place.</CardDescription>
+              <CardDescription>Perfect recalls and items placed, by length.</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="space-y-4">

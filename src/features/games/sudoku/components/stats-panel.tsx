@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { StatTile } from "@/components/layout/page-header";
 import { Chip } from "@/components/form/choice-controls";
@@ -15,7 +16,7 @@ export function StatsPanel({ stats, initialDifficulty }: { stats: SudokuStats | 
   if (!stats) {
     return (
       <div className="grid min-h-48 place-items-center" role="status" aria-label="Loading your stats">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }

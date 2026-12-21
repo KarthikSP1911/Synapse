@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Page } from "@/components/layout/page-header";
@@ -58,7 +59,7 @@ export default function GuestSummary({ sessionId, store }: { sessionId: number; 
   if (!state) {
     return (
       <div className="grid min-h-[50dvh] place-items-center" role="status">
-        <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <Spinner />
       </div>
     );
   }

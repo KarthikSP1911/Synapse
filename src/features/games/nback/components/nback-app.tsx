@@ -175,7 +175,7 @@ export default function NBackApp() {
 
   return (
     <div className="container space-y-6 py-4 sm:py-6">
-      <PageHeader accent="nback" title="N-Back" description="Watch the stimuli go by and say when one matches the one from n steps back. A working-memory workout." />
+      <PageHeader accent="nback" title="N-Back" description="Say when a flash matches the one n steps back." />
 
       <div role="tablist" aria-label="N-Back" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {tabs.map(({ id, label }) => (

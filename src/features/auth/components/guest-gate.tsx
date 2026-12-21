@@ -25,7 +25,7 @@ export function GuestGate({ title, description }: { title: string; description: 
           </Link>
         </div>
         <p className="mx-auto mt-5 max-w-md text-xs text-muted-foreground">
-          Guest practice is saved in this browser only and is not carried over to a new account.
+          Guest progress stays in this browser only.
         </p>
       </div>
     </Page>

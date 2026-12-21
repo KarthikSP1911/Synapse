@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Page, PageHeader } from "@/components/layout/page-header";
 import { usePlayFocus } from "@/components/layout/use-play-focus";
 import { StrategySetup } from "@/features/games/shared/components/strategy-setup";
+import { GameResultHero, useShowAfter } from "@/features/games/shared/components/result-hero";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseMove, DIFFICULTIES, emptyBoard, isFull, other, place, SIZE, winningLine, type Board, type Difficulty, type Stone } from "@/features/games/gomoku/lib/engine";
 import { emptyStats, loadGomokuStats, recordGame, type Outcome, type Stats } from "@/features/games/gomoku/lib/stats";
@@ -57,6 +58,7 @@ export default function GomokuApp() {
   }, [store]);
 
   const myTurn = game.turn === mine && !game.result;
+  const showResult = useShowAfter(view === "playing" && !!game.result);
 
   // The computer moves whenever it is its turn.
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function GomokuApp() {
   if (view === "setup") {
     return (
       <Page>
-        <PageHeader title="Gomoku" accent="gomoku" description="Get five stones in a row, across, down or diagonally, before the computer does." />
+        <PageHeader title="Gomoku" accent="gomoku" description="Get five in a row before the computer." />
         <StrategySetup
           groups={[
             {
@@ -112,7 +114,7 @@ export default function GomokuApp() {
             {
               label: "You play",
               options: [
-                { id: "1", label: "Black", detail: "Moves first", description: "You place the first stone in the middle of the board." },
+                { id: "1", label: "Black", detail: "Moves first", description: "You open in the centre." },
                 { id: "2", label: "White", detail: "Moves second", description: "The computer opens and you answer." },
               ],
               value: String(mine),
@@ -122,8 +124,8 @@ export default function GomokuApp() {
           summary={`${LABEL[difficulty]}, playing ${mine === 1 ? "Black (first)" : "White (second)"} on a 15 × 15 board. ${s.won} won · ${s.drawn} drawn · ${s.lost} lost${s.fewestMoves !== null ? ` · fastest win ${s.fewestMoves} moves` : ""}.`}
           rules={
             <>
-              <p>Take turns placing a stone on any crossing. The first player to line up five (or more) stones in a row, across, down or diagonally, wins.</p>
-              <p>Watch for open threes and fours: a row of four with both ends open cannot be stopped. You can undo your last move together with the computer&apos;s reply.</p>
+              <p>Take turns placing stones. Five in a row, any direction, wins.</p>
+              <p>Tip: an open four can&apos;t be stopped. Undo takes back your move and the reply.</p>
             </>
           }
           startLabel="Start game"
@@ -135,6 +137,24 @@ export default function GomokuApp() {
           onStart={() => start(mine, difficulty)}
         />
       </Page>
+    );
+  }
+
+  if (showResult && game.result) {
+    const myMoves = game.moves.filter((_, i) => (i % 2 === 0) === (mine === 1)).length;
+    return (
+      <GameResultHero
+        game={{ name: "Gomoku", accent: "gomoku" }}
+        outcome={game.result.winner === null ? "draw" : game.result.winner === mine ? "won" : "lost"}
+        stats={[
+          { label: "Your moves", value: myMoves },
+          { label: "Level", value: LABEL[difficulty] },
+          { label: "Wins", value: s.won },
+        ]}
+        note={<p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">Playing {mine === 1 ? "black" : "white"}</p>}
+        onBack={() => setView("setup")}
+        onPlayAgain={() => start(mine, difficulty)}
+      />
     );
   }
 
@@ -196,18 +216,9 @@ export default function GomokuApp() {
         </svg>
       </div>
 
-      {game.result ? (
-        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2">
-          <span className="text-sm font-semibold">{status}</span>
-          <Button size="sm" onClick={() => start(mine, difficulty)}>
-            Play again
-          </Button>
-        </div>
-      ) : (
-        <p role="status" className="text-center font-label text-sm font-semibold">
-          {status}
-        </p>
-      )}
+      <p role="status" className="text-center font-label text-sm font-semibold">
+        {status}
+      </p>
     </div>
   );
 }

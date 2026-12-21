@@ -1,10 +1,11 @@
 "use client";
 
-import { RotateCcw, SkipForward, SlidersHorizontal, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { RotateCcw, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Page, PageHeader, StatTile } from "@/components/layout/page-header";
+import { Page, StatTile } from "@/components/layout/page-header";
 import { RecordBanner, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { Lives } from "@/features/games/nback/components/lives";
 import { analyze } from "@/features/games/nback/lib/analysis";
 import { activeStreams, sessionTrials, streamMode } from "@/features/games/nback/lib/config";
@@ -51,38 +52,43 @@ export function ResultScreen({
   const changed = suggested !== config.n;
 
   return (
+    <GameResultHero
+      game={{ name: "N-Back", accent: "nback" }}
+      outcome={gameOver ? "lost" : newBest ? "won" : "done"}
+      title={gameOver ? "Game over" : newBest ? "New best" : "Well played"}
+      stats={[
+        { label: "Accuracy", value: `${accuracy}%` },
+        { label: "Level", value: `n=${config.n}` },
+        { label: "Score", value: a.points.toLocaleString() },
+      ]}
+      note={
+        newBest ? (
+          <RecordBanner>
+            New best n for {mode.toLowerCase()} n-back: {config.n}
+            {previousBestN > 0 ? `, up from ${previousBestN}` : ""}.
+          </RecordBanner>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {gameOver
+              ? `Out of lives at flash ${result.gameOverTrial}${config.unlimited ? "" : ` of ${sessionTrials(config)}`}. Finish a session to earn coins.`
+              : `${mode} · ${result.trialsPlayed} flashes · ${result.livesRemaining} of ${LIVES} lives left`}
+          </p>
+        )
+      }
+      onBack={onChange}
+      onPlayAgain={changed ? () => onNext(suggested) : onRetry}
+      playLabel={changed ? `Play n=${suggested}` : "Play again"}
+    >
     <Page narrow>
-      <PageHeader
-        accent="nback"
-        eyebrow={`${gameOver ? "Game over" : "Session complete"} · ${mode} · n = ${config.n}`}
-        title={gameOver ? "Game over" : `${accuracy}% accuracy`}
-        description={
-          gameOver
-            ? `You lost your last life at flash ${result.gameOverTrial}${config.unlimited ? "" : ` of ${sessionTrials(config)}`}. No coins this time; play a session to the end to earn them.`
-            : `${result.trialsPlayed} flashes played with ${result.livesRemaining} of ${LIVES} lives left.`
-        }
-        actions={
-          <>
-            <Button variant="outline" onClick={onChange}>
-              <SlidersHorizontal /> Change settings
-            </Button>
-            <Button variant={changed ? "outline" : "default"} onClick={onRetry} autoFocus={!changed}>
-              <RotateCcw /> {changed ? `Try again at n = ${config.n}` : "Play again"}
-            </Button>
-            {changed && (
-              <Button onClick={() => onNext(suggested)} autoFocus>
-                <SkipForward /> Play at n = {suggested}
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      {newBest && (
-        <RecordBanner>
-          New best n for {mode.toLowerCase()} n-back: {config.n}
-          {previousBestN > 0 ? `, up from ${previousBestN}` : ""}.
-        </RecordBanner>
+      {changed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3 shadow-card">
+          <p className="text-sm text-muted-foreground">
+            Adaptive n suggests {suggested} next.
+          </p>
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw /> Stay at n = {config.n}
+          </Button>
+        </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -161,6 +167,7 @@ export function ResultScreen({
 
       <SaveStatus state={saveState} noun="session" className="text-center" />
     </Page>
+    </GameResultHero>
   );
 }
 

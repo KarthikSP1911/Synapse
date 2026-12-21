@@ -148,7 +148,7 @@ export default async function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle>Choose a username</CardTitle>
-            <CardDescription>Accounts now have a username and a profile picture. Pick yours to finish setting up your profile.</CardDescription>
+            <CardDescription>Pick a username and picture to finish your profile.</CardDescription>
           </CardHeader>
           <CardContent>
             <Link href="/profile/edit" className={buttonVariants({})}>

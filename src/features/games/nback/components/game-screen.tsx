@@ -137,7 +137,7 @@ export function GameScreen({ config, seed, onFinish, onQuit }: { config: NBackCo
               {paused && !dialogOpen && (
                 <div className="nb-overlay" role="dialog" aria-label="Paused">
                   <p className="text-lg font-semibold">Paused</p>
-                  <p className="max-w-[16rem] text-center text-xs text-muted-foreground">The board is hidden and the clock is stopped. Nothing changes when you come back.</p>
+                  <p className="max-w-[16rem] text-center text-xs text-muted-foreground">Paused. Nothing changes until you return.</p>
                   <Button size="lg" onClick={resume} autoFocus>
                     <Play /> Resume
                   </Button>

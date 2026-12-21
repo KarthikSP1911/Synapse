@@ -66,7 +66,7 @@ function GameActions({ playing, finished, hasPatches, onRestart, onNew, onReset,
 export function DisplaySwitches({ settings, onChange }: { settings: PatchesSettings; onChange: (settings: PatchesSettings) => void }) {
   return (
     <div className="grid gap-4">
-      <Switch label="Auto-check" hint="Mark a clue or cell the moment no patch can serve it any more (off: draw freely, press Check when you want to know)" checked={settings.autoCheck} onChange={(autoCheck) => onChange({ ...settings, autoCheck })} />
+      <Switch label="Auto-check" hint="Flag clues and cells no patch can fill" checked={settings.autoCheck} onChange={(autoCheck) => onChange({ ...settings, autoCheck })} />
       <Switch label="Show cells left" hint="Count the cells still to cover under the board" checked={settings.showRemaining} onChange={(showRemaining) => onChange({ ...settings, showRemaining })} />
     </div>
   );

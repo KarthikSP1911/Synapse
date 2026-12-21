@@ -92,13 +92,13 @@ export function MultiplicationConfig({
     <div className="grid gap-6 xl:grid-cols-1">
       <NumberPicker
         title="First number"
-        description="Numbers that can appear on the left of ×."
+        description="Left-hand numbers."
         selected={state.left}
         onChange={(left) => onChange({ ...state, left })}
       />
       <NumberPicker
         title="Second number"
-        description="Numbers that can appear on the right of ×."
+        description="Right-hand numbers."
         selected={state.right}
         onChange={(right) => onChange({ ...state, right })}
       />
@@ -172,7 +172,7 @@ const TERMS_LABEL: Record<Terms, string> = { two: "2 numbers", three: "3 numbers
 /** How many numbers each question has: two, three, or a mix of both in one session. */
 function TermsPicker({ value, example, onChange }: { value: Terms; example: string; onChange: (next: Terms) => void }) {
   return (
-    <Section title="Numbers per question" description={`Two numbers, or three at once (${example}). Mixed asks both kinds in one session.`}>
+    <Section title="Numbers per question" description={`Two numbers, three (${example}), or both.`}>
       <div className="grid max-w-md grid-cols-3 gap-2" role="group" aria-label="Numbers per question">
         {(["two", "three", "mixed"] as const).map((terms) => (
           <Chip key={terms} active={value === terms} onClick={() => onChange(terms)}>
@@ -190,7 +190,7 @@ export function AdditionConfig({ state, onChange }: { state: SetupState["additio
       <TermsPicker value={state.terms} example="47 + 18 + 26" onChange={(terms) => onChange({ ...state, terms })} />
       <DigitPicker
         title="First number"
-        description="How many digits the number on the left can have."
+        description="Digits in the first number."
         max={MAX_DIGITS}
         selected={state.leftDigits}
         onChange={(leftDigits) => onChange({ ...state, leftDigits })}
@@ -232,7 +232,7 @@ export function SubtractionConfig({
       />
       <ChoicePair
         title="Answers"
-        description="Negative answers come from questions like 23 − 58, so they need the other numbers to be able to be larger."
+        description="Allow answers below zero, like 23 − 58."
         value={state.allowNegative}
         options={{ off: "Positive only", on: "Include negatives" }}
         onChange={(allowNegative) => onChange({ ...state, allowNegative })}
@@ -260,7 +260,7 @@ export function DivisionConfig({ state, onChange }: { state: SetupState["divisio
       />
       <ChoicePair
         title="Answers"
-        description="Decimal answers stop at two places, like 15 ÷ 4 = 3.75."
+        description="Up to two places, like 15 ÷ 4 = 3.75."
         value={state.decimals}
         options={{ off: "Whole numbers only", on: "Include decimals" }}
         onChange={(decimals) => onChange({ ...state, decimals })}
@@ -291,7 +291,7 @@ export function PercentageConfig({
           onChange={(exerciseTypes) => onChange({ ...state, exerciseTypes })}
         />
       </Section>
-      <Section title="Number range" description="The size of the numbers you take a percentage of.">
+      <Section title="Number range" description="Size of the base number.">
         <div className="grid max-w-sm grid-cols-2 gap-3">
           <NumberField id="base-min" label="From" value={state.baseMin} min={1} max={MAX_BASE} invalid={invalidRange} onChange={(baseMin) => onChange({ ...state, baseMin })} />
           <NumberField id="base-max" label="To" value={state.baseMax} min={1} max={MAX_BASE} invalid={invalidRange} onChange={(baseMax) => onChange({ ...state, baseMax })} />
@@ -333,14 +333,14 @@ export function SquareConfig({
   const invalidRange = !(min >= 1 && max <= 100 && min <= max);
   return (
     <div className="grid gap-6">
-      <Section title="Exercises" description="Squares and cubes, direct recall, reverse recall, or any mix. Cubes only go up to 20.">
+      <Section title="Exercises" description="Squares, cubes, roots, or a mix.">
         <ExercisePicker
           options={exerciseOptions("square")}
           selected={state.exerciseTypes}
           onChange={(exerciseTypes) => onChange({ ...state, exerciseTypes })}
         />
       </Section>
-      <Section title="Range" description="Which numbers to use, within 1–100. Cubes use the part of the range up to 20.">
+      <Section title="Range" description="Numbers from 1 to 100 (cubes to 20).">
         <div className="grid max-w-sm grid-cols-2 gap-3">
           <NumberField id="range-min" label="From" value={state.rangeMin} min={1} max={100} invalid={invalidRange} onChange={(rangeMin) => onChange({ ...state, rangeMin })} />
           <NumberField id="range-max" label="To" value={state.rangeMax} min={1} max={100} invalid={invalidRange} onChange={(rangeMax) => onChange({ ...state, rangeMax })} />

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useActionState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { USERNAME_MAX, USERNAME_MIN } from "@/features/profile/lib/profile";
-import { guestAction, loginAction, signupAction, type AuthFormState } from "@/features/auth/server/auth-actions";
+import { loginAction, signupAction, type AuthFormState } from "@/features/auth/server/auth-actions";
 
 const initial: AuthFormState = {};
 
@@ -88,13 +89,13 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
         </div>
       )}
 
-      <Label
-        htmlFor="remember"
-        className={signup ? "col-span-full cursor-pointer gap-2.5 font-normal [@media(max-height:32rem)_and_(min-width:40rem)]:col-span-1 [@media(max-height:32rem)_and_(min-width:40rem)]:self-end [@media(max-height:32rem)_and_(min-width:40rem)]:pb-2.5" : "col-span-full cursor-pointer gap-2.5 font-normal"}
-      >
-        <input id="remember" name="remember" type="checkbox" defaultChecked className="size-4 rounded-[4px] accent-primary" />
-        Remember me for 12 months
-      </Label>
+      <div className={signup ? "col-span-full flex items-center gap-2.5 [@media(max-height:32rem)_and_(min-width:40rem)]:col-span-1 [@media(max-height:32rem)_and_(min-width:40rem)]:self-end [@media(max-height:32rem)_and_(min-width:40rem)]:pb-2.5" : "col-span-full flex items-center gap-2.5"}>
+        {/* `value` is what the server reads (`remember === "on"`); Base UI would otherwise send an empty value. */}
+        <Checkbox id="remember" name="remember" value="on" defaultChecked />
+        <Label htmlFor="remember" className="cursor-pointer font-normal">
+          Remember me for 12 months
+        </Label>
+      </div>
 
       {state.error && (
         <p role="alert" className="col-span-full rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive">
@@ -106,8 +107,8 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
         {pending ? (signup ? "Creating account…" : "Logging in…") : signup ? "Create account" : "Log in"}
       </Button>
 
-      {/* A second submit button with its own action: it skips the account fields entirely (the form is noValidate). */}
-      <Button type="submit" formAction={guestAction} variant="outline" className="col-span-full w-full" disabled={pending}>
+      {/* A plain form post to /guest (no React action): it works before the page's scripts load, and sends only `next` along. */}
+      <Button type="submit" formAction="/guest" formMethod="post" formNoValidate variant="outline" className="col-span-full w-full" disabled={pending}>
         Try without an account
       </Button>
 
