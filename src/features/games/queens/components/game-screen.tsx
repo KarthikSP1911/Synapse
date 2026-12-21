@@ -60,7 +60,7 @@ export function AssistanceSwitches({ settings, onChange }: { settings: QueensSet
   return (
     <Switch
       label="Auto-check"
-      hint="Mark queens that break a rule as soon as they are placed. Off: use Check to see conflicts"
+      hint="Flag clashing queens right away"
       checked={settings.autoCheck}
       onChange={(autoCheck) => onChange({ ...settings, autoCheck })}
     />

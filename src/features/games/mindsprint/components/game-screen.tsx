@@ -339,7 +339,7 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
               <Eye className="size-5" aria-hidden />
             </span>
             <p className="text-2xl font-semibold tracking-tight">Round stopped</p>
-            <p className="text-sm text-muted-foreground">You switched away, so the numbers were stopped. The round starts again from the countdown.</p>
+            <p className="text-sm text-muted-foreground">You switched away, so the round will restart.</p>
             <Button size="lg" onClick={() => startRound(index)} autoFocus>
               Restart round
             </Button>

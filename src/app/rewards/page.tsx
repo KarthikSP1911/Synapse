@@ -13,7 +13,7 @@ export default async function RewardsPage() {
   await requireViewer();
   return (
     <Page narrow>
-      <PageHeader eyebrow="Rewards" title="Rewards Shop" description="Earn coins by practising and playing. Spend them on Streak Shields to protect your streak and on hints when you are stuck." />
+      <PageHeader eyebrow="Rewards" title="Rewards Shop" description="Earn coins as you play. Spend them on Streak Shields and hints." />
       <RewardsShop />
     </Page>
   );

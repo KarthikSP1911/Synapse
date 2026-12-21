@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentUser()) redirect(destination);
 
   return (
-    <AuthShell eyebrow="Welcome back" title="Log in" description="Pick up where you left off: your progress and streak are waiting.">
+    <AuthShell eyebrow="Welcome back" title="Log in" description="Pick up where you left off.">
       <AuthForm mode="login" next={destination === "/" ? undefined : destination} />
     </AuthShell>
   );

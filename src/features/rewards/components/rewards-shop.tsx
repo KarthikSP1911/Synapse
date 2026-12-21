@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Check, CloudOff, Lightbulb, LoaderCircle, Shield, ShieldCheck, TriangleAlert } from "lucide-react";
@@ -142,8 +143,8 @@ export function RewardsShop() {
   if (!ready) {
     return (
       <div className="space-y-4" role="status" aria-label="Loading your wallet">
-        <div className="h-32 animate-pulse rounded-xl bg-secondary motion-reduce:animate-none" />
-        <div className="h-56 animate-pulse rounded-xl bg-secondary motion-reduce:animate-none" />
+        <Skeleton className="h-32 rounded-2xl" />
+        <Skeleton className="h-56 rounded-2xl" />
         <span className="sr-only">Loading your wallet…</span>
       </div>
     );

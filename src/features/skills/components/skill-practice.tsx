@@ -21,7 +21,7 @@ import { PresetRow, SettingsStatus, SetupLayout, StartButton } from "@/component
 import ReviewButton from "@/features/skills/components/review-button";
 import { StartCountdown } from "@/features/skills/components/start-countdown";
 import { usePracticeSound } from "@/features/skills/components/use-practice-sound";
-import { Chip } from "@/components/form/choice-controls";
+import { ChoiceGroup, Chip } from "@/components/form/choice-controls";
 import { ExponentsConfig } from "@/features/skills/components/setup/exponents-config";
 import {
   AdditionConfig,
@@ -49,9 +49,9 @@ const timedModes = [
 ] as const;
 
 const focuses: { value: Focus; label: string; help: string }[] = [
-  { value: "adaptive", label: "Adaptive", help: "A balanced mix that leans on your weak spots and reviews that are due." },
-  { value: "weak", label: "Weak spots", help: "Only questions you find hard. Falls back to the mix when there are none yet." },
-  { value: "due", label: "Due reviews", help: "Only questions whose spaced-repetition review is due. Falls back to the mix when none are." },
+  { value: "adaptive", label: "Adaptive", help: "A mix weighted to weak spots and reviews." },
+  { value: "weak", label: "Weak spots", help: "Only questions you find hard." },
+  { value: "due", label: "Due reviews", help: "Only reviews that are due." },
 ];
 
 /** What a new session is created from. Taken when Start is pressed, so changes made behind the countdown cannot alter it. */
@@ -181,7 +181,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
   const row = presetRow(skill);
   const presetOptions = [
     ...row.presets,
-    ...(row.hasCustom ? [{ id: "custom", label: "Custom", description: "Set the options yourself under Customize. Changing any of them switches to Custom." }] : []),
+    ...(row.hasCustom ? [{ id: "custom", label: "Custom", description: "Your own options, under Customize." }] : []),
   ];
   /** Different from a fresh page: the options came back from last time, or were changed here. */
   const changed = setupLoaded && (!sameValue(state[skill], defaults[skill]) || focus !== "adaptive");
@@ -274,24 +274,19 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
           </>
         }
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3 shadow-card">
+          <div className="flex flex-col gap-3 rounded-2xl bg-card px-5 py-4 shadow-card sm:flex-row sm:items-end sm:justify-between">
             {EXERCISE_TYPES[skill].length > 1 && (
-              <label className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Review type</span>
-                <select
+              <div className="min-w-0 space-y-2">
+                <p id="review-type-label" className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Review type
+                </p>
+                <ChoiceGroup
+                  labelledBy="review-type-label"
                   value={reviewType}
-                  onChange={(e) => setReviewType(e.target.value)}
-                  aria-label="Exercise type to review"
-                  className="h-8 rounded-md border border-input bg-background px-2 text-base outline-none md:text-sm pointer-coarse:h-11 focus:border-foreground focus:ring-4 focus:ring-ring/20"
-                >
-                  <option value="">All {SKILL_META[skill].short.toLowerCase()}</option>
-                  {EXERCISE_TYPES[skill].map((type) => (
-                    <option key={type} value={type}>
-                      {exerciseLabel(skill, type)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setReviewType}
+                  options={[{ value: "", label: "All" }, ...EXERCISE_TYPES[skill].map((type) => ({ value: type, label: exerciseLabel(skill, type) }))]}
+                />
+              </div>
             )}
             <ReviewButton
               key={`${skill}:${reviewType}`}

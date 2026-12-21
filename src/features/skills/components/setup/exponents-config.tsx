@@ -52,7 +52,7 @@ export function ExponentsConfig({ state, onChange }: { state: ExponentsSetup; on
 
   return (
     <div className="grid gap-6">
-      <Section title="Answer mode" description={`What you type for each question. ${EXPONENT_MODE_META[state.answerMode].description}`}>
+      <Section title="Answer mode" description={EXPONENT_MODE_META[state.answerMode].description}>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Answer mode">
           {EXPONENT_MODES.map((mode) => (
             <Chip
@@ -70,7 +70,7 @@ export function ExponentsConfig({ state, onChange }: { state: ExponentsSetup; on
 
       <Section
         title="Exercises"
-        description="Practise one type, or switch several on for a mix. Types that cannot be asked in the chosen answer mode are not shown."
+        description="Pick one or more to mix."
       >
         <ExercisePicker options={options} selected={state.exerciseTypes} onChange={(exerciseTypes) => onChange(editExponents(state, { exerciseTypes }))} />
       </Section>
@@ -106,7 +106,7 @@ export function ExponentsConfig({ state, onChange }: { state: ExponentsSetup; on
         </div>
       </Section>
 
-      <Section title="Exponents" description={`The exponents written in a question, from ${-EXPONENT_LIMIT} to ${EXPONENT_LIMIT}. Answers follow the same kinds.`}>
+      <Section title="Exponents" description={`Exponents from ${-EXPONENT_LIMIT} to ${EXPONENT_LIMIT}.`}>
         <div className="grid max-w-sm grid-cols-2 gap-3">
           <NumberField
             id="exp-min"
@@ -143,7 +143,7 @@ export function ExponentsConfig({ state, onChange }: { state: ExponentsSetup; on
       {!power && (
         <Section
           title="Maximum result"
-          description="The largest number an answer, or the top or bottom of a fraction, may have. Keeps the arithmetic reasonable."
+          description="The largest number an answer may use."
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Maximum result">
             {EXPONENT_RESULT_CHOICES.map((choice) => (

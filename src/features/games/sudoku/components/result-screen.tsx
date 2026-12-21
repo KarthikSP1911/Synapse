@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Page, PageHeader, StatTile } from "@/components/layout/page-header";
-import { RecordBanner, ResultActions, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { Page } from "@/components/layout/page-header";
+import { RecordBanner, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { formatTime, scoreGame } from "@/features/games/sudoku/lib/scoring";
 import { DIFFICULTY_LABEL, type SessionData } from "@/features/games/sudoku/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,32 +30,29 @@ export function ResultScreen({
   const label = DIFFICULTY_LABEL[data.difficulty];
 
   return (
+    <GameResultHero
+      game={{ name: "Sudoku", accent: "sudoku" }}
+      outcome={data.completed ? "won" : "done"}
+      title={data.completed ? undefined : "Revealed"}
+      stats={[
+        { label: "Time", value: formatTime(data.elapsedMs) },
+        { label: "Score", value: data.completed ? score.total.toLocaleString() : "—" },
+        { label: "Mistakes", value: data.mistakes },
+      ]}
+      note={
+        newBest ? (
+          <RecordBanner>{previousBestMs === null ? `First ${label.toLowerCase()} puzzle solved.` : `New best time, ${formatTime(previousBestMs - data.elapsedMs)} faster.`}</RecordBanner>
+        ) : (
+          <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {label} · {!data.completed ? "not counted as solved" : data.hintsUsed === 0 ? "solved on your own" : `${data.hintsUsed} ${data.hintsUsed === 1 ? "hint" : "hints"}`}
+          </p>
+        )
+      }
+      onBack={onChangeDifficulty}
+      onPlayAgain={onReplay}
+      detailsLabel={data.completed ? "Score breakdown" : "Details"}
+    >
     <Page narrow>
-      <PageHeader
-        accent="sudoku"
-        eyebrow={`${label} puzzle`}
-        title={data.completed ? "Puzzle solved" : "Solution revealed"}
-        description={
-          data.completed
-            ? data.hintsUsed === 0
-              ? "Solved on your own, without a single hint."
-              : `Solved with ${data.hintsUsed} ${data.hintsUsed === 1 ? "hint" : "hints"}.`
-            : "This game was not counted as solved."
-        }
-        actions={<ResultActions onChange={onChangeDifficulty} onReplay={onReplay} changeLabel="Another difficulty" />}
-      />
-
-      {newBest && (
-        <RecordBanner>{previousBestMs === null ? `First ${label.toLowerCase()} puzzle solved.` : `New best time, ${formatTime(previousBestMs - data.elapsedMs)} faster than before.`}</RecordBanner>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Score" value={data.completed ? score.total.toLocaleString() : "—"} hint={data.completed ? undefined : "not solved"} />
-        <StatTile label="Time" value={formatTime(data.elapsedMs)} hint="playing time, pauses excluded" />
-        <StatTile label="Mistakes" value={data.mistakes} tone={data.mistakes === 0 ? "success" : undefined} />
-        <StatTile label="Hints used" value={data.hintsUsed} tone={data.hintsUsed === 0 ? "success" : undefined} />
-      </div>
-
       {data.completed && (
         <section aria-labelledby="sdk-score-heading" className="rounded-2xl bg-card p-5 shadow-card">
           <h2 id="sdk-score-heading" className="text-[15px] font-semibold tracking-tight">
@@ -92,5 +90,6 @@ export function ResultScreen({
         <SaveStatus state={saveState} noun="game" />
       </div>
     </Page>
+    </GameResultHero>
   );
 }

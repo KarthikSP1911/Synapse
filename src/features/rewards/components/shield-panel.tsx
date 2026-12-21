@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { Shield, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ export function ShieldPanel({ className }: { className?: string }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {!ready ? (
-          <div className="h-16 animate-pulse rounded-lg bg-secondary motion-reduce:animate-none" role="status" aria-label="Loading your shields" />
+          <div role="status" aria-label="Loading your shields"><Skeleton className="h-16 rounded-xl" /></div>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">

@@ -9,7 +9,7 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Preferences"
         title="Settings"
-        description="Tune how questions are chosen and how practice feels. Preferences are stored in this browser."
+        description="How practice looks and feels. Saved in this browser."
       />
       <SettingsForm />
     </Page>

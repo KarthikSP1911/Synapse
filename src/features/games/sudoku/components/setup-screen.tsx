@@ -60,11 +60,11 @@ export function SetupScreen({
         <>
           <Switch
             label="Mark wrong entries as I go"
-            hint="Off: duplicates and wrong digits are only shown when you press Check"
+            hint="Flag mistakes as you type"
             checked={settings.highlight === "instant"}
             onChange={(on) => onSettingsChange({ ...settings, highlight: on ? "instant" : "check" })}
           />
-          <Switch label="Count mistakes" hint="Wrong digits are counted as they are entered and lower the score a little" checked={settings.trackMistakes} onChange={(trackMistakes) => onSettingsChange({ ...settings, trackMistakes })} />
+          <Switch label="Count mistakes" hint="Wrong digits lower the score" checked={settings.trackMistakes} onChange={(trackMistakes) => onSettingsChange({ ...settings, trackMistakes })} />
         </>
       }
       customized={!isDefault}
@@ -76,7 +76,7 @@ export function SetupScreen({
       rules={
         <>
           <p>Each row, column and 3×3 box must hold 1 to 9 exactly once.</p>
-          <p>Difficulty is set by the techniques a puzzle needs, not by how many cells are empty. Hints and Check are always optional.</p>
+          <p>Difficulty comes from the techniques needed, not empty cells.</p>
         </>
       }
       generating={generating}

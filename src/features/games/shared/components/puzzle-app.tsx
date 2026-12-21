@@ -8,7 +8,6 @@ import { useLocalStore, useViewerInfo } from "@/features/auth/components/viewer-
 import { useStudyActivity } from "@/features/timer/components/use-study-activity";
 import { PuzzleResultScreen } from "@/features/games/shared/components/puzzle-result";
 import { BURST_MS } from "@/features/games/shared/components/win-burst";
-import { WinOverlay } from "@/features/games/shared/components/win-overlay";
 import { PuzzleSetup } from "@/features/games/shared/components/puzzle-setup";
 import { PuzzleStatsPanel } from "@/features/games/shared/components/puzzle-stats-panel";
 import type { PuzzleGame, PuzzleKit } from "@/features/games/shared/components/puzzle-kit";
@@ -54,8 +53,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   /** After the tutorial: start a game (the first-play tutorial) or go back to setup ("How to play"). */
   const [afterTutorial, setAfterTutorial] = useState<"start" | "setup">("setup");
-  /** The win card is showing over the solved board. */
-  const [winOpen, setWinOpen] = useState(false);
   const historyRef = useRef<D[] | null>(null);
 
   // The study timer waits for the puzzle to be solved or given up (Queens, Zip and Patches); a paused puzzle is a safe point.
@@ -152,7 +149,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
           setSaved(null);
           setGame(created);
           setResult(null);
-          setWinOpen(false);
           setView("playing");
         } catch {
           setFailed(true);
@@ -188,7 +184,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
     if (!saved) return;
     setGame(kit.resume(saved, Date.now()));
     setResult(null);
-    setWinOpen(false);
     setView("playing");
   }, [saved, kit]);
 
@@ -202,7 +197,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
       if (store) storage.clearGame(store);
       setSaved(null);
       setResult({ data, previousBestMs, previousBestScore, saveState: ok ? "saved" : "failed" });
-      // The board celebrates first; the win card follows (see the effect below).
+      // The board celebrates first; the result screen follows (see the effect below).
     },
     [record, store, kit, storage]
   );
@@ -213,7 +208,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
         // Solved already (and saved): there is nothing to keep.
         setResult(null);
         setGame(null);
-        setWinOpen(false);
         setView("setup");
         return;
       }
@@ -249,7 +243,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
     (g: G) => {
       if (result) {
         setResult(null);
-        setWinOpen(false);
       } else discard(g);
       setGame(null);
       setView("setup");
@@ -257,11 +250,11 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
     [discard, result]
   );
 
-  // The win card opens once the board's own animation has played (at once if the player prefers reduced motion).
+  // The result screen takes over once the board's own animation has played (at once if the player prefers reduced motion).
   useEffect(() => {
     if (!result || view !== "playing") return;
     const calm = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(() => setWinOpen(true), calm ? 0 : BURST_MS);
+    const timer = setTimeout(() => setView("result"), calm ? 0 : BURST_MS);
     return () => clearTimeout(timer);
   }, [result, view]);
 
@@ -270,39 +263,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
 
   if (view === "playing" && game) {
     const Play = kit.PlayScreen;
-    const won = result && winOpen ? result : null;
-    return (
-      <>
-        <Play key={game.clientId + game.startedAt} initial={game} settings={settings} onSettingsChange={changeSettings} onChange={persist} onEnd={end} onLeave={leave} onAbandon={abandon} onNewPuzzle={restart} onReplaceBroken={replaceBroken} />
-        {won && (
-          <WinOverlay
-            accent={kit.accent}
-            noun={kit.noun}
-            data={won.data}
-            score={kit.score(won.data)}
-            newBestTime={won.previousBestMs !== null && won.data.elapsedMs < won.previousBestMs}
-            newBestScore={won.previousBestScore > 0 && kit.score(won.data).total > won.previousBestScore}
-            firstSolve={won.previousBestMs === null}
-            saveState={won.saveState}
-            onPlayAgain={() => {
-              setWinOpen(false);
-              begin(won.data.difficulty);
-            }}
-            onChangeDifficulty={() => {
-              setWinOpen(false);
-              setResult(null);
-              setGame(null);
-              setView("setup");
-            }}
-            onDetails={() => {
-              setWinOpen(false);
-              setView("result");
-            }}
-            onClose={() => setWinOpen(false)}
-          />
-        )}
-      </>
-    );
+    return <Play key={game.clientId + game.startedAt} initial={game} settings={settings} onSettingsChange={changeSettings} onChange={persist} onEnd={end} onLeave={leave} onAbandon={abandon} onNewPuzzle={restart} onReplaceBroken={replaceBroken} />;
   }
 
   if (view === "tutorial") {

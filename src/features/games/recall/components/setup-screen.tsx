@@ -13,14 +13,14 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const MODE_OPTIONS: readonly PresetOption<RecallMode>[] = RECALL_MODES.map((m) => ({
   id: m,
   label: MODE_LABEL[m],
-  description: `${DIGITS_PER_ITEM[m] === 1 ? "Memorise a run of single digits" : "Memorise pairs from 00 to 99"}, like ${MODE_EXAMPLE[m]}. Each mode keeps its own settings and statistics.`,
+  description: `${DIGITS_PER_ITEM[m] === 1 ? "Memorise a run of single digits" : "Memorise pairs from 00 to 99"}, like ${MODE_EXAMPLE[m]}.`,
 }));
 
 const DIFFICULTY_OPTIONS: readonly PresetOption<Difficulty>[] = [
   { id: "easy", label: "Easy", description: "A short sequence at a relaxed pace." },
   { id: "medium", label: "Medium", description: "A longer sequence at a steady pace." },
   { id: "hard", label: "Hard", description: "A long sequence, shown quickly." },
-  { id: "custom", label: "Custom", description: "Set the length and timing yourself. Changing any of them switches to Custom." },
+  { id: "custom", label: "Custom", description: "Your own length and timing." },
 ];
 
 /** Pick a mode and a difficulty and start; Customize holds the length, timing and scoring choices. */
@@ -88,8 +88,8 @@ export function SetupScreen({
           </div>
 
           <div className="grid gap-5 border-t border-border pt-5">
-            <Switch label="Progressive mode" hint={`Each perfect recall adds one more ${itemOne} to the next round; a miss repeats the same length`} checked={config.progressive} onChange={(progressive) => edit({ progressive })} />
-            <Switch label="Partial credit" hint="Earn points for every item recalled in the right place, even when the whole sequence is not" checked={config.partialCredit} onChange={(partialCredit) => edit({ partialCredit })} />
+            <Switch label="Progressive mode" hint={`Each perfect round adds one ${itemOne}`} checked={config.progressive} onChange={(progressive) => edit({ progressive })} />
+            <Switch label="Partial credit" hint="Score every item in the right place" checked={config.partialCredit} onChange={(partialCredit) => edit({ partialCredit })} />
           </div>
         </>
       }

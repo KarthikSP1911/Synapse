@@ -55,13 +55,13 @@ const SUBTRACTION: DigitPreset[] = [
   { id: "d1", label: "1 digit", description: "Single-digit numbers, like 9 − 4.", first: [1], second: [1] },
   { id: "d2", label: "2 digits", description: "Two-digit numbers, like 83 − 47.", first: [2], second: [2] },
   { id: "d3", label: "3 digits", description: "Three-digit numbers, like 832 − 475.", first: [3], second: [3] },
-  { id: "mixed", label: "Mixed", description: "A two-digit number take away one or two digits.", first: [2], second: [1, 2] },
+  { id: "mixed", label: "Mixed", description: "Two digits minus one or two.", first: [2], second: [1, 2] },
 ];
 
 const DIVISION: DigitPreset[] = [
-  { id: "small", label: "Small", description: "A single digit divided by a single digit.", first: [1], second: [1] },
-  { id: "standard", label: "Standard", description: "A two-digit number divided by a single digit.", first: [2], second: [1] },
-  { id: "large", label: "Large", description: "A three-digit number divided by one or two digits.", first: [3], second: [1, 2] },
+  { id: "small", label: "Small", description: "Single digits, like 8 ÷ 2.", first: [1], second: [1] },
+  { id: "standard", label: "Standard", description: "Two digits by one, like 84 ÷ 7.", first: [2], second: [1] },
+  { id: "large", label: "Large", description: "Three digits by one or two.", first: [3], second: [1, 2] },
 ];
 
 const EXPONENT_PRESETS: SkillPreset[] = (["easy", "medium", "hard"] as const).map((id) => ({ id, label: EXPONENT_LEVEL_META[id].label, description: EXPONENT_LEVEL_META[id].description }));

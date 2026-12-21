@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, RotateCcw, Undo2 } from "lucide-react";
+import { Plus, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccentTile, accentStyle } from "@/components/common/accent-tile";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { GameResultHero, useShowAfter } from "@/features/games/shared/components/result-hero";
 import { usePlayFocus } from "@/components/layout/use-play-focus";
 import { Board } from "@/features/games/game2048/components/board";
 import { formatDuration } from "@/features/games/game2048/components/format";
@@ -266,61 +267,26 @@ export default function Game2048App() {
   const stats = useMemo(() => (history ? computeStats(history) : null), [history]);
   const status = game?.status ?? "playing";
   const showWin = status === "won";
-  const showOver = status === "over" && !overDismissed;
   const canUndo = !!game?.previous && status !== "over";
   const highest = game ? Math.max(game.highestTile, ...game.grid) : 0;
 
-  const overlay = game && (showWin || showOver) && (
-    <div className="g48-overlay" role="dialog" aria-modal="false" aria-label={showWin ? "You reached 2048" : "Game over"}>
-      {showWin ? (
-        <div className="max-w-xs space-y-4 text-center">
-          <p className="text-3xl font-semibold tracking-tight">You made 2048!</p>
-          <p className="text-sm text-muted-foreground">
-            Score <span className="font-mono font-semibold tabular-nums text-foreground">{game.score.toLocaleString()}</span> in {game.moves.toLocaleString()} moves. Keep going for a bigger tile, or start over.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button size="lg" onClick={keepPlaying} autoFocus>
-              Keep playing
-            </Button>
-            <Button size="lg" variant="outline" onClick={startNew}>
-              New game
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="w-full max-w-xs space-y-4 text-center">
-          <p className="text-3xl font-semibold tracking-tight">Game over</p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-card p-3 text-left text-sm shadow-card">
-            <div>
-              <dt className="text-xs text-muted-foreground">Final score</dt>
-              <dd className="font-mono text-lg font-semibold tabular-nums">{game.score.toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Best score</dt>
-              <dd className="font-mono text-lg font-semibold tabular-nums">{game.best.toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Highest tile</dt>
-              <dd className="font-mono font-semibold tabular-nums">{highest.toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Reached 2048</dt>
-              <dd className="font-semibold">{game.reached2048 ? "Yes" : "No"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Moves</dt>
-              <dd className="font-mono font-semibold tabular-nums">{game.moves.toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Time</dt>
-              <dd className="font-mono font-semibold tabular-nums">{formatDuration(game.elapsedMs)}</dd>
-            </div>
-          </dl>
-          <Button size="lg" onClick={startNew} autoFocus>
-            <RotateCcw /> Try again
+  // Reaching 2048 is a choice in the middle of a game (keep going or start over), so it stays on the board.
+  const overlay = game && showWin && (
+    <div className="g48-overlay" role="dialog" aria-modal="false" aria-label="You reached 2048">
+      <div className="max-w-xs space-y-4 text-center">
+        <p className="text-3xl font-semibold tracking-tight">You made 2048!</p>
+        <p className="text-sm text-muted-foreground">
+          Score <span className="font-mono font-semibold tabular-nums text-foreground">{game.score.toLocaleString()}</span> in {game.moves.toLocaleString()} moves. Keep going for a bigger tile, or start over.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button size="lg" onClick={keepPlaying} autoFocus>
+            Keep playing
+          </Button>
+          <Button size="lg" variant="outline" onClick={startNew}>
+            New game
           </Button>
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -337,6 +303,31 @@ export default function Game2048App() {
 
   // While playing, the page is exactly one screen tall and cannot scroll, so a swipe can only ever move tiles.
   usePlayFocus(playing);
+  // Game over: the result screen takes over once the final board has been seen. Back returns to that board.
+  const showResult = useShowAfter(playing && status === "over" && !overDismissed);
+
+  if (showResult && game) {
+    return (
+      <GameResultHero
+        game={{ name: "2048", accent: "game2048" }}
+        outcome={game.reached2048 ? "won" : "done"}
+        title={game.reached2048 ? undefined : "Game over"}
+        stats={[
+          { label: "Score", value: game.score.toLocaleString() },
+          { label: "Top tile", value: highest.toLocaleString() },
+          { label: "Moves", value: game.moves.toLocaleString() },
+        ]}
+        note={
+          <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Best {game.best.toLocaleString()} · {formatDuration(game.elapsedMs)}
+          </p>
+        }
+        onBack={() => setOverDismissed(true)}
+        backLabel="Board"
+        onPlayAgain={startNew}
+      />
+    );
+  }
 
   return (
     <div

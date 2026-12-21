@@ -37,6 +37,40 @@ export function Chip({
   );
 }
 
+/**
+ * Pick one of a few options, shown as chips in the app's style (the app's replacement for a `<select>`). Name the group
+ * with `label`, or with `labelledBy` when a visible label already says it. With `name` the choice is also sent with the
+ * surrounding form, as a select would be.
+ */
+export function ChoiceGroup<T extends string>({
+  label,
+  labelledBy,
+  options,
+  value,
+  onChange,
+  name,
+  className,
+}: {
+  label?: string;
+  labelledBy?: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (next: T) => void;
+  name?: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} aria-labelledby={labelledBy} className={cn("flex flex-wrap gap-2", className)}>
+      {options.map((option) => (
+        <Chip key={option.value} active={value === option.value} onClick={() => onChange(option.value)} className="px-3.5">
+          {option.label}
+        </Chip>
+      ))}
+      {name !== undefined && <input type="hidden" name={name} value={value} />}
+    </div>
+  );
+}
+
 /** Toggle list of exercise types. At least one must stay on. */
 export function ExercisePicker({
   options,

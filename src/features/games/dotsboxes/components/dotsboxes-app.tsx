@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Page, PageHeader } from "@/components/layout/page-header";
 import { usePlayFocus } from "@/components/layout/use-play-focus";
 import { StrategySetup } from "@/features/games/shared/components/strategy-setup";
+import { GameResultHero, useShowAfter } from "@/features/games/shared/components/result-hero";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame, SIZES, winner, type Difficulty, type State } from "@/features/games/dotsboxes/lib/engine";
 import { emptyStats, loadDotsStats, recordGame, type Outcome, type Stats } from "@/features/games/dotsboxes/lib/stats";
@@ -41,6 +42,7 @@ export default function DotsBoxesApp() {
 
   const over = isOver(game);
   const myTurn = game.turn === 1 && !over;
+  const showResult = useShowAfter(view === "playing" && over);
 
   // The computer draws whenever it is its turn (a closed box gives it another line, so this repeats).
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function DotsBoxesApp() {
   if (view === "setup") {
     return (
       <Page>
-        <PageHeader title="Dots and Boxes" accent="dotsboxes" description="Draw lines between dots. Close the fourth side of a box to claim it and go again. Most boxes wins." />
+        <PageHeader title="Dots and Boxes" accent="dotsboxes" description="Close a box to claim it and go again. Most boxes wins." />
         <StrategySetup
           groups={[
             {
@@ -104,8 +106,8 @@ export default function DotsBoxesApp() {
           summary={`${LABEL[difficulty]} on a ${n} × ${n} board of boxes. You are blue and go first. ${s.won} won · ${s.drawn} drawn · ${s.lost} lost${s.bestMargin > 0 ? ` · best win by ${s.bestMargin}` : ""}.`}
           rules={
             <>
-              <p>Take turns drawing one line between two neighbouring dots. Whoever draws the fourth side of a box claims it and must draw again. When every box is taken, the player with more boxes wins.</p>
-              <p>Avoid drawing the third side of a box: that hands the next box to your opponent. Near the end, giving up a few boxes on purpose can force the other side to open a long chain for you.</p>
+              <p>Take turns drawing a line between neighbouring dots. Close a box to claim it and go again. Most boxes wins.</p>
+              <p>Tip: drawing a box&apos;s third side hands it to your opponent.</p>
             </>
           }
           startLabel="Start game"
@@ -117,6 +119,22 @@ export default function DotsBoxesApp() {
           onStart={() => start(n, difficulty)}
         />
       </Page>
+    );
+  }
+
+  if (showResult) {
+    return (
+      <GameResultHero
+        game={{ name: "Dots and Boxes", accent: "dotsboxes" }}
+        outcome={w === null ? "draw" : w === 1 ? "won" : "lost"}
+        sides={[
+          { label: "You", value: game.scores[0] },
+          { label: "Computer", value: game.scores[1] },
+        ]}
+        note={<p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">{LABEL[difficulty]} · {n}×{n} board</p>}
+        onBack={() => setView("setup")}
+        onPlayAgain={() => start(n, difficulty)}
+      />
     );
   }
 
@@ -172,14 +190,6 @@ export default function DotsBoxesApp() {
           ))}
         </svg>
       </div>
-
-      {over && (
-        <div className="flex justify-center">
-          <Button size="sm" onClick={() => start(n, difficulty)}>
-            Play again
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

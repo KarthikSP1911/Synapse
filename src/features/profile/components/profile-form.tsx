@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { ChoiceGroup } from "@/components/form/choice-controls";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +13,8 @@ import { cn } from "@/lib/utils";
 
 const initial: ProfileFormState = {};
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30";
+/** The choice that leaves a level or goal unset (sent as an empty value, as before). */
+const NOT_SAID = { value: "", label: "Prefer not to say" };
 
 /**
  * Edit profile: a picture picked from a grid of icons, then the username and the optional details. `welcome` is the
@@ -25,6 +26,8 @@ export function ProfileForm({ initialValues, welcome }: { initialValues: Profile
   const values = state.values ?? initialValues;
   const [avatar, setAvatar] = useState(values.avatar);
   const [bioLength, setBioLength] = useState(values.bio.length);
+  const [level, setLevel] = useState(values.level);
+  const [goal, setGoal] = useState(values.goal);
 
   return (
     <form action={action} className="space-y-8" noValidate>
@@ -113,28 +116,14 @@ export function ProfileForm({ initialValues, welcome }: { initialValues: Profile
           <Input id="location" name="location" autoComplete="address-level2" maxLength={LOCATION_MAX} defaultValue={values.location} placeholder="City or country (optional)" />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="level">Where are you starting from?</Label>
-          <select id="level" name="level" defaultValue={values.level} className={selectClass}>
-            <option value="">Prefer not to say</option>
-            {LEVELS.map((level) => (
-              <option key={level.id} value={level.id}>
-                {level.label}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-2 sm:col-span-2">
+          <Label id="level-label">Where are you starting from?</Label>
+          <ChoiceGroup labelledBy="level-label" name="level" value={level} onChange={setLevel} options={[...LEVELS.map((l) => ({ value: l.id as string, label: l.label })), NOT_SAID]} />
         </div>
 
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="goal">What are you practising for?</Label>
-          <select id="goal" name="goal" defaultValue={values.goal} className={selectClass}>
-            <option value="">Prefer not to say</option>
-            {GOALS.map((goal) => (
-              <option key={goal.id} value={goal.id}>
-                {goal.label}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-2 sm:col-span-2">
+          <Label id="goal-label">What are you practising for?</Label>
+          <ChoiceGroup labelledBy="goal-label" name="goal" value={goal} onChange={setGoal} options={[...GOALS.map((g) => ({ value: g.id as string, label: g.label })), NOT_SAID]} />
         </div>
       </div>
 

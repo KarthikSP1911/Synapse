@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Page } from "@/components/layout/page-header";
-import { RecordBanner, ResultActions, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { RecordBanner, SaveStatus, type SaveState } from "@/features/games/shared/components/result-parts";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { formatSeconds } from "@/features/games/shared/lib/format";
 import { LevelBadge } from "@/features/games/mindsprint/components/level-badge";
 import { RoundResult, VerdictLabel, shownAnswer } from "@/features/games/mindsprint/components/round-result";
 import { displayNumber } from "@/features/games/mindsprint/lib/arithmetic";
 import { scoreSession } from "@/features/games/mindsprint/lib/scoring";
 import type { PlayedRound, SessionData } from "@/features/games/mindsprint/lib/types";
-import { BackButton } from "@/features/analysis/components/back-button";
 import { ResultReveal } from "@/features/analysis/components/result-reveal";
 import { SessionAnalysis } from "@/features/analysis/components/session-analysis";
 import { analyseMindsprint } from "@/features/analysis/lib/mindsprint";
@@ -51,16 +51,26 @@ export function SummaryScreen({
 
   return (
     <ResultReveal id={`mindsprint:${data.clientId}`}>
+    <GameResultHero
+      game={{ name: "MindSprint", accent: "mindsprint" }}
+      outcome={newBest ? "won" : "done"}
+      title={newBest ? "New best" : "Well played"}
+      stats={[
+        { label: "Correct", value: `${scored.correct}/${scored.total}` },
+        { label: "Points", value: scored.score.toLocaleString() },
+        { label: "Accuracy", value: `${scored.accuracy}%` },
+      ]}
+      note={newBest && previousBest > 0 ? <RecordBanner>Up from {previousBest.toLocaleString()}.</RecordBanner> : undefined}
+      onBack={onNewSetup}
+      onPlayAgain={onReplay}
+    >
     <Page narrow tight>
       <SessionAnalysis
         analysis={analysis}
         practiceHref="/games/mindsprint"
         header={
           <>
-            <div className="flex items-center gap-3">
-              <BackButton onClick={onNewSetup} label="Back to setup" />
-              <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Match Analysis</h1>
-            </div>
+            <h2 className="text-base font-semibold">Match analysis</h2>
             <div className="flex items-center justify-between gap-3 pb-1">
               <span className="text-sm font-medium">You</span>
               <p className="font-display text-4xl leading-none tracking-wide tabular-nums">
@@ -79,10 +89,6 @@ export function SummaryScreen({
           </>
         }
       />
-
-      {newBest && (
-        <RecordBanner>New best score{previousBest > 0 ? `, up from ${previousBest.toLocaleString()}` : ""}.</RecordBanner>
-      )}
 
       <section aria-labelledby="ms-rounds-heading" className="space-y-3">
         <h2 id="ms-rounds-heading" className="text-lg font-semibold tracking-tight">
@@ -118,12 +124,9 @@ export function SummaryScreen({
         </ul>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <ResultActions onChange={onNewSetup} onReplay={onReplay} />
-      </div>
-
       <SaveStatus state={saveState} noun="session" className="text-center" />
     </Page>
+    </GameResultHero>
     </ResultReveal>
   );
 }

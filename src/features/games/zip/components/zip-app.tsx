@@ -17,7 +17,7 @@ const kit: PuzzleKit<GameState, ZipSettings, SessionData> = {
   tutorialId: "zip",
   name: "Zip",
   noun: "puzzle",
-  description: "Connect the numbers in order with one path that fills every square.",
+  description: "Link the numbers in order with one path that fills the grid.",
   idPrefix: "zp",
   defaultSettings: DEFAULT_SETTINGS,
   difficultyDescription: {
@@ -42,9 +42,9 @@ const kit: PuzzleKit<GameState, ZipSettings, SessionData> = {
   Assistance: AssistanceSwitches,
   rules: (
     <>
-      <p>Draw one path that starts on 1, passes through the numbers in order, and fills every square exactly once.</p>
-      <p>Move up, down, left or right. The bold lines are walls: the path cannot cross them.</p>
-      <p>The highest number is where the path ends, so it opens only once every other square is filled. Drag back over your path to erase it.</p>
+      <p>Draw one path from 1 through the numbers in order, filling every square.</p>
+      <p>No diagonals, and bold lines are walls.</p>
+      <p>The last number opens once every other square is filled. Drag back to erase.</p>
     </>
   ),
 };

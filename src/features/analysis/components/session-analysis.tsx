@@ -153,7 +153,7 @@ function Explainer({ analysis, onClose }: { analysis: Analysis; onClose: () => v
           <div>
             <h2 id="solve-quality-title" className="text-2xl font-semibold tracking-tight">Solve quality</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Every correct answer is ranked against your own earlier correct answers on this skill. Wrong answers are not graded.
+              Correct answers are graded against your own past speed.
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
@@ -204,7 +204,7 @@ function TimeGraph({ analysis }: { analysis: Analysis }) {
     <Card>
       <CardHeader>
         <CardTitle>Time per question</CardTitle>
-        <CardDescription>Tap a point to read that question. Red dots were not correct. The dotted line is your average time on correct answers.</CardDescription>
+        <CardDescription>Tap a point to see it. Red dots were wrong; the dotted line is your average.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="h-52 w-full" role="img" aria-label="Time taken for each question">
@@ -444,7 +444,7 @@ export function SessionAnalysis({ analysis, practiceHref, header }: { analysis: 
             <Card>
               <CardHeader>
                 <CardTitle>Score over time</CardTitle>
-                <CardDescription>Each step up is a correct answer. Drag across the chart to see how many you had at that moment.</CardDescription>
+                <CardDescription>Each step is a correct answer. Drag to see the count.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Timeline analysis={analysis} />

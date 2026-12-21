@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { RotateCcw, SlidersHorizontal, Trophy } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** The pieces every game's end-of-game screen is built from, so the screens read the same. */
@@ -24,19 +23,5 @@ export function RecordBanner({ children, announce = true }: { children: ReactNod
       <Trophy className="size-4" aria-hidden />
       {children}
     </p>
-  );
-}
-
-/** The two header actions of a result screen: pick different settings (outline), or go again (primary, focused). */
-export function ResultActions({ onChange, onReplay, changeLabel = "Change setup" }: { onChange: () => void; onReplay: () => void; changeLabel?: string }) {
-  return (
-    <>
-      <Button variant="outline" onClick={onChange}>
-        <SlidersHorizontal /> {changeLabel}
-      </Button>
-      <Button onClick={onReplay} autoFocus>
-        <RotateCcw /> Play again
-      </Button>
-    </>
   );
 }

@@ -47,7 +47,7 @@ export default async function TablesPage() {
     return (
       <GuestGate
         title="The Tables page"
-        description="The multiplication and square heatmaps are built from your full practice history on the server. Create an account to unlock them."
+        description="Create an account to unlock your heatmaps."
       />
     );
   }
@@ -70,7 +70,7 @@ export default async function TablesPage() {
       <PageHeader
         eyebrow="Heatmap"
         title="Times tables"
-        description="Every multiplication pair from 1×1 to 20×20. Lower scores mean you know the pair well; higher scores need more practice."
+        description="Every pair from 1×1 to 20×20. Higher scores need more practice."
       />
 
       <Card>

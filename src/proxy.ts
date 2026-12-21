@@ -11,7 +11,8 @@ import { GUEST_COOKIE, SESSION_COOKIE } from "@/features/auth/lib/auth-constants
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isAuthPage = pathname === "/login" || pathname === "/signup";
+  // `/guest` is how a visitor with no cookie at all becomes a guest, so it must be reachable without one.
+  const isAuthPage = pathname === "/login" || pathname === "/signup" || pathname === "/guest";
   if (isAuthPage || request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {

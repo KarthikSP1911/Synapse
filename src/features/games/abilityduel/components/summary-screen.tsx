@@ -1,12 +1,11 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { GameResultHero } from "@/features/games/shared/components/result-hero";
 import { ABILITIES, ABILITY_LABEL } from "@/features/games/abilityduel/lib/config";
 import type { MatchResult, RoundRecord } from "@/features/games/abilityduel/lib/engine";
 import type { DuelStats } from "@/features/games/abilityduel/lib/storage";
 import { cn } from "@/lib/utils";
 
-const HEADLINE: Record<MatchResult, string> = { player: "You win", bot: "The opponent wins", draw: "Draw" };
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 export function SummaryScreen({ result, records, stats, onReplay, onNewSetup }: { result: MatchResult; records: RoundRecord[]; stats: DuelStats | null; onReplay: () => void; onNewSetup: () => void }) {
@@ -18,24 +17,24 @@ export function SummaryScreen({ result, records, stats, onReplay, onNewSetup }: 
   const byAbility = ABILITIES.map((a) => ({ a, asked: records.filter((r) => r.question.ability === a), won: records.filter((r) => r.question.ability === a && r.winner === "player") })).filter((x) => x.asked.length > 0);
 
   return (
+    <GameResultHero
+      game={{ name: "Ability Duel", accent: "abilityduel" }}
+      outcome={result === "player" ? "won" : result === "bot" ? "lost" : "draw"}
+      sides={[
+        { label: "You", value: you },
+        { label: "Opponent", value: bot },
+      ]}
+      note={
+        <p className="text-sm text-muted-foreground">
+          {average !== null ? `Average winning answer ${secs(average)}` : "No rounds won"} · {wrong > 0 ? `${wrong} wrong` : "no wrong answers"}
+          {stats ? ` · win streak ${stats.streak}` : ""}
+        </p>
+      }
+      onBack={onNewSetup}
+      onPlayAgain={onReplay}
+      detailsLabel="Round by round"
+    >
     <div className="container max-w-2xl space-y-6 py-4 sm:py-6">
-      <div className="text-center">
-        <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">Ability Duel</p>
-        <h1 className={cn("mt-1 font-display text-5xl uppercase tracking-wide", result === "player" ? "text-brand" : result === "bot" ? "text-destructive" : "")}>{HEADLINE[result]}</h1>
-        <p className="mt-2 font-mono text-3xl font-semibold tabular-nums">
-          {you} <span className="text-muted-foreground">–</span> {bot}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {average !== null ? `Your average winning answer: ${secs(average)}. ` : "You did not win a round. "}
-          {wrong > 0 ? `${wrong} wrong ${wrong === 1 ? "answer" : "answers"}.` : "No wrong answers."}
-        </p>
-        {stats && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {stats.won} won of {stats.played} played · win streak {stats.streak} (best {stats.bestStreak})
-          </p>
-        )}
-      </div>
-
       {byAbility.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2">
           {byAbility.map(({ a, asked, won }) => (
@@ -64,14 +63,7 @@ export function SummaryScreen({ result, records, stats, onReplay, onNewSetup }: 
         ))}
       </ol>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Button size="xl" onClick={onReplay}>
-          Play again
-        </Button>
-        <Button size="xl" variant="outline" onClick={onNewSetup}>
-          Change settings
-        </Button>
-      </div>
     </div>
+    </GameResultHero>
   );
 }

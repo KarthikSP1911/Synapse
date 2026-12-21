@@ -59,7 +59,7 @@ export function AssistanceSwitches({ settings, onChange }: { settings: SudokuSet
     <div className="space-y-4">
       <Switch
         label="Mark wrong entries as I go"
-        hint="Off: duplicates and wrong digits are only shown when you press Check"
+        hint="Flag mistakes as you type"
         checked={settings.highlight === "instant"}
         onChange={(on) => onChange({ ...settings, highlight: on ? "instant" : "check" })}
       />

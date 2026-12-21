@@ -230,7 +230,7 @@ export default function SudokuApp() {
 
   return (
     <div className="container space-y-6 py-4 sm:py-6">
-      <PageHeader accent="sudoku" title="Sudoku" description="Fill the grid so every row, column and 3×3 box holds the digits 1 to 9 exactly once." />
+      <PageHeader accent="sudoku" title="Sudoku" description="Every row, column and box holds 1 to 9 once." />
 
       <div role="tablist" aria-label="Sudoku" className="grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {tabs.map(({ id, label }) => (

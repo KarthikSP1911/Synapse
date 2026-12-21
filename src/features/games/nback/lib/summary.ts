@@ -7,8 +7,8 @@ import { STREAMS, STREAM_LABEL, type NBackConfig, type StreamId } from "./types"
 /** The quick-start modes: how many streams are tracked at once. "custom" is any other combination of streams. */
 export const MODE_PRESETS = [
   { id: "single", label: "Single", detail: "Position", description: "One stream: which cell lights up.", streams: ["position"] },
-  { id: "dual", label: "Dual", detail: "Position + Color", description: "Two streams at once: where it lights up and what color it is.", streams: ["position", "color"] },
-  { id: "triple", label: "Triple", detail: "All three", description: "Position, color and the letter inside the cell, all at once.", streams: ["position", "color", "letter"] },
+  { id: "dual", label: "Dual", detail: "Position + Color", description: "Track position and color.", streams: ["position", "color"] },
+  { id: "triple", label: "Triple", detail: "All three", description: "Track position, color and letter.", streams: ["position", "color", "letter"] },
 ] as const satisfies readonly { id: string; label: string; detail: string; description: string; streams: readonly StreamId[] }[];
 
 export type ModePresetId = (typeof MODE_PRESETS)[number]["id"] | "custom";

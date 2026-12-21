@@ -1,6 +1,12 @@
 "use client";
 
 import { useId } from "react";
+
+/** How far a `.range` slider's track is filled, for its `style` (see `.range` in globals.css). */
+export function rangeFillStyle(value: number, min: number, max: number): React.CSSProperties {
+  const share = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+  return { "--range-fill": `${share * 100}%` } as React.CSSProperties;
+}
 import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpTip } from "@/components/form/help-tip";
@@ -105,7 +111,8 @@ export function Slider({
         value={value}
         aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-6 w-full cursor-pointer accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="range"
+        style={rangeFillStyle(value, min, max)}
       />
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>

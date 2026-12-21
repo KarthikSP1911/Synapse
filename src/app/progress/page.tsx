@@ -104,7 +104,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow="Dashboard"
         title="Your progress"
-        description="Track accuracy and speed over time, and see exactly which questions need more work."
+        description="Your accuracy, speed and weak spots."
         actions={
           <Link href={filter === "all" ? "/" : skillHref(filter)} className={buttonVariants({})}>
             Practice <ArrowRight />
@@ -193,7 +193,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
           <Card>
             <CardHeader>
               <CardTitle>Performance by exercise type</CardTitle>
-              <CardDescription>Accuracy for each kind of question, with how many you have answered and how fast.</CardDescription>
+              <CardDescription>Accuracy, count and speed per question type.</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="space-y-4">
@@ -227,7 +227,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
             <Card>
               <CardHeader>
                 <CardTitle>Recall by range</CardTitle>
-                <CardDescription>Accuracy for squares and roots of numbers in each range. Empty bars have not been attempted.</CardDescription>
+                <CardDescription>Accuracy per range. Empty bars are untried.</CardDescription>
               </CardHeader>
               <CardContent>
                 <RangeChart data={squareRangeBuckets(squareCells)} label="Square recall accuracy by range of numbers" />
@@ -266,7 +266,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
               <CardHeader>
                 <CardTitle>Weakest concepts</CardTitle>
                 <CardDescription>
-                  Related questions grouped by idea: a percentage, a fraction or a number to square. Based on every question that shares the concept.
+                  Related questions grouped by idea.
                 </CardDescription>
               </CardHeader>
               <CardContent>

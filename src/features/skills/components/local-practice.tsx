@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import PracticeSession from "@/features/skills/components/practice-session";
 import GuestSummary from "@/features/skills/components/guest-summary";
@@ -8,10 +9,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { useSessionIdFromUrl } from "@/features/skills/components/local-session-id";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 
-function Spinner() {
+function Loading() {
   return (
     <div className="grid min-h-[50dvh] place-items-center" role="status">
-      <div className="size-7 animate-spin rounded-full border-2 border-border border-t-foreground" />
+      <Spinner />
     </div>
   );
 }
@@ -34,7 +35,7 @@ function NotFound() {
 export function LocalPractice() {
   const id = useSessionIdFromUrl();
   const store = useLocalStore();
-  if (id === undefined) return <Spinner />;
+  if (id === undefined) return <Loading />;
   if (id === null || !store) return <NotFound />;
   return <PracticeSession sessionId={String(id)} store={store} />;
 }
@@ -43,7 +44,7 @@ export function LocalPractice() {
 export function LocalSummary() {
   const id = useSessionIdFromUrl();
   const store = useLocalStore();
-  if (id === undefined) return <Spinner />;
+  if (id === undefined) return <Loading />;
   if (id === null || !store) return <NotFound />;
   return <GuestSummary sessionId={id} store={store} />;
 }
