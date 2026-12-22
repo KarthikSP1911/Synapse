@@ -10,7 +10,7 @@ import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { DEFAULT_SETTINGS, isSessionChoice, loadSettings, type Settings } from "@/features/settings/lib/settings";
 import { configFromState, initialSetupState, type SetupState } from "@/features/skills/lib/practice/setup-state";
 import { loadFocus, loadSession, loadSkillSetup, saveFocus, saveSession, saveSkillSetup } from "@/features/skills/lib/practice/skill-memory";
-import { activePreset, applyPreset, isCustomized, presetRow, questionPoolSize, summarizeSkillSetup } from "@/features/skills/lib/practice/skill-presets";
+import { activePreset, applyPreset, isCustomized, presetRow, questionPoolSize } from "@/features/skills/lib/practice/skill-presets";
 import { SKILL_META, exerciseLabel } from "@/features/skills/lib/meta";
 import { EXERCISE_TYPES, type Focus, type PracticeConfig, type Skill } from "@/features/skills/lib/types";
 import { sameValue } from "@/lib/same-value";
@@ -266,7 +266,6 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
             </Section>
           </>
         }
-        summary={built.ok ? summarizeSkillSetup({ skill, state, session: sessionMode, focus, pool: poolSize }) : "Choose your options under Customize to begin."}
         problems={
           <>
             {error && (

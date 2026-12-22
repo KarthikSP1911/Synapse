@@ -2,7 +2,7 @@
 
 import { PresetRow, SetupLayout, StartButton, type PresetOption } from "@/components/setup/setup-layout";
 import type { MatchSeconds } from "@/features/games/sprintduel/lib/engine";
-import { LEVELS, levelFor } from "@/features/games/sprintduel/lib/questions";
+import { levelFor } from "@/features/games/sprintduel/lib/questions";
 import type { SprintStats } from "@/features/games/sprintduel/lib/storage";
 
 const LENGTH_OPTIONS: readonly PresetOption<"60" | "120" | "180">[] = [
@@ -29,17 +29,27 @@ export function SetupScreen({
 }) {
   const level = levelFor(rating);
   const best = stats?.best[seconds];
-  const next = LEVELS.find((l) => l.from > rating);
 
   return (
     <SetupLayout
-      quick={<PresetRow label="Match length" options={LENGTH_OPTIONS} value={String(seconds) as "60" | "120" | "180"} onChange={(id) => onSeconds(Number(id) as MatchSeconds)} />}
-      summary={
-        <>
-          A {lengthLabel(seconds)} sprint at <strong>level {level.index}</strong>: {level.summary}, mixed with subtraction and division. Your rating is{" "}
-          <strong className="tabular-nums">{rating}</strong>
-          {next ? `; level ${next.index} starts at ${next.from}` : ""}.{best !== undefined ? ` Best: ${best} in ${lengthLabel(seconds)}.` : ""}
-        </>
+      quick={
+        <div className="space-y-4">
+          <PresetRow label="Match length" options={LENGTH_OPTIONS} value={String(seconds) as "60" | "120" | "180"} onChange={(id) => onSeconds(Number(id) as MatchSeconds)} />
+          {/* The rating decides the questions, so it stays in view. */}
+          <p className="flex flex-wrap gap-x-3 gap-y-1 font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground tabular-nums">
+            <span>
+              Rating <span className="text-foreground">{rating}</span>
+            </span>
+            <span>
+              Level <span className="text-foreground">{level.index}</span>
+            </span>
+            {best !== undefined && (
+              <span>
+                Best <span className="text-foreground">{best}</span> in {lengthLabel(seconds)}
+              </span>
+            )}
+          </p>
+        </div>
       }
       help={
         <>

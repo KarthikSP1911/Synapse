@@ -4,7 +4,6 @@ import { Slider, Stepper } from "@/components/form/number-controls";
 import { Switch } from "@/components/form/choice-controls";
 import { PresetRow, SettingsStatus, SetupLayout, StartButton, type PresetOption } from "@/components/setup/setup-layout";
 import { configFor, defaultConfig, difficultyOf } from "@/features/games/recall/lib/config";
-import { summarizeConfig } from "@/features/games/recall/lib/summary";
 import { sameValue } from "@/lib/same-value";
 import { DIGITS_PER_ITEM, ITEM_NAME, LIMITS, MODE_EXAMPLE, MODE_LABEL, RECALL_MODES, type Difficulty, type RecallConfig, type RecallMode } from "@/features/games/recall/lib/types";
 
@@ -93,7 +92,6 @@ export function SetupScreen({
           </div>
         </>
       }
-      summary={`${MODE_LABEL[mode]}: ${summarizeConfig(config)}`}
       action={<StartButton label="Start Number Recall" busy={starting} busyLabel="Starting…" onClick={() => onStart(config)} />}
     />
   );

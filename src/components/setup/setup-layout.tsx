@@ -12,7 +12,7 @@ import { BareSections } from "@/components/layout/section";
  * The shared shape of every setup screen: a quiet "Quick start" card (a preset row and a big Start button, nothing else) and a
  * "Customize" disclosure that holds the detailed controls, closed unless the settings are already customised.
  *
- *   <SetupLayout quick={<PresetRow … />} customize={…controls…} customized={isCustom} summary="2-back, Position, 3×3 …" action={<StartButton … />} />
+ *   <SetupLayout quick={<PresetRow … />} customize={…controls…} customized={isCustom} action={<StartButton … />} />
  */
 
 interface CustomizeState {
@@ -31,7 +31,6 @@ export function SetupLayout({
   quick,
   customize,
   customized = false,
-  summary,
   status,
   problems,
   action,
@@ -48,8 +47,6 @@ export function SetupLayout({
   customize?: ReactNode;
   /** The settings are already custom, so Customize opens by itself (until the player closes it). */
   customized?: boolean;
-  /** The settings in one plain sentence, such as "2-back, Position + Color, 5×5, about 2 min, 15 coins". */
-  summary: ReactNode;
   /** The "Using your last settings · Reset" line. */
   status?: ReactNode;
   /** Errors and warnings about the current settings. */
@@ -58,9 +55,9 @@ export function SetupLayout({
   action: ReactNode;
   /** What the phone's sticky bar shows instead of `action`, when that has to differ. */
   mobileAction?: ReactNode;
-  /** Cards above the summary on wide screens, such as an unfinished game to resume. */
+  /** Cards beside the settings on wide screens (under them on phones), such as an unfinished game to resume. */
   asideTop?: ReactNode;
-  /** Longer explanation (the rules of a game), behind a "?" beside the session heading. */
+  /** Longer explanation (the rules of a game), behind a "?" in the corner of Quick start. */
   help?: ReactNode;
   /** What the help is about, for the button's name. */
   helpLabel?: string;
@@ -77,7 +74,12 @@ export function SetupLayout({
       <div className="space-y-4">
         {status}
         <CustomizeContext.Provider value={{ open, setOpen: setChosen }}>
-          <section aria-label="Quick start" className="rounded-2xl bg-card p-5 shadow-card sm:p-6">
+          <section aria-label="Quick start" className="relative rounded-2xl bg-card p-5 shadow-card sm:p-6">
+            {help && (
+              <HelpTip label={helpLabel} className="absolute right-3 top-3 sm:right-4 sm:top-4">
+                <div className="space-y-2">{help}</div>
+              </HelpTip>
+            )}
             {quick}
           </section>
 
@@ -103,25 +105,18 @@ export function SetupLayout({
         </CustomizeContext.Provider>
         {problems}
         {footer}
+        {note && <p className="text-center text-xs text-muted-foreground lg:hidden">{note}</p>}
         {/* On phones the Start button stays on screen above the tab bar. */}
         <div className="sdk-start-bar -mx-5 border-t border-border bg-background/95 px-5 py-3 sm:-mx-6 sm:px-6 lg:hidden">{mobileAction ?? action}</div>
       </div>
 
-      <aside className="space-y-4 lg:sticky lg:top-20" aria-label="Session">
-        {asideTop}
-        <div className="rounded-2xl bg-card p-5 shadow-card sm:p-6">
-          <div className="flex items-center gap-0.5">
-            <h2 className="font-display text-2xl font-normal uppercase tracking-wide">Your session</h2>
-            {help && (
-              <HelpTip label={helpLabel}>
-                <div className="space-y-2">{help}</div>
-              </HelpTip>
-            )}
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-foreground">{summary}</p>
-          <div className="mt-5 hidden lg:block">{action}</div>
-          {note && <p className="mt-3 text-center text-xs text-muted-foreground">{note}</p>}
+      <aside className={cn("space-y-4 lg:sticky lg:top-20", !asideTop && "max-lg:hidden")} aria-label="Start">
+        {/* Wide screens: the Start button heads this column. Phones have it in the sticky bar instead. */}
+        <div className="hidden space-y-3 lg:block">
+          {action}
+          {note && <p className="text-center text-xs text-muted-foreground">{note}</p>}
         </div>
+        {asideTop}
       </aside>
     </div>
   );

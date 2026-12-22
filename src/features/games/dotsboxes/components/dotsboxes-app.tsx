@@ -9,7 +9,7 @@ import { StrategySetup } from "@/features/games/shared/components/strategy-setup
 import { GameResultHero, useShowAfter } from "@/features/games/shared/components/result-hero";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame, SIZES, winner, type Difficulty, type State } from "@/features/games/dotsboxes/lib/engine";
-import { emptyStats, loadDotsStats, recordGame, type Outcome, type Stats } from "@/features/games/dotsboxes/lib/stats";
+import { recordGame, type Outcome } from "@/features/games/dotsboxes/lib/stats";
 import { clearSavedGame, isCount, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -51,7 +51,6 @@ export default function DotsBoxesApp() {
   const [n, setN] = useState<number>(4);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [game, setGame] = useState<State>(() => newGame(4));
-  const [stats, setStats] = useState<Stats>(emptyStats);
   const [saved, setSaved] = useState<Saved | null>(null);
   const recorded = useRef(false);
 
@@ -60,7 +59,6 @@ export default function DotsBoxesApp() {
   useEffect(() => {
     if (!store) return;
     const timer = setTimeout(() => {
-      setStats(loadDotsStats(store));
       setSaved(loadSavedGame(store, SAVE_NAME, validateSaved));
     }, 0);
     return () => clearTimeout(timer);
@@ -89,7 +87,7 @@ export default function DotsBoxesApp() {
     recorded.current = true;
     const w = winner(game);
     const outcome: Outcome = w === null ? "drawn" : w === 1 ? "won" : "lost";
-    setStats(recordGame(store, difficulty, outcome, game.scores[0] - game.scores[1]));
+    recordGame(store, difficulty, outcome, game.scores[0] - game.scores[1]);
   }, [over, game, store, difficulty]);
 
   const start = (size: number, level: Difficulty) => {
@@ -115,7 +113,6 @@ export default function DotsBoxesApp() {
 
   const w = winner(game);
   const status = over ? (w === null ? "Draw." : w === 1 ? "You win!" : "The computer wins.") : myTurn ? "Your line" : "Thinking…";
-  const s = stats[difficulty];
   const pad = 0.35;
 
   const point = (e: number): { x1: number; y1: number; x2: number; y2: number } => {
@@ -149,7 +146,6 @@ export default function DotsBoxesApp() {
               onChange: (v) => setN(Number(v)),
             },
           ]}
-          summary={`${LABEL[difficulty]} on a ${n} × ${n} board of boxes. You are blue and go first. ${s.won} won · ${s.drawn} drawn · ${s.lost} lost${s.bestMargin > 0 ? ` · best win by ${s.bestMargin}` : ""}.`}
           rules={
             <>
               <p>Take turns drawing a line between neighbouring dots. Close a box to claim it and go again. Most boxes wins.</p>

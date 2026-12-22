@@ -21,7 +21,6 @@ export interface SetupGroup {
  */
 export function StrategySetup({
   groups,
-  summary,
   rules,
   startLabel,
   changed,
@@ -30,7 +29,6 @@ export function StrategySetup({
   onResume,
 }: {
   groups: SetupGroup[];
-  summary: ReactNode;
   rules: ReactNode;
   startLabel: string;
   /** The choices differ from the defaults. */
@@ -65,7 +63,6 @@ export function StrategySetup({
           ))}
         </div>
       }
-      summary={summary}
       help={rules}
       helpLabel="how to play"
       action={start("xl", "w-full")}

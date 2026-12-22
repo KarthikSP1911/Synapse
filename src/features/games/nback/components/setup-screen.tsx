@@ -9,7 +9,7 @@ import { HelpTip } from "@/components/form/help-tip";
 import { PresetRow, SettingsStatus, SetupLayout, StartButton, type PresetOption } from "@/components/setup/setup-layout";
 import { minTrials, scoreableTrials, validateConfig, withN } from "@/features/games/nback/lib/config";
 import { STREAM_KEY } from "@/features/games/nback/lib/keys";
-import { MODE_PRESETS, modeOf, presetStreams, summarizeConfig, type ModePresetId } from "@/features/games/nback/lib/summary";
+import { MODE_PRESETS, modeOf, presetStreams, type ModePresetId } from "@/features/games/nback/lib/summary";
 import { sameValue } from "@/lib/same-value";
 import { activeStreams } from "@/features/games/nback/lib/config";
 import { ADAPT_DOWN_PERCENT, ADAPT_UP_PERCENT, DEFAULT_CONFIG, LIMITS, LIVES, MIN_GAP_MS, STREAMS, STREAM_LABEL, defaultTrialCount, type NBackConfig, type StreamId } from "@/features/games/nback/lib/types";
@@ -191,7 +191,6 @@ export function SetupScreen({
           </Group>
         </>
       }
-      summary={summarizeConfig(config)}
       problems={
         (errors.length > 0 || warnings.length > 0) && (
           <ul className="space-y-2" aria-label="Settings problems">
