@@ -5,8 +5,6 @@ import { parseSessionData } from "@/features/games/game2048/lib/records";
 import { sessionGrants } from "@/features/games/game2048/lib/rewards";
 import { createHistoryRoute } from "@/features/games/shared/lib/history/route";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, score, highestTile, moves, durationMs, reached2048, gameOver, undosUsed }] }
  *

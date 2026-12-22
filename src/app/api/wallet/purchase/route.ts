@@ -7,8 +7,6 @@ import { getSnapshot, purchaseShield } from "@/features/rewards/server/wallet";
 import { log } from "@/lib/logger";
 import { readJson } from "@/lib/validation";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { id } - a token the browser makes once per purchase attempt and reuses if it has to retry.
  *

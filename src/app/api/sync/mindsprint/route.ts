@@ -6,8 +6,6 @@ import { parseSessionData } from "@/features/games/mindsprint/lib/records";
 import { sessionGrants } from "@/features/games/mindsprint/lib/rewards";
 import { scoreSession } from "@/features/games/mindsprint/lib/scoring";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, rounds: [{ config, flashes, answer, responseMs }] }] }
  *

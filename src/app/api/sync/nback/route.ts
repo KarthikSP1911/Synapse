@@ -7,8 +7,6 @@ import { activeStreams } from "@/features/games/nback/lib/config";
 import { parseSessionData } from "@/features/games/nback/lib/records";
 import { sessionGrants } from "@/features/games/nback/lib/rewards";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, outcome, config, seed, generator, responses, durationMs }] }
  *

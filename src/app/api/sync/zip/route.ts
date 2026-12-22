@@ -6,8 +6,6 @@ import { parseSessionData } from "@/features/games/zip/lib/records";
 import { sessionGrants } from "@/features/games/zip/lib/rewards";
 import { scoreGame } from "@/features/games/zip/lib/scoring";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, difficulty, puzzle, completed, elapsedMs, hintsUsed }] }
  *

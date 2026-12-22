@@ -6,8 +6,6 @@ import { parseSessionData } from "@/features/games/recall/lib/records";
 import { sessionGrants } from "@/features/games/recall/lib/rewards";
 import { scoreSession } from "@/features/games/recall/lib/scoring";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, config, rounds: [{ sequence, answer, responseMs }] }] }
  *

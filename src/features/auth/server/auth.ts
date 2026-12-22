@@ -1,6 +1,7 @@
 import { log } from "@/lib/logger";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { cacheLife } from "next/cache";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "node:crypto";
@@ -138,7 +139,17 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
 /** Who is looking at a page: a signed-in user, a guest, or nobody (who belongs on the login screen). */
 type Viewer = { kind: "user"; user: AuthUser } | { kind: "guest" };
 
+/**
+ * For pages and layouts only (not API routes or Server Actions, which use `getCurrentUser`).
+ *
+ * `"use cache: private"` lets a prefetched page include who is looking, so a tap shows the real page instead of a
+ * loading screen. Nothing is stored on the server: every request still checks the cookie against the database. The
+ * browser keeps the result with the page it prefetched for 5 minutes (the shortest lifetime that still lets a prefetch
+ * carry it). Logging in or out changes cookies in a Server Action, which clears the browser's copy at once.
+ */
 export async function getViewer(): Promise<Viewer | null> {
+  "use cache: private";
+  cacheLife({ stale: 300 });
   const user = await getCurrentUser();
   if (user) return { kind: "user", user };
   return (await cookies()).get(GUEST_COOKIE)?.value === "1" ? { kind: "guest" } : null;

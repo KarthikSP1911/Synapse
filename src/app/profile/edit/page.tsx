@@ -3,7 +3,6 @@ import { Page, PageHeader } from "@/components/layout/page-header";
 import { requireViewer } from "@/features/auth/server/auth";
 import { ProfileForm } from "@/features/profile/components/profile-form";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit profile" };
 
 export default async function EditProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {

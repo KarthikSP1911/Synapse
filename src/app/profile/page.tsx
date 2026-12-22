@@ -20,7 +20,6 @@ import { SKILL_META, SKILL_ORDER } from "@/features/skills/lib/meta";
 import { cn } from "@/lib/utils";
 import { BackButton } from "@/features/analysis/components/back-button";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile" };
 
 const WEEKS = 53;

@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Each page is prerendered as a static shell (everything that is the same for everyone) and only the parts that
+  // depend on the viewer stream in, inside <Suspense>. Links prefetch that shell, so a tap shows the page at once.
+  cacheComponents: true,
+  partialPrefetching: true,
   experimental: {
-    // Every page is dynamic (the layout reads the login cookie), so by default the client router keeps nothing and
-    // each tap waits on the server. A screen visited in the last 30 s, or prefetched in the last 5 min, opens at once.
-    // Server data that changes on the device's behalf is refreshed explicitly (SyncManager calls router.refresh()).
+    // How long the browser keeps a page's parts that are not cached by a `"use cache"` lifetime of their own: 30 s for
+    // request-time content, 5 min for prefetched shells. Server data that changes on the device's behalf is refreshed
+    // explicitly (SyncManager calls router.refresh() after an upload).
     staleTimes: { dynamic: 30, static: 300 },
   },
   async redirects() {

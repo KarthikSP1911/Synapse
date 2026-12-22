@@ -9,8 +9,6 @@ import { parseSyncRequest } from "@/features/rewards/server/requests";
 import { chargeHintIntent, getSnapshot, knownKeys, protectStreak, settleChallengeIntent } from "@/features/rewards/server/wallet";
 import { readJson } from "@/lib/validation";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { hints: [{ chargeScope, ordinal, at }], challenges: [{ scope, regions }], pendingKeys: [...] }.
  *

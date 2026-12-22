@@ -8,8 +8,6 @@ import { getNextQuestion } from "@/features/skills/lib/practice/question-engine"
 import { toPublicQuestion } from "@/features/skills/lib/build";
 import { isOperand, isTimedOut, parseId, sessionDeadline } from "@/lib/validation";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();

@@ -6,8 +6,6 @@ import { parseSessionData } from "@/features/games/sudoku/lib/records";
 import { sessionGrants } from "@/features/games/sudoku/lib/rewards";
 import { scoreGame } from "@/features/games/sudoku/lib/scoring";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Body: { sessions: [{ clientId, startedAt, endedAt, difficulty, puzzle, completed, elapsedMs, mistakes, hintsUsed }] }
  *

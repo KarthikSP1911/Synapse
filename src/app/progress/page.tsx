@@ -29,8 +29,6 @@ import { SKILL_META, SKILL_ORDER, exerciseLabel, exponentConceptLabel, modeLabel
 import { skillHref } from "@/features/skills/lib/routes";
 import type { Skill } from "@/features/skills/lib/types";
 
-export const dynamic = "force-dynamic";
-
 export const metadata = { title: "Progress" };
 
 function ConceptList({ concepts }: { concepts: ConceptRow[] }) {
