@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { placeWidget, type Placement, type Rect, type Size, type Viewport } from "@/features/timer/lib/corner";
 import type { Corner } from "@/features/timer/lib/storage";
+import { whenIdle } from "@/lib/idle";
 
 /** Gap kept between the widget and the screen edge, the header and the tab bar. */
 const MARGIN = 12;
@@ -84,24 +85,27 @@ export function useWidgetPlacement(corner: Corner, sizes: readonly Size[], enabl
   useEffect(() => {
     if (!enabled) return;
     let frame = 0;
-    let pending: ReturnType<typeof setTimeout> | undefined;
+    let cancelPending: (() => void) | undefined;
     const compute = () => {
       const viewport = measureViewport();
       const { hard, soft } = measureObstacles(viewport);
       const next: WidgetLayout = { placement: placeWidget(corner, viewport, sizes, hard, soft), viewport, headerShown: shown("header[data-chrome]") !== null };
       setLayout((current) => (same(current, next) ? current : next));
     };
-    // Content changes come in bursts (a flashing number, a typing answer): look at most every 150 ms.
+    // Content changes come in bursts (a flashing number, a typing answer, a ticking clock). Measuring forces a layout, so
+    // it waits for an idle moment (at most 300 ms) instead of competing with the frames the game is drawing, and a burst
+    // of changes is measured once. A hidden page is measured when it comes back.
     const soon = () => {
-      if (pending !== undefined) return;
-      pending = setTimeout(() => {
-        pending = undefined;
+      if (cancelPending !== undefined || document.hidden) return;
+      cancelPending = whenIdle(() => {
+        cancelPending = undefined;
         compute();
-      }, 150);
+      }, 300, 150);
     };
     frame = requestAnimationFrame(compute);
     window.addEventListener("resize", soon);
     window.addEventListener("orientationchange", soon);
+    document.addEventListener("visibilitychange", soon);
     window.visualViewport?.addEventListener("resize", soon);
     const observer = new MutationObserver(soon);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", CLEAR_ATTRIBUTE] });
@@ -110,9 +114,10 @@ export function useWidgetPlacement(corner: Corner, sizes: readonly Size[], enabl
     htmlObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => {
       cancelAnimationFrame(frame);
-      if (pending !== undefined) clearTimeout(pending);
+      cancelPending?.();
       window.removeEventListener("resize", soon);
       window.removeEventListener("orientationchange", soon);
+      document.removeEventListener("visibilitychange", soon);
       window.visualViewport?.removeEventListener("resize", soon);
       observer.disconnect();
       htmlObserver.disconnect();

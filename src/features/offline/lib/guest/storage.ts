@@ -101,13 +101,28 @@ function readStored(stored: string): unknown {
   return segments ? unpackData(segments) : JSON.parse(stored);
 }
 
+/**
+ * The last value read or written under each key, with the exact stored text it came from. Decompressing and unpacking
+ * a long history takes milliseconds of main-thread time, and the app reads the same unchanged text many times (every
+ * sync, every screen change, every answer). While the stored text is the same, a copy of the remembered value is
+ * returned instead: callers change what they get, so they never receive the remembered object itself. Another tab
+ * writing to the same key changes the text, so its write is always seen.
+ */
+const lastRead = new Map<string, { stored: string; data: GuestData }>();
+
 export function loadGuestData(key: string = GUEST_STORAGE_KEY): GuestData {
   try {
-    const raw: unknown = readStored(localStorage.getItem(key) ?? "null");
+    const stored = localStorage.getItem(key);
+    if (stored === null) return emptyGuestData();
+    const remembered = lastRead.get(key);
+    if (remembered && remembered.stored === stored) return structuredClone(remembered.data);
+
+    const raw: unknown = readStored(stored);
     if (raw && typeof raw === "object") {
       const data = raw as Partial<GuestData>;
       if (data.version === 1 && Array.isArray(data.sessions) && data.stats && typeof data.stats === "object" && Number.isInteger(data.nextId)) {
-        return data as GuestData;
+        lastRead.set(key, { stored, data: data as GuestData });
+        return structuredClone(data as GuestData);
       }
     }
   } catch {
@@ -121,7 +136,9 @@ export function saveGuestData(data: GuestData, key: string = GUEST_STORAGE_KEY):
   trimSessions(data);
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      localStorage.setItem(key, compressSegments(packData(data), key));
+      const stored = compressSegments(packData(data), key);
+      localStorage.setItem(key, stored);
+      lastRead.set(key, { stored, data: structuredClone(data) });
       return true;
     } catch {
       // Out of space: shed the older half of the history and try again.

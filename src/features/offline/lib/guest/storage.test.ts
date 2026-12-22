@@ -36,6 +36,30 @@ async function playGuest(answers: number): Promise<void> {
 }
 
 describe("stored practice data", () => {
+  it("hands out copies of what it remembers, and sees a write made elsewhere", async () => {
+    await playGuest(3);
+    const first = loadGuestData();
+    first.sessions[0].attempts.length = 0;
+    first.nextId = 999;
+    // Changing a loaded value must not leak into the next load of the same (unchanged) stored text.
+    const second = loadGuestData();
+    assert.equal(second.sessions[0].attempts.length, 3);
+    assert.notEqual(second.nextId, 999);
+    assert.notEqual(second, loadGuestData());
+
+    // What was saved is what is read back, and the saver keeps no hold on it.
+    second.nextId = 42;
+    assert.ok(saveGuestData(second));
+    second.nextId = 43;
+    assert.equal(loadGuestData().nextId, 42);
+
+    // Another tab (or older code) writing the key directly is seen at once.
+    storage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ ...emptyGuestData(), nextId: 7 }));
+    assert.equal(loadGuestData().nextId, 7);
+    storage.removeItem(GUEST_STORAGE_KEY);
+    assert.deepEqual(loadGuestData(), emptyGuestData());
+  });
+
   it("is compressed on disk and reads back unchanged", async () => {
     await playGuest(30);
     const stored = storage.getItem(GUEST_STORAGE_KEY)!;

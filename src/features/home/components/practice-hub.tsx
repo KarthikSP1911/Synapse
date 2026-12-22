@@ -54,6 +54,8 @@ function HubCard({ item, rating, progress, due = 0 }: { item: HubItem; rating: n
   return (
     <Link
       href={item.href}
+      // Skill and game pages are cheap to render (games run in the browser), so the whole page is fetched ahead and a tap opens it at once.
+      prefetch
       data-accent-host
       style={accentStyle(item.accent)}
       className={cn(

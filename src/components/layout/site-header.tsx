@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartNoAxesColumn, Grid3x3, Settings, Target, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,12 +10,25 @@ import { ConnectionBadge } from "@/features/offline/components/connection-badge"
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar } from "@/features/profile/components/avatar";
 
+/**
+ * `prefetch: true` fetches the whole page ahead, so the tab opens at once. Only for pages that are cheap to render;
+ * Progress and Tables run many queries, so they prefetch just their loading screen (the default).
+ */
 const links = [
-  { href: "/", label: "Practice", icon: Target },
-  { href: "/progress", label: "Progress", icon: ChartNoAxesColumn },
-  { href: "/tables", label: "Tables", icon: Grid3x3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/", label: "Practice", icon: Target, prefetch: true },
+  { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, prefetch: undefined },
+  { href: "/tables", label: "Tables", icon: Grid3x3, prefetch: undefined },
+  { href: "/settings", label: "Settings", icon: Settings, prefetch: true },
 ] as const;
+
+/**
+ * Inside a nav link: while its page is still loading, marks the link as the one just tapped (`data-pending` on this
+ * element, styled by the link's `has-[[data-pending]]:` classes), so the tap answers at once even on a slow network.
+ */
+function TabPending() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden data-pending={pending || undefined} className="hidden" />;
+}
 
 /** Where the tab bar is shown: phones only, for signed-in or guest visitors, never on the focus-view practice screen or the auth screens. */
 export function showsMobileNav(pathname: string, viewer: "user" | "guest" | null) {
@@ -78,7 +91,7 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
   return (
     <>
     {hideOnPhone && <div data-chrome aria-hidden className="sm:hidden" style={{ height: "env(safe-area-inset-top)" }} />}
-    <header data-chrome className={cn("sticky top-0 z-50 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md", showNav && "sm:hidden", hideOnPhone && "max-sm:hidden")}>
+    <header data-chrome className={cn("sticky top-0 z-50 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)]", showNav && "sm:hidden", hideOnPhone && "max-sm:hidden")}>
       <div className="container flex h-14 items-center justify-between gap-4">
         <Logo />
         <div className="flex items-center gap-1 sm:gap-3">
@@ -137,20 +150,24 @@ export function SideNav({ viewer, avatar }: { viewer: "user" | "guest" | null; a
         <Logo />
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3">
-        {links.map(({ href, label, icon: Icon }) => {
+        {links.map(({ href, label, icon: Icon, prefetch }) => {
           const active = isNavActive(href, pathname);
           return (
             <Link
               key={href}
               href={href}
+              prefetch={prefetch}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-11 items-center gap-3 rounded-xl border-2 px-3.5 font-label text-[13px] uppercase tracking-wide transition-colors",
-                active ? "border-brand bg-card font-bold text-brand" : "border-transparent font-semibold text-muted-foreground [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
+                active
+                  ? "border-brand bg-card font-bold text-brand"
+                  : "border-transparent font-semibold text-muted-foreground has-[[data-pending]]:bg-card has-[[data-pending]]:text-brand [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
               )}
             >
               <Icon className="size-[18px] shrink-0" strokeWidth={active ? 2.4 : 2} aria-hidden />
               {label}
+              <TabPending />
             </Link>
           );
         })}
@@ -190,19 +207,20 @@ export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
       <nav
         data-chrome
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid grid-cols-4" style={{ height: MOBILE_NAV_HEIGHT }}>
-          {links.map(({ href, label, icon: Icon }) => {
+          {links.map(({ href, label, icon: Icon, prefetch }) => {
             const active = isNavActive(href, pathname);
             return (
               <li key={href}>
                 <Link
                   href={href}
+                  prefetch={prefetch}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "group flex h-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors",
-                    active ? "font-semibold text-brand" : "font-medium text-muted-foreground"
+                    active ? "font-semibold text-brand" : "font-medium text-muted-foreground has-[[data-pending]]:text-brand"
                   )}
                 >
                   <span
@@ -213,6 +231,7 @@ export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
                     <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110")} strokeWidth={active ? 2.4 : 2} />
                   </span>
                   {label}
+                  <TabPending />
                 </Link>
               </li>
             );
