@@ -469,7 +469,7 @@
 }
 
 /*
-  The menu (see AppMenu). On phones it slides up from the tab bar like a sheet (fast, easing out with a soft settle) and back
+  The menu (see AppMenu). On phones it slides up from the tab bar like a sheet (unhurried, easing out with a soft settle) and back
   down when closed, while the page behind dims; on wider screens the panel rises in over the dimmed page. The profile card's
   band is the accent colour with a scatter of soft dots.
 */
@@ -495,9 +495,9 @@
 @keyframes menu-fade-out {
   to { opacity: 0; }
 }
-.menu-in { animation: menu-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.menu-in { animation: menu-up 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .menu-out { animation: menu-down 200ms cubic-bezier(0.5, 0, 0.75, 0) both; }
-.menu-backdrop-in { animation: menu-fade-in 200ms ease-out both; }
+.menu-backdrop-in { animation: menu-fade-in 320ms ease-out both; }
 .menu-backdrop-out { animation: menu-fade-out 200ms ease-in both; }
 @media (width >= 40rem) {
   .menu-in { animation: menu-rise 180ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
