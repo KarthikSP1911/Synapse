@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesColumn, Grid3x3, Hourglass, LayoutGrid, Settings, Target, UserRound, X } from "lucide-react";
+import { ChartNoAxesColumn, Hourglass, LayoutGrid, Settings, Target, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive } from "@/lib/nav";
 import { Wordmark } from "@/components/layout/logo-mark";
@@ -14,14 +14,13 @@ import { AppMenu, type MenuProfile } from "@/components/layout/app-menu";
 
 /**
  * `prefetch: true` fetches the whole page ahead, so the tab opens at once. Only for pages that are cheap to render;
- * Progress and Tables run many queries, so they prefetch just their loading screen (the default).
+ * Progress runs many queries, so it prefetches just its loading screen (the default). Tables lives in the Menu.
  */
 const links = [
   { href: "/", label: "Practice", icon: Target, prefetch: true },
   { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, prefetch: undefined },
-  // "Screen time" does not fit a phone tab (six share the width), so the tab bar says "Time" and keeps the full name for screen readers.
+  // "Screen time" does not fit a phone tab on narrow phones, so the tab bar says "Time" and keeps the full name for screen readers.
   { href: "/screen-time", label: "Screen time", short: "Time", icon: Hourglass, prefetch: true },
-  { href: "/tables", label: "Tables", icon: Grid3x3, prefetch: undefined },
   { href: "/settings", label: "Settings", icon: Settings, prefetch: true },
 ] as const;
 
@@ -238,7 +237,7 @@ export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest"
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
-        <ul className="grid grid-cols-6" style={{ height: MOBILE_NAV_HEIGHT }}>
+        <ul className="grid grid-cols-5" style={{ height: MOBILE_NAV_HEIGHT }}>
           {links.map((link) => {
             const { href, label, icon: Icon, prefetch } = link;
             const short = "short" in link ? link.short : undefined;
