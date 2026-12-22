@@ -107,31 +107,28 @@ export function AppMenu({
 }) {
   const store = useLocalStore();
   const { balance, ready } = useWallet();
-  const [topRating, setTopRating] = useState<number | null>(null);
+  // Read once, as the menu opens (it only ever renders in the browser, after a tap): reading it after mount would
+  // redraw the panel in the middle of its slide.
+  const [topRating] = useState<number | null>(() => {
+    if (!store) return null;
+    const values = Object.values(loadRatings(store));
+    return values.length > 0 ? Math.max(...values) : null;
+  });
   const panel = useRef<HTMLDivElement>(null);
   useScrollLock();
-
-  // Ratings live in localStorage, so they are read after mount.
-  useEffect(() => {
-    if (!store) return;
-    const timer = setTimeout(() => {
-      const values = Object.values(loadRatings(store));
-      setTopRating(values.length > 0 ? Math.max(...values) : null);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [store]);
 
   // Focus moves into the menu while it is open and back to whatever opened it afterwards; Escape closes it.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
+    // Without preventScroll the browser scrolls to show the focused panel, which jolts it mid-slide.
+    panel.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      opener?.focus?.();
+      opener?.focus?.({ preventScroll: true });
     };
   }, [onClose]);
 
@@ -139,12 +136,11 @@ export function AppMenu({
 
   return (
     <div
-      className={cn(
-        "fixed inset-x-0 top-0 bottom-[calc(3.75rem+1px+env(safe-area-inset-bottom))] z-[60] overflow-hidden bg-black/60 sm:inset-0 sm:grid sm:place-items-center sm:p-6 sm:backdrop-blur-sm",
-        closing ? "menu-backdrop-out" : "menu-backdrop-in"
-      )}
+      className="fixed inset-x-0 top-0 bottom-[calc(3.75rem+1px+env(safe-area-inset-bottom))] z-[60] overflow-hidden sm:inset-0 sm:grid sm:place-items-center sm:p-6"
       onClick={onClose}
     >
+      {/* The dim is a layer of its own, behind the panel: fading it never fades the panel, which slides fully opaque. */}
+      <div aria-hidden className={cn("absolute inset-0 bg-black/60", closing ? "menu-backdrop-out" : "menu-backdrop-in")} />
       <div
         ref={panel}
         role="dialog"
@@ -155,7 +151,7 @@ export function AppMenu({
         onAnimationEnd={(e) => {
           if (closing && e.target === e.currentTarget) onDone();
         }}
-        className={cn(closing ? "menu-out" : "menu-in", "h-full overflow-y-auto overscroll-contain bg-background px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] outline-none sm:h-auto sm:max-h-full sm:w-full sm:max-w-xl sm:rounded-[2rem] sm:border sm:border-border sm:p-6")}
+        className={cn(closing ? "menu-out" : "menu-in", "relative h-full overflow-y-auto overscroll-contain bg-background px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] outline-none sm:h-auto sm:max-h-full sm:w-full sm:max-w-xl sm:rounded-[2rem] sm:border sm:border-border sm:p-6")}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-3xl uppercase tracking-wide">Menu</h2>
