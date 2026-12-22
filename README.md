@@ -236,6 +236,9 @@ erDiagram
 | **Compressed on-device history** | Records leave out everything that follows from the question id, then lz-string compresses them. Measured 25 to 34 times smaller, so long histories stay far below the browser storage quota. |
 | **Scrypt from `node:crypto`** | Password hashing without a native dependency, tuned to suit a serverless function. |
 | **Recovery codes instead of reset emails** | No mail service to run or pay for. A code has about 95 random bits and is stored only as a hash; using it signs the account out everywhere and issues a new one. |
+| **Static shells, personal parts streamed** | With Cache Components every page is prerendered, and only what depends on the visitor streams in, inside `<Suspense>`. Links prefetch that shell, so a tap opens the page at once. Who is signed in, and the home screen's progress, are cached per session in the browser for 5 minutes (`"use cache: private"`), never on the server; an upload refreshes them. |
+| **Screens start fresh** | Next.js keeps recently left screens hidden instead of unmounting them. `FreshOnReturn` (in the `template.tsx` files) remounts a screen when it is shown again, because games and practice read their saved state when they mount. |
+| **Functions next to the database** | `vercel.json` runs the server in Singapore (`sin1`), the region of the Neon database, so each query is a short round trip. |
 | **Chrome changes re-mount the page** | When a navigation adds or removes the sidebar or top bar, the page area mounts fresh instead of sliding, so there is no layout shift. |
 | **Optimistic proxy, strict routes** | `proxy.ts` only checks that a session cookie exists. Every page and route still verifies it against the database. |
 
@@ -245,8 +248,8 @@ The full folder rules and reasoning are in [`docs/ARCHITECTURE.md`](docs/ARCHITE
 
 | Layer | Technology |
 | --- | --- |
-| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack) and [React 19](https://react.dev) |
-| Language | TypeScript (strict) |
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack, Cache Components with Partial Prefetching) and [React 19](https://react.dev) with the React Compiler |
+| Language | TypeScript 6 (strict) |
 | Styling | [Tailwind CSS 4](https://tailwindcss.com), shadcn-style components on [Base UI](https://base-ui.com) and Radix, `tw-animate-css` |
 | Fonts | Nunito Sans (text and numbers), Montserrat (labels), Bebas Neue (headlines), Geist Mono, through `next/font` |
 | Theming | `next-themes` (light, dark, follows the system) |
@@ -257,11 +260,11 @@ The full folder rules and reasoning are in [`docs/ARCHITECTURE.md`](docs/ARCHITE
 | Auth | Email and password, scrypt hashing, database-backed session cookies, guest mode, recovery codes |
 | Offline | Service worker, web app manifest, `lz-string` compression |
 | Testing | Node's built-in test runner through `tsx`; the wallet SQL runs on in-process Postgres (PGlite) |
-| Quality | ESLint 9, `tsc --noEmit` |
+| Quality | ESLint 9 (including the React Compiler rules of `eslint-plugin-react-hooks`), `tsc --noEmit` |
 
 ## Getting started
 
-**You need:** Node.js 20 or newer, and a Postgres database (a free [Neon](https://neon.tech) project works well).
+**You need:** Node.js 20.9 or newer (the project is developed on Node 24), and a Postgres database (a free [Neon](https://neon.tech) project works well).
 
 ```bash
 # 1. Install dependencies
@@ -279,7 +282,7 @@ npm run dev
 
 Open <http://localhost:3000>. Choose **Try without an account** to start straight away, or create an account to keep your history across devices.
 
-For production, run `npm run build` and `npm start` (or deploy to any Node.js host). Run `npm run db:migrate` against the production database whenever a new file appears in `src/db/migrations`.
+For production, run `npm run build` and `npm start` (or deploy to any Node.js host; on Vercel, keep the function region in `vercel.json` next to the database). Run `npm run db:migrate` against the production database whenever a new file appears in `src/db/migrations`.
 
 ### Environment variables
 

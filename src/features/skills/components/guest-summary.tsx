@@ -54,7 +54,8 @@ export default function GuestSummary({ sessionId, store }: { sessionId: number; 
       setState({ session, bestPrevious, coins, history });
     }, 0);
     return () => clearTimeout(timer);
-  }, [sessionId, store.key]);
+    // `store` is a new object only when the viewer (and so `store.key`) changes: see `useLocalStore`.
+  }, [sessionId, store]);
 
   if (!state) {
     return (

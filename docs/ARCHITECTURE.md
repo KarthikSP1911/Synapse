@@ -11,7 +11,8 @@ src/
   features/               One folder per product area (see below).
   components/             UI shared by several features, with no product logic.
     ui/                     primitives (button, card, input, ...)
-    layout/                 page chrome: site header, page header + stat tiles, section card, logo, splash
+    layout/                 page chrome: site header, page header + stat tiles, section card, logo, splash,
+                            loading skeletons, FreshOnReturn (a left screen starts fresh when shown again)
     form/                   generic controls: choice-controls (Chip, ExercisePicker, Switch),
                             number-controls (NumberField, Stepper, Slider), help-tip (the "?" popover)
     setup/                  setup-layout: the shared shape of every setup screen (see "Setup screens")

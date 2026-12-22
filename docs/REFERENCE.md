@@ -44,8 +44,8 @@ Percentage and fraction practice have three **difficulty levels**:
 
 | Area      | Choice                                                       |
 | --------- | ------------------------------------------------------------ |
-| Framework | [Next.js](https://nextjs.org) (App Router) and React 19      |
-| Language  | TypeScript                                                   |
+| Framework | [Next.js](https://nextjs.org) 16 (App Router, Cache Components) and React 19 with the React Compiler |
+| Language  | TypeScript 6 (strict)                                        |
 | Styling   | Tailwind CSS 4, shadcn-style components on Base UI and Radix |
 | Database  | Postgres via [Neon](https://neon.tech) serverless driver     |
 | ORM       | Drizzle ORM and drizzle-kit                                  |
@@ -56,7 +56,7 @@ Percentage and fraction practice have three **difficulty levels**:
 
 ### Prerequisites
 
-- Node.js 20 or newer
+- Node.js 20.9 or newer (developed on Node 24)
 - A Postgres database (a free Neon project works well)
 
 ### Setup
