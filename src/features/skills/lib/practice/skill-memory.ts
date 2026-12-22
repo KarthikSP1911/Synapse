@@ -142,3 +142,15 @@ export function saveSession(session: string, defaultSession: string): void {
     // Not being able to remember the session length is harmless.
   }
 }
+
+/**
+ * Sets the Multiplication page to drill one table (`left` times each of `right`), keeping it as that page's remembered options, so
+ * a "Practise ×7" button elsewhere opens the skill already set up for it.
+ */
+export function rememberTimesTable(left: number, right: number[]): void {
+  try {
+    localStorage.setItem(setupKey("multiplication"), JSON.stringify({ left: [left], right }));
+  } catch {
+    // The page then opens with its usual options.
+  }
+}
