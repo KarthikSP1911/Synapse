@@ -3,7 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Check, CloudOff, Lightbulb, LoaderCircle, Shield, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, CloudOff, Lightbulb, LoaderCircle, Shield, ShieldCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,10 @@ import { CoinIcon, coinsLabel, formatCoins } from "@/features/rewards/components
 import { useWallet } from "@/features/rewards/components/use-wallet";
 import { ECONOMY } from "@/features/rewards/lib/economy";
 import { balanceOf } from "@/features/rewards/lib/ledger";
+import { groupHistory, type HistoryRow } from "@/features/rewards/lib/history";
 import { buyShieldLocally } from "@/features/rewards/lib/service";
 import { purchaseShieldOnline, syncWallet } from "@/features/rewards/lib/sync";
-import type { LedgerEntry, TransactionType } from "@/features/rewards/lib/types";
+import type { TransactionType } from "@/features/rewards/lib/types";
 import { loadWallet, pendingEntries } from "@/features/rewards/lib/wallet-store";
 
 const PAGE_SIZE = 20;
@@ -53,28 +54,58 @@ function ShieldPips({ owned, max }: { owned: number; max: number }) {
   );
 }
 
-function TransactionRow({ entry }: { entry: LedgerEntry }) {
-  const gain = entry.amount > 0;
-  const none = entry.amount === 0;
+/** One row of the history: a single entry, or a whole session's coins that open to show each one. */
+function TransactionRow({ row }: { row: HistoryRow }) {
+  const [open, setOpen] = useState(false);
+  const { latest: entry, amount } = row;
+  const gain = amount > 0;
+  const none = amount === 0;
+  const grouped = row.entries.length > 1;
   return (
-    <li className="flex items-center gap-3 py-3">
-      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", gain ? "bg-success-soft text-success" : none ? "bg-secondary text-link" : "bg-secondary text-muted-foreground")} aria-hidden>
-        {entry.type === "shield_use" || entry.type === "purchase" ? <ShieldCheck className="size-4" /> : entry.type === "hint_charge" ? <Lightbulb className="size-4" /> : gain ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{entry.reason}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {TYPE_LABEL[entry.type]} · {prettyTime(entry.at)}
-          {entry.pending && " · waiting to sync"}
-        </p>
+    <li className="py-3">
+      <div className="flex items-center gap-3">
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", gain ? "bg-success-soft text-success" : none ? "bg-secondary text-link" : "bg-secondary text-muted-foreground")} aria-hidden>
+          {entry.type === "shield_use" || entry.type === "purchase" ? <ShieldCheck className="size-4" /> : entry.type === "hint_charge" ? <Lightbulb className="size-4" /> : gain ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{row.title}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {row.detail ? `${row.detail} · ` : `${TYPE_LABEL[entry.type]} · `}
+            {prettyTime(entry.at)}
+            {row.pending && " · waiting to sync"}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className={cn("font-mono text-sm font-semibold tabular-nums", gain && "text-success")}>{none ? "—" : `${gain ? "+" : "−"}${formatCoins(Math.abs(amount))}`}</p>
+          <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="sr-only">Balance after: </span>
+            {formatCoins(entry.balanceAfter)}
+          </p>
+        </div>
       </div>
-      <div className="text-right">
-        <p className={cn("font-mono text-sm font-semibold tabular-nums", gain && "text-success")}>{none ? "—" : `${gain ? "+" : "−"}${formatCoins(Math.abs(entry.amount))}`}</p>
-        <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          <span className="sr-only">Balance after: </span>
-          {formatCoins(entry.balanceAfter)}
-        </p>
-      </div>
+      {grouped && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="ml-11 mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {open ? "Hide" : "Show"} {row.entries.length} entries
+            <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+          </button>
+          {open && (
+            <ul className="ml-11 mt-2 space-y-1.5 border-l border-border pl-3">
+              {row.entries.map((e) => (
+                <li key={e.id} className="flex items-baseline justify-between gap-3 text-xs">
+                  <span className="min-w-0 truncate text-muted-foreground">{e.reason}</span>
+                  <span className="shrink-0 font-mono tabular-nums">{`${e.amount >= 0 ? "+" : "−"}${formatCoins(Math.abs(e.amount))}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </li>
   );
 }
@@ -119,7 +150,7 @@ export function RewardsShop() {
   const shortBy = Math.max(0, price - balance);
   const buying = status.kind === "buying";
   const canBuy = ready && !full && shortBy === 0 && !buying;
-  const history = useMemo(() => [...wallet.entries].reverse(), [wallet.entries]);
+  const history = useMemo(() => groupHistory([...wallet.entries].reverse()), [wallet.entries]);
   const waiting = pendingEntries(wallet).length;
 
   async function buy() {
@@ -294,7 +325,7 @@ export function RewardsShop() {
       <Card>
         <CardHeader>
           <CardTitle>History</CardTitle>
-          <CardDescription>Every coin earned or spent, newest first.</CardDescription>
+          <CardDescription>Every coin earned or spent, newest first. A session&apos;s coins are one row.</CardDescription>
         </CardHeader>
         <CardContent>
           {history.length === 0 ? (
@@ -307,8 +338,8 @@ export function RewardsShop() {
           ) : (
             <>
               <ul className="divide-y divide-border">
-                {history.slice(0, shown).map((entry) => (
-                  <TransactionRow key={entry.id} entry={entry} />
+                {history.slice(0, shown).map((row) => (
+                  <TransactionRow key={row.id} row={row} />
                 ))}
               </ul>
               {history.length > shown && (
