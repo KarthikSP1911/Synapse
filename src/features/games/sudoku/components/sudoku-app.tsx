@@ -257,7 +257,6 @@ export default function SudokuApp() {
         <SetupScreen
           difficulty={difficulty}
           onDifficulty={changeDifficulty}
-          stats={stats}
           saved={saved}
           settings={settings}
           onSettingsChange={changeSettings}

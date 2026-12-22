@@ -7,7 +7,6 @@ import { Switch } from "@/components/form/choice-controls";
 import { HelpTip } from "@/components/form/help-tip";
 import { PresetRow, SettingsStatus, SetupLayout, StartButton, type PresetOption } from "@/components/setup/setup-layout";
 import { PRESETS, copyRound, presetOf, roundsOf, type PresetId } from "@/features/games/mindsprint/lib/config";
-import { summarizeSetup } from "@/features/games/mindsprint/lib/summary";
 import { defaultSetup, loadSetup, saveSetup } from "@/features/games/mindsprint/lib/storage";
 import { sameValue } from "@/lib/same-value";
 import { LIMITS, OPERATIONS, OPERATION_LABEL, OPERATION_SYMBOL, type Operation, type RoundConfig } from "@/features/games/mindsprint/lib/types";
@@ -158,7 +157,6 @@ export function SetupScreen({
           </div>
         </>
       }
-      summary={summarizeSetup({ config, rounds })}
       problems={
         problem && (
           <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive">

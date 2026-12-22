@@ -168,7 +168,6 @@ export default function GomokuApp() {
               onChange: (v) => setMine(v === "2" ? 2 : 1),
             },
           ]}
-          summary={`${LABEL[difficulty]}, playing ${mine === 1 ? "Black (first)" : "White (second)"} on a 15 × 15 board. ${s.won} won · ${s.drawn} drawn · ${s.lost} lost${s.fewestMoves !== null ? ` · fastest win ${s.fewestMoves} moves` : ""}.`}
           rules={
             <>
               <p>Take turns placing stones. Five in a row, any direction, wins.</p>

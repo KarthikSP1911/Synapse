@@ -12,7 +12,7 @@ import { PuzzleSetup } from "@/features/games/shared/components/puzzle-setup";
 import { PuzzleStatsPanel } from "@/features/games/shared/components/puzzle-stats-panel";
 import type { PuzzleGame, PuzzleKit } from "@/features/games/shared/components/puzzle-kit";
 import type { SaveState } from "@/features/games/shared/components/result-parts";
-import { DIFFICULTIES, DIFFICULTY_LABEL, newClientId, type Difficulty } from "@/features/games/shared/lib/puzzle-session";
+import { DIFFICULTY_LABEL, newClientId, type Difficulty } from "@/features/games/shared/lib/puzzle-session";
 import { elapsedAt } from "@/features/games/shared/lib/clock";
 import { markTutorialSeen, tutorialSeen } from "@/features/games/shared/lib/tutorial-seen";
 import { sameValue } from "@/lib/same-value";
@@ -259,7 +259,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
   }, [result, view]);
 
   const stats = useMemo(() => (history ? kit.computeStats(history, saved?.difficulty ?? null) : null), [history, saved, kit]);
-  const bestTimes = useMemo(() => Object.fromEntries(DIFFICULTIES.map((d) => [d, stats?.byDifficulty[d].bestTimeMs ?? null])) as Record<Difficulty, number | null>, [stats]);
 
   if (view === "playing" && game) {
     const Play = kit.PlayScreen;
@@ -327,7 +326,6 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
           onDifficulty={changeDifficulty}
           descriptions={kit.difficultyDescription}
           boardLabel={typeof kit.boardLabel === "function" ? kit.boardLabel(settings) : kit.boardLabel}
-          bestTimes={bestTimes}
           saved={saved ? { difficulty: saved.difficulty, playedMs: elapsedAt(saved, 0), progress: kit.progressLabel(saved) } : null}
           assistance={<Assistance settings={settings} onChange={changeSettings} />}
           customized={!sameValue(settings, kit.defaultSettings)}

@@ -3,7 +3,6 @@
 import { Switch } from "@/components/form/choice-controls";
 import { PuzzleSetup } from "@/features/games/shared/components/puzzle-setup";
 import { elapsedAt } from "@/features/games/sudoku/lib/game";
-import type { SudokuStats } from "@/features/games/sudoku/lib/stats";
 import { DEFAULT_SETTINGS, DIFFICULTIES, type Difficulty, type GameState, type SudokuSettings } from "@/features/games/sudoku/lib/types";
 import { sameValue } from "@/lib/same-value";
 
@@ -22,7 +21,6 @@ const DEFAULT_DIFFICULTY: Difficulty = "easy";
 export function SetupScreen({
   difficulty,
   onDifficulty,
-  stats,
   saved,
   settings,
   onSettingsChange,
@@ -33,7 +31,6 @@ export function SetupScreen({
 }: {
   difficulty: Difficulty;
   onDifficulty: (difficulty: Difficulty) => void;
-  stats: SudokuStats | null;
   /** The unfinished game stored on this device, if any. */
   saved: GameState | null;
   settings: SudokuSettings;
@@ -44,7 +41,6 @@ export function SetupScreen({
   onResume: () => void;
 }) {
   const left = saved ? saved.cells.filter((c) => c.value === 0).length : 0;
-  const bestTimes = Object.fromEntries(DIFFICULTIES.map((d) => [d, stats?.byDifficulty[d].bestTimeMs ?? null])) as Record<Difficulty, number | null>;
   const isDefault = sameValue(settings, DEFAULT_SETTINGS);
 
   return (
@@ -54,7 +50,6 @@ export function SetupScreen({
       onDifficulty={onDifficulty}
       descriptions={DESCRIPTION}
       boardLabel={BOARD}
-      bestTimes={bestTimes}
       saved={saved ? { difficulty: saved.difficulty, playedMs: elapsedAt(saved, 0), progress: `${left} ${left === 1 ? "cell" : "cells"} left` } : null}
       assistance={
         <>

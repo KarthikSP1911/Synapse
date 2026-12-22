@@ -202,7 +202,6 @@ export default function MinesweeperApp() {
               onChange: (v) => setLevel(v as Level),
             },
           ]}
-          summary={`${config.label}: ${config.cols} × ${config.rows} squares, ${config.mines} mines. ${s.bestMs === null ? "No best time yet." : `Best time ${formatTime(s.bestMs)}.`} ${s.won} won of ${s.played} played.`}
           rules={
             <>
               <p>Tap to open a square. Numbers count mines in the 8 around it. Open every safe square to win.</p>

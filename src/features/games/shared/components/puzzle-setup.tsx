@@ -17,7 +17,6 @@ export function PuzzleSetup({
   onDifficulty,
   descriptions,
   boardLabel,
-  bestTimes,
   saved,
   assistance,
   customized,
@@ -35,8 +34,6 @@ export function PuzzleSetup({
   onDifficulty: (difficulty: Difficulty) => void;
   descriptions: Record<Difficulty, string>;
   boardLabel: Record<Difficulty, string>;
-  /** Fastest solve at each difficulty, or null. */
-  bestTimes: Record<Difficulty, number | null>;
   /** The unfinished game stored on this device, if any. */
   saved: { difficulty: Difficulty; playedMs: number; progress: string } | null;
   assistance: ReactNode;
@@ -55,7 +52,6 @@ export function PuzzleSetup({
 }) {
   const color = ACCENT[accent];
   const savedLine = saved ? `Unfinished ${DIFFICULTY_LABEL[saved.difficulty]} · ${formatTime(saved.playedMs)} played · ${saved.progress}` : "";
-  const best = bestTimes[difficulty];
   const options: PresetOption<Difficulty>[] = DIFFICULTIES.map((d) => ({ id: d, label: DIFFICULTY_LABEL[d], detail: boardLabel[d], description: descriptions[d] }));
 
   const failure = failed && (
@@ -81,7 +77,6 @@ export function PuzzleSetup({
       quick={<PresetRow label="Difficulty" options={options} value={difficulty} onChange={onDifficulty} />}
       customized={customized}
       customize={<div className="grid gap-5">{assistance}</div>}
-      summary={`${DIFFICULTY_LABEL[difficulty]}: ${boardLabel[difficulty]} board, one solution. ${best === null ? "No best time yet." : `Best time ${formatTime(best)}.`}`}
       help={rules}
       helpLabel="how to play"
       asideTop={

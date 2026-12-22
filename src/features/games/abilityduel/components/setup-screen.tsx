@@ -12,7 +12,6 @@ import {
   configFor,
   defaultConfig,
   difficultyOf,
-  summarizeConfig,
   type Ability,
   type Difficulty,
   type DuelConfig,
@@ -182,7 +181,6 @@ export function SetupScreen({ config, onChange, onStart }: { config: DuelConfig;
           </div>
         </>
       }
-      summary={summarizeConfig(config)}
       action={<StartButton label="Start Ability Duel" onClick={() => onStart(config)} />}
     />
   );
