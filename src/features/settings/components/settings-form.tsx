@@ -18,10 +18,13 @@ import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference
 import {
   loadAutoSubmitPreference,
   loadCountdownPreference,
+  loadHomeLayout,
   loadKeypadLayout,
   saveAutoSubmitPreference,
   saveCountdownPreference,
+  saveHomeLayout,
   saveKeypadLayout,
+  subscribeHomeLayout,
   type KeypadLayout,
 } from "@/lib/app-preferences";
 import {
@@ -151,10 +154,11 @@ function Panel({ children }: { children: React.ReactNode }) {
 
 const Divider = () => <div className="border-t border-border" />;
 
-/** Theme and clock: shared by every skill and game, so they are only here and not on the setup screens. They apply at once. */
+/** Theme, home layout and clock: shared by every skill and game, so they are only here and not on the setup screens. They apply at once. */
 function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
+  const layout = useSyncExternalStore(subscribeHomeLayout, loadHomeLayout, () => "classic" as const);
   const [clock, updateClock] = useWidgetPrefs();
   return (
     <Panel>
@@ -167,6 +171,18 @@ function AppearanceSettings() {
             </Chip>
           ))}
         </div>
+      </div>
+      <Divider />
+      <div className="space-y-3">
+        <p className={ROW_LABEL}>Home layout</p>
+        <div className="grid max-w-sm grid-cols-2 gap-2" role="group" aria-label="Home layout">
+          {(["new", "classic"] as const).map((value) => (
+            <Chip key={value} active={mounted && layout === value} onClick={() => saveHomeLayout(value)}>
+              {value === "new" ? "New" : "Classic"}
+            </Chip>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">New leads with what you played last and your ratings; Classic shows the four category tabs.</p>
       </div>
       <Divider />
       <Switch
