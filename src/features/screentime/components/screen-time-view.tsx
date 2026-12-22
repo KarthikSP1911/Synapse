@@ -3,13 +3,13 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Hourglass } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { cn } from "@/lib/utils";
 import { StatTile } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { browserTimeZone } from "@/features/progress/lib/streak";
 import { useScreenTimeData, type DataSource } from "@/features/screentime/components/use-screen-time-data";
-import { formatDuration, formatDurationShort, hourLabel, hourRangeLabel, neededRange, PERIODS, rangeOf, shiftAnchor, summarize, type Bucket, type Period, type Series, type Summary } from "@/features/screentime/lib/summary";
+import { dailyTrend, formatDuration, formatDurationShort, hourLabel, hourRangeLabel, neededRange, PERIODS, rangeOf, shiftAnchor, summarize, type Bucket, type Period, type Series, type Summary, type TrendPoint } from "@/features/screentime/lib/summary";
 import { localDay } from "@/features/screentime/lib/zone";
 
 const PERIOD_LABEL: Record<Period, string> = { day: "Day", week: "Week", month: "Month" };
@@ -56,7 +56,9 @@ function ScreenTime() {
   };
 
   if (!data) return <ViewSkeleton />;
-  const summary = summarize({ records: data.records, allTime: data.allTime, period, anchor, today, timeZone, sinceDay: data.since === null ? null : localDay(data.since, timeZone) });
+  const sinceDay = data.since === null ? null : localDay(data.since, timeZone);
+  const summary = summarize({ records: data.records, allTime: data.allTime, period, anchor, today, timeZone, sinceDay });
+  const trend = dailyTrend(data.records, today, timeZone, sinceDay);
   const title = rangeTitle(period, anchor, today);
 
   return (
@@ -106,7 +108,17 @@ function ScreenTime() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {summary.total === 0 ? <Empty since={data.since} /> : <TimeChart buckets={summary.chart.buckets} series={summary.chart.series} period={period} />}
+            {summary.total === 0 ? <Empty since={data.since} /> : <TimeChart buckets={summary.chart.buckets} series={summary.chart.series} period={period} average={period === "day" ? null : summary.tiles.dailyAverage} />}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Last 30 days</CardTitle>
+            <CardDescription>{trend.average > 0 ? `${formatDuration(trend.average)} a day on average` : "Your daily time, day by day."}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {trend.points.every((p) => p.total === 0) ? <Empty since={data.since} /> : <TrendChart points={trend.points} average={trend.average} />}
           </CardContent>
         </Card>
 
@@ -171,11 +183,28 @@ function Tiles({ summary, period }: { summary: Summary; period: Period }) {
 
 const axisTick = { fontSize: 11, fill: "var(--muted-foreground)" };
 
-function TimeChart({ buckets, series, period }: { buckets: Bucket[]; series: Series[]; period: Period }) {
+/** "32m" or "1.5h" for an axis or a reference line. */
+const axisLabel = (useHours: boolean) => (minutesValue: number) => (useHours ? `${Math.round((minutesValue / 60) * 10) / 10}h` : `${Math.round(minutesValue)}m`);
+
+/** The label at the right end of a dashed average line: its name and number, in the secondary text colour. */
+function AverageLabel({ viewBox, text }: { viewBox?: { x?: number; y?: number; width?: number }; text: string }) {
+  const x = (viewBox?.x ?? 0) + (viewBox?.width ?? 0);
+  const y = viewBox?.y ?? 0;
+  return (
+    // A halo in the card's colour keeps the label readable where the data runs through it.
+    <text x={x} y={y - 6} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--muted-foreground)" stroke="var(--card)" strokeWidth={4} paintOrder="stroke">
+      {text}
+    </text>
+  );
+}
+
+const REFERENCE = { stroke: "var(--muted-foreground)", strokeWidth: 1.5, strokeDasharray: "6 4", ifOverflow: "extendDomain" as const };
+
+function TimeChart({ buckets, series, period, average }: { buckets: Bucket[]; series: Series[]; period: Period; average: number | null }) {
   const rows = buckets.map((b) => ({ label: b.label, title: b.title, total: b.total, ...Object.fromEntries(series.map((s) => [s.id, minutes(b.values[s.id] ?? 0)])) }));
   const peak = Math.max(...buckets.map((b) => b.total));
   const useHours = peak >= 120 * 60_000;
-  const label = (value: number) => (useHours ? `${Math.round((value / 60) * 10) / 10}h` : `${value}m`);
+  const label = axisLabel(useHours);
   // Every label fits on a week; hours and month days show every few.
   const interval = period === "day" ? 2 : period === "month" ? 3 : 0;
   return (
@@ -201,6 +230,10 @@ function TimeChart({ buckets, series, period }: { buckets: Bucket[]; series: Ser
                 isAnimationActive={false}
               />
             ))}
+            {average !== null && average > 0 && (
+              // Drawn after the bars so it runs over them: where each day stood against the period's daily average.
+              <ReferenceLine y={minutes(average)} {...REFERENCE} label={<AverageLabel text={`avg ${formatDurationShort(average)}`} />} />
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -239,28 +272,89 @@ function ChartTooltip({ active, payload, series }: TooltipContentProps & { serie
   );
 }
 
+/** One series over 30 days: a 2px line over a faint wash, with the average as a dashed line. */
+function TrendChart({ points, average }: { points: TrendPoint[]; average: number }) {
+  const rows = points.map((p) => ({ label: p.label, title: p.title, total: p.total, value: minutes(p.total) }));
+  const useHours = Math.max(...points.map((p) => p.total)) >= 120 * 60_000;
+  return (
+    <div className="h-56 w-full" role="img" aria-label={`Active time on each of the last 30 days. Daily average ${formatDuration(average)}.`}>
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={rows} margin={{ top: 18, right: 4, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="trend-wash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis dataKey="label" tick={axisTick} axisLine={{ stroke: "var(--border)" }} tickLine={false} tickMargin={8} interval={6} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={axisLabel(useHours)} allowDecimals={false} width={40} />
+          <Tooltip cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }} content={(props) => <TrendTooltip {...props} />} />
+          {average > 0 && <ReferenceLine y={minutes(average)} {...REFERENCE} label={<AverageLabel text={`avg ${formatDurationShort(average)}`} />} />}
+          <Area
+            type="monotone"
+            dataKey="value"
+            name="Active time"
+            stroke="var(--brand)"
+            strokeWidth={2}
+            fill="url(#trend-wash)"
+            dot={false}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)", fill: "var(--brand)" }}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function TrendTooltip({ active, payload }: TooltipContentProps) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload as { title: string; total: number };
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-pop">
+      <p className="font-semibold">{row.title}</p>
+      <p className="font-mono tabular-nums text-muted-foreground">{row.total > 0 ? formatDuration(row.total) : "Nothing played"}</p>
+    </div>
+  );
+}
+
+/** The whole period split by game in one thin bar, largest first; the list under it gives the names and figures. */
+function SplitBar({ summary }: { summary: Summary }) {
+  return (
+    <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
+      {summary.breakdown.map((row) => (
+        <span key={row.activity} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: row.ms, flexBasis: 0, minWidth: 3, background: row.color }} />
+      ))}
+    </div>
+  );
+}
+
 function Breakdown({ summary }: { summary: Summary }) {
   if (summary.breakdown.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Nothing played in this period.</p>;
   return (
-    <ul className="space-y-4">
-      {summary.breakdown.map((row) => (
-        <li key={row.activity} className="space-y-1.5">
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: row.color }} />
-              <span className="truncate">{row.label}</span>
-            </span>
-            <span className="flex shrink-0 gap-3 font-mono text-xs tabular-nums text-muted-foreground">
-              <span className="text-foreground">{formatDuration(row.ms)}</span>
-              <span className="w-9 text-right">{Math.round(row.share * 100)}%</span>
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-            <div className="h-full rounded-full" style={{ width: `${Math.max(row.share * 100, 1)}%`, background: row.color }} />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-5">
+      <SplitBar summary={summary} />
+      <ul className="space-y-4">
+        {summary.breakdown.map((row) => (
+          <li key={row.activity} className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: row.color }} />
+                <span className="truncate">{row.label}</span>
+              </span>
+              <span className="flex shrink-0 gap-3 font-mono text-xs tabular-nums text-muted-foreground">
+                <span className="text-foreground">{formatDuration(row.ms)}</span>
+                <span className="w-9 text-right">{Math.round(row.share * 100)}%</span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+              <div className="h-full rounded-full" style={{ width: `${Math.max(row.share * 100, 1)}%`, background: row.color }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

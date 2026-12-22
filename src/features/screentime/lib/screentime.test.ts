@@ -4,7 +4,7 @@ import { ScreenTimeTracker, CLOCKED_IDLE_MS, IDLE_MS } from "./tracker";
 import { activityLabel, isActivityId } from "./activities";
 import { parseTimeRecord } from "./records";
 import { markTimeSent, mergeIntoDevice, parseDeviceScreenTime, pendingTimeRecords, saveTimeRecords, screenTimeKey, trimDeviceScreenTime, isPending } from "./storage";
-import { formatDuration, neededRange, rangeOf, shiftAnchor, summarize } from "./summary";
+import { dailyTrend, formatDuration, neededRange, rangeOf, shiftAnchor, summarize } from "./summary";
 import type { TimeRecord } from "./types";
 import { dayStart, localHour, localHourStart, HOUR_MS } from "./zone";
 
@@ -212,7 +212,8 @@ describe("summary", () => {
     assert.deepEqual(rangeOf("month", "2026-02-10"), { start: "2026-02-01", end: "2026-02-28" });
     assert.equal(shiftAnchor("month", "2026-03-31", -1), "2026-02-01");
     assert.equal(shiftAnchor("week", "2026-12-24", 1), "2026-12-28");
-    assert.deepEqual(neededRange("day", "2026-12-22", "2026-12-22"), { start: "2026-12-01", end: "2026-12-31" });
+    // The month, and 30 days back for the trend.
+    assert.deepEqual(neededRange("day", "2026-12-22", "2026-12-22"), { start: "2026-11-23", end: "2026-12-31" });
   });
 
   it("adds up tiles, chart, breakdown and patterns", () => {
@@ -264,6 +265,18 @@ describe("summary", () => {
     const s = summarize({ records, allTime: {}, period: "day", anchor: "2026-12-22", today: "2026-12-22", timeZone: UTC, sinceDay: null });
     assert.deepEqual(s.chart.series.map((x) => x.id), ["game:sudoku", "game:zip", "game:queens", "game:patches", "game:nback", "other"]);
     assert.equal(s.chart.buckets[16].values.other, 4 * MIN);
+  });
+
+  it("traces the last 30 days and averages only the tracked ones", () => {
+    const { points, average } = dailyTrend([day(22, 10, 30 * MIN), day(21, 9, 10 * MIN), day(1, 9, 99 * MIN)], "2026-12-22", UTC, "2026-12-20");
+    assert.equal(points.length, 30);
+    assert.equal(points[0].day, "2026-11-23");
+    assert.equal(points[0].label, "23 Nov");
+    assert.equal(points[8].label, "1 Dec");
+    assert.equal(points[29].total, 30 * MIN);
+    assert.equal(points[8].total, 99 * MIN);
+    // Tracked since the 20th: three days, 40 minutes.
+    assert.equal(average, 40 * MIN / 3);
   });
 
   it("formats durations", () => {
