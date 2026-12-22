@@ -34,7 +34,8 @@ import { loadRatings } from "@/features/rating/lib/storage";
 import type { Skill } from "@/features/skills/lib/types";
 import type { SkillSummary } from "@/features/progress/server/progress-queries";
 import { accentStyle } from "@/components/common/accent-tile";
-import { loadHomeLayout, subscribeHomeLayout } from "@/lib/app-preferences";
+import { loadHomeLayout, subscribeHomeLayout, syncHomeLayoutCookie, type HomeLayout } from "@/lib/app-preferences";
+import type { StreakSource } from "@/features/progress/components/use-streak";
 import { recordRecent } from "@/features/home/lib/recent";
 import { NewHub } from "@/features/home/components/new-hub";
 
@@ -215,14 +216,23 @@ function useGameProgress(): GameProgress {
 /** The home screen: four category tabs, each with a card per skill or game. Every card opens its own page; the options live there. */
 export default function PracticeHub({
   summaries = null,
+  initialLayout = "classic",
+  streak = null,
 }: {
   /** The account's figures as of the last page load; the on-device copy replaces them once it has history. */
   summaries?: Record<Skill, SkillSummary> | null;
+  /** The layout the server drew (from the cookie that mirrors the saved choice), so the first paint is already right. */
+  initialLayout?: HomeLayout;
+  /** An account's streak days for the new layout; null for a guest (theirs are in this browser) or when they could not be read. */
+  streak?: StreakSource | null;
 }) {
   const store = useLocalStore();
   const searchParams = useSearchParams();
   const progress = useGameProgress();
-  const layout = useSyncExternalStore(subscribeHomeLayout, loadHomeLayout, () => "classic" as const);
+  const layout = useSyncExternalStore(subscribeHomeLayout, loadHomeLayout, () => initialLayout);
+
+  // Choices saved before the cookie existed (or cookies cleared): bring the cookie in line, so the next load is right.
+  useEffect(() => syncHomeLayoutCookie(), []);
   const [localSummaries, setLocalSummaries] = useState<Record<Skill, SkillSummary> | null>(null);
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [remembered, setRemembered] = useState<CategoryId | null>(null);
@@ -283,7 +293,7 @@ export default function PracticeHub({
     );
   };
 
-  if (layout === "new") return <NewHub card={card} ratings={ratings} summaries={shown} onOpen={(item) => recordRecent(item.ratingKey)} />;
+  if (layout === "new") return <NewHub card={card} ratings={ratings} summaries={shown} streak={streak} onOpen={(item) => recordRecent(item.ratingKey)} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pt-1">

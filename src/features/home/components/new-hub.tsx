@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Grid3x3, Hourglass, LayoutGrid, Repeat, Shield, Store, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Flame, Grid3x3, Hourglass, LayoutGrid, Repeat, Shield, Store, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccentTile, accentStyle } from "@/components/common/accent-tile";
-import { useLocalStore } from "@/features/auth/components/viewer-provider";
+import { useLocalStore, useViewerInfo } from "@/features/auth/components/viewer-provider";
+import { useStreak, type StreakSource } from "@/features/progress/components/use-streak";
 import { CoinIcon, formatCoins } from "@/features/rewards/components/coin-icon";
 import { useWallet } from "@/features/rewards/components/use-wallet";
 import { CATEGORIES, type HubItem } from "@/features/home/lib/categories";
@@ -80,6 +81,25 @@ function useTodayOnDevice(): number | null {
     return () => clearTimeout(timer);
   }, [store]);
   return ms;
+}
+
+/**
+ * The streak as a chip. A guest's days are in this browser; an account's come from the server (`source`), and without
+ * them the chip is left out rather than showing a streak that only knows this device.
+ */
+function StreakChip({ source }: { source: StreakSource | null }) {
+  const viewer = useViewerInfo();
+  const { summary, current } = useStreak(source ?? {});
+  if (viewer.kind === "user" && source === null) return null;
+  const label = summary ? `${current}-day streak${summary.todayDone ? ", extended today" : ""}` : "Streak";
+  return (
+    <div role="listitem" className="contents">
+      <Chip href="/profile" label={label}>
+        <Flame className={cn("size-5", current > 0 ? "fill-warning/25 text-warning" : "text-muted-foreground")} aria-hidden />
+        {summary ? current : "…"}
+      </Chip>
+    </div>
+  );
 }
 
 /** A tile in the row of shortcuts: an icon, a big title, a line under it. */
@@ -192,11 +212,14 @@ export function NewHub({
   card,
   ratings,
   summaries,
+  streak,
   onOpen,
 }: {
   card: (item: HubItem) => React.ReactNode;
   ratings: Record<string, number>;
   summaries: Record<Skill, SkillSummary> | null;
+  /** An account's streak days from the server; null for a guest or when they could not be read. */
+  streak: StreakSource | null;
   onOpen: (item: HubItem) => void;
 }) {
   const { balance, shields, ready } = useWallet();
@@ -225,7 +248,7 @@ export function NewHub({
   return (
     <div className="mx-auto max-w-3xl space-y-8 pt-1 sm:space-y-10">
       {/* Figures */}
-      <section aria-label="Your coins, shields and time today">
+      <section aria-label="Your streak, coins, shields and time today">
         <Rail label="Your figures">
           <div role="listitem" className="contents">
             <Chip href="/rewards" label={ready ? `${formatCoins(balance)} coins` : "Coins"}>
@@ -233,6 +256,8 @@ export function NewHub({
               {ready ? formatCoins(balance) : "…"}
             </Chip>
           </div>
+          {/* Just before the shields, which are what keep a streak alive on a missed day. */}
+          <StreakChip source={streak} />
           <div role="listitem" className="contents">
             <Chip href="/rewards" label={ready ? `${shields} Streak Shields` : "Streak Shields"}>
               <Shield className="size-5 fill-link/20 text-link" aria-hidden />

@@ -1,13 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Flame, Trophy } from "lucide-react";
 import { StatTile } from "@/components/layout/page-header";
-import { useLocalStore } from "@/features/auth/components/viewer-provider";
-import { addDays, dayKey } from "@/features/progress/lib/activity";
-import { useWallet } from "@/features/rewards/components/use-wallet";
-import { guestActivityDays, localActivityDays } from "@/features/progress/lib/local-activity";
-import { browserTimeZone, summarizeStreaks } from "@/features/progress/lib/streak";
+import { useStreak } from "@/features/progress/components/use-streak";
 import { cn } from "@/lib/utils";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -35,35 +30,7 @@ export function StreakTiles({
   timeZone?: string;
   initialToday?: string;
 }) {
-  const store = useLocalStore();
-  const { wallet } = useWallet();
-  const [local, setLocal] = useState<{ days: readonly string[]; today: string } | null>(null);
-
-  const refresh = useCallback(() => {
-    if (!store) return;
-    const zone = timeZone ?? browserTimeZone();
-    setLocal({ days: timeZone ? [...localActivityDays(store, timeZone)] : guestActivityDays(store), today: dayKey(new Date(), zone) });
-  }, [store, timeZone]);
-
-  // After mount, so the first render matches the server's; and again when the tab is shown, so a streak notices that midnight passed.
-  useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(first);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [refresh]);
-
-  const today = local?.today ?? initialToday;
-  const known = today !== undefined && (serverDays !== undefined || local !== null);
-  const protectedDays = [...(serverProtectedDays ?? []), ...wallet.uses.map((u) => u.date)];
-  const summary = known ? summarizeStreaks([...(serverDays ?? []), ...(local?.days ?? [])], today, protectedDays) : null;
-  const current = summary?.current ?? 0;
-  const shieldedYesterday = known && protectedDays.includes(addDays(today, -1));
+  const { summary, current, shieldedYesterday } = useStreak({ serverDays, serverProtectedDays, timeZone, initialToday });
 
   return (
     <>

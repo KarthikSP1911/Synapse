@@ -63,10 +63,32 @@ export type HomeLayout = "new" | "classic";
 
 const HOME_LAYOUT_KEY = "mathz:home-layout";
 const HOME_LAYOUT_EVENT = "mathz:home-layout-change";
+/**
+ * The same choice as a cookie, so the server renders the chosen layout and the home screen does not open as Classic and
+ * then switch. localStorage stays the source of truth; the cookie follows it.
+ */
+export const HOME_LAYOUT_COOKIE = "mathz-home-layout";
+
+export const parseHomeLayout = (value: string | undefined | null): HomeLayout => (value === "new" ? "new" : "classic");
+
+function writeLayoutCookie(layout: HomeLayout): void {
+  try {
+    document.cookie = `${HOME_LAYOUT_COOKIE}=${layout}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    // Without the cookie the page still shows the right layout, only after a flash.
+  }
+}
+
+/** Brings the cookie in line with the saved choice (for choices made before the cookie existed, or cookies cleared). */
+export function syncHomeLayoutCookie(): void {
+  const layout = loadHomeLayout();
+  const current = document.cookie.split("; ").find((c) => c.startsWith(`${HOME_LAYOUT_COOKIE}=`))?.slice(HOME_LAYOUT_COOKIE.length + 1);
+  if (current !== layout) writeLayoutCookie(layout);
+}
 
 export function loadHomeLayout(): HomeLayout {
   try {
-    return localStorage.getItem(HOME_LAYOUT_KEY) === "new" ? "new" : "classic";
+    return parseHomeLayout(localStorage.getItem(HOME_LAYOUT_KEY));
   } catch {
     return "classic";
   }
@@ -78,6 +100,7 @@ export function saveHomeLayout(layout: HomeLayout): void {
   } catch {
     // Remembering the choice is a convenience only.
   }
+  writeLayoutCookie(layout);
   window.dispatchEvent(new Event(HOME_LAYOUT_EVENT));
 }
 
