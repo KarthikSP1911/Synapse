@@ -15,6 +15,7 @@ import { computeStats } from "@/features/games/recall/lib/stats";
 import { defaultSetups, loadHistory, loadMode, loadSetups, loadSound, saveMode, saveSession, saveSetups, saveSound, type StoredSession } from "@/features/games/recall/lib/storage";
 import { syncRecall } from "@/features/games/recall/lib/sync";
 import type { PlayedRound, RecallConfig, RecallMode, SessionData } from "@/features/games/recall/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 interface ActiveGame {
   /** The settings this game was made from, kept so "Play again" can start a fresh one. */
@@ -71,6 +72,7 @@ export default function RecallApp() {
 
   // The study timer waits for the whole session to be answered and saved before it alerts, and uses this game's sound setting.
   useStudyActivity({ active: view === "playing" && !!game && !game.finished, soundOn: () => soundOn });
+  usePlaytime({ activity: "game:recall", active: view === "playing" && !!game && !game.finished, clocked: true });
 
   useEffect(() => {
     if (!store) return;

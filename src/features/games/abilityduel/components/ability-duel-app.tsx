@@ -10,6 +10,7 @@ import type { MatchResult, RoundRecord } from "@/features/games/abilityduel/lib/
 import { loadSetup, recordMatch, saveSetup, type DuelStats } from "@/features/games/abilityduel/lib/storage";
 import { createSoundPlayer } from "@/lib/sound";
 import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 type View = "setup" | "playing" | "summary";
 
@@ -20,6 +21,7 @@ export default function AbilityDuelApp() {
   const [finished, setFinished] = useState<{ result: MatchResult; records: RoundRecord[]; stats: DuelStats | null } | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [sound] = useState(() => createSoundPlayer(true));
+  usePlaytime({ activity: "game:abilityduel", active: view === "playing" && !!playing, clocked: true });
 
   // Settings and the sound choice live in localStorage, so they are read after mount to keep the first render identical on server and client.
   useEffect(() => {

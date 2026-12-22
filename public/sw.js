@@ -58,11 +58,13 @@ const PAGE_PATHS = new Set([
   "/settings",
   "/settings/appearance",
   "/settings/sound-and-controls",
+  "/settings/screen-time",
   "/settings/practice-screen",
   "/settings/practice-defaults",
   "/settings/training",
   "/profile",
   "/rewards",
+  "/screen-time",
 ]);
 /** Same page for every session (the id is in the query string), so one stored copy serves them all. */
 const SHARED_SHELLS = new Set(["/play", "/play/summary"]);
