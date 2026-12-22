@@ -27,7 +27,7 @@ export const AnswerInput = forwardRef<HTMLInputElement, AnswerInputProps>(functi
         aria-invalid={invalid || undefined}
         {...props}
         className={cn(
-          "h-16 w-full max-w-sm rounded-2xl border bg-secondary text-center font-sans text-4xl font-bold tabular-nums outline-none transition-colors",
+          "h-[clamp(3rem,9dvh,4rem)] w-full max-w-sm rounded-2xl border bg-secondary text-center font-sans text-4xl font-bold tabular-nums outline-none transition-colors",
           "focus:border-foreground focus:ring-4 focus:ring-foreground/10",
           !flash && !invalid && "border-border",
           invalid && "border-destructive",

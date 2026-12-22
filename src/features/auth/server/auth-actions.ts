@@ -1,9 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { endSession, normalizeEmail, passwordProblem, registerUser, safeNextPath, startSession, verifyLogin } from "@/features/auth/server/auth";
 import { log } from "@/lib/logger";
 import { normalizeUsername, usernameProblem } from "@/features/profile/lib/profile";
+import { mailConfigured } from "@/features/auth/server/mailer";
+import { appOrigin, resetPassword, sendPasswordReset } from "@/features/auth/server/password-reset";
 
 export interface AuthFormState {
   error?: string;
@@ -11,6 +14,8 @@ export interface AuthFormState {
   email?: string;
   /** Same for the username on the sign-up form. */
   username?: string;
+  /** The forgot-password form was accepted: a link is on its way if the email has an account. */
+  sent?: boolean;
 }
 
 /**
@@ -19,7 +24,7 @@ export interface AuthFormState {
  * page, so they can try again straight away and, if it keeps happening, quote the reference. Never wrap `redirect()`
  * in this: it works by throwing.
  */
-function failed(action: "login" | "signup", error: unknown, email: string, username?: string): AuthFormState {
+function failed(action: "login" | "signup" | "password reset", error: unknown, email: string, username?: string): AuthFormState {
   const reference = log.error(`The ${action} action failed`, error, { action });
   return { error: `We couldn't reach the server just now. Please try again in a moment. (Reference ${reference})`, email, username };
 }
@@ -83,4 +88,39 @@ export async function signupAction(_previous: AuthFormState, form: FormData): Pr
 export async function logoutAction(): Promise<void> {
   await endSession();
   redirect("/login");
+}
+
+/**
+ * "Forgot password": always gives the same answer, sent at once, so it never tells whether an email has an account. The
+ * lookup and the email happen after the response (`after`).
+ */
+export async function forgotPasswordAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const typed = text(form, "email");
+  const email = normalizeEmail(typed);
+  if (!email) return { error: "Enter a valid email address.", email: typed };
+  if (!mailConfigured()) return { error: "Password reset by email isn't available on this site yet.", email: typed };
+  let origin: string;
+  try {
+    origin = await appOrigin();
+  } catch (error) {
+    return failed("password reset", error, typed);
+  }
+  after(() => sendPasswordReset(email, origin).catch((error) => log.error("Could not send a password reset email", error)));
+  return { sent: true, email: typed };
+}
+
+/** Sets the new password from a reset link, then sends the person to log in with it. */
+export async function resetPasswordAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const password = text(form, "password");
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
+  if (password !== text(form, "confirm")) return { error: "The two passwords do not match." };
+  let done: boolean;
+  try {
+    done = await resetPassword(text(form, "token"), password);
+  } catch (error) {
+    return failed("password reset", error, "");
+  }
+  if (!done) return { error: "This link has expired or was already used. Ask for a new one." };
+  redirect("/login?reset=1");
 }

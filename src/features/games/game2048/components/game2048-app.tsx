@@ -13,6 +13,7 @@ import { StatsPanel } from "@/features/games/game2048/components/stats-panel";
 import { useSwipe } from "@/features/games/game2048/components/use-swipe";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/form/help-tip";
+import { BackButton } from "@/features/analysis/components/back-button";
 import { useStudyActivity } from "@/features/timer/components/use-study-activity";
 import { useLocalStore, useViewerInfo } from "@/features/auth/components/viewer-provider";
 import { emptyCells } from "@/features/games/game2048/lib/engine";
@@ -338,6 +339,8 @@ export default function Game2048App() {
       <div className={cn("mx-auto w-full max-w-lg", playing ? "play-landscape flex min-h-0 flex-1 flex-col gap-3" : "space-y-4")}>
         <div data-timer-clear="soft" className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
+            {/* The game is saved after every move, so leaving keeps it; on phones full-screen play hides the tab bar, making this the way out. */}
+            <BackButton href="/" label="Save and exit to practice" />
             <AccentTile id="game2048" active />
             <h1 className="accent-label font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl" data-active style={accentStyle("game2048")}>
               2048
