@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useViewerInfo } from "@/features/auth/components/viewer-provider";
 import { pendingCountFor as mindsprintPendingFor, syncMindsprint } from "@/features/games/mindsprint/lib/sync";
 import { pendingCountFor as recallPendingFor, syncRecall } from "@/features/games/recall/lib/sync";
@@ -16,6 +16,7 @@ import { setSyncStatus } from "@/features/offline/lib/sync/status";
 import { onWalletEvent } from "@/features/rewards/lib/wallet-store";
 import { syncWallet, walletSyncDue } from "@/features/rewards/lib/sync";
 import { postToServiceWorker, warmOfflineCache } from "@/features/offline/lib/sw-client";
+import { whenIdle } from "@/lib/idle";
 
 const IDENTITY_KEY = "mathz:identity";
 /** While the app is open, look for unsent practice this often (the `online` event covers most reconnects). */
@@ -51,6 +52,7 @@ const writeStorage = (key: string, value: string) => {
 export function SyncManager() {
   const viewer = useViewerInfo();
   const pathname = usePathname();
+  const router = useRouter();
   const kind = viewer.kind;
   const userId = viewer.kind === "user" ? viewer.userId : null;
   /** The current upload routine, so a navigation can ask for one without owning the timers. */
@@ -153,6 +155,10 @@ export function SyncManager() {
         const wallet = walletSyncDue(userId) ? await syncWallet(userId) : null;
         running = false;
         if (cancelled) return;
+        // The account's figures just changed, and the client router keeps visited screens for a while (`staleTimes` in
+        // next.config.ts): drop those copies so the home and progress screens show the new numbers.
+        const uploaded = [practice, mindsprint, recall, sudoku, game2048, queens, zip, patches, nback].reduce((sum, r) => sum + (r?.uploaded ?? 0), 0);
+        if (uploaded > 0) router.refresh();
         const result = !practice.ok
           ? practice
           : mindsprint && !mindsprint.ok
@@ -217,13 +223,13 @@ export function SyncManager() {
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [userId]);
+  }, [userId, router]);
 
   // Moving between screens is when a session has just ended, so check for new practice to send.
   useEffect(() => {
     if (userId === null) return;
-    const timer = setTimeout(() => requestSync.current?.(), 0);
-    return () => clearTimeout(timer);
+    // Once the new screen has painted: a sync reads (and decompresses) the device's whole history.
+    return whenIdle(() => requestSync.current?.(), 2000);
   }, [pathname, userId]);
 
   return null;

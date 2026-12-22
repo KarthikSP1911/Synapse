@@ -104,7 +104,7 @@ export function SetupLayout({
         {problems}
         {footer}
         {/* On phones the Start button stays on screen above the tab bar. */}
-        <div className="sdk-start-bar -mx-5 border-t border-border bg-background/90 px-5 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">{mobileAction ?? action}</div>
+        <div className="sdk-start-bar -mx-5 border-t border-border bg-background/95 px-5 py-3 sm:-mx-6 sm:px-6 lg:hidden">{mobileAction ?? action}</div>
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20" aria-label="Session">

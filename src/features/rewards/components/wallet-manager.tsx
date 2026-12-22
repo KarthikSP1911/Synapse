@@ -9,6 +9,7 @@ import { browserTimeZone } from "@/features/progress/lib/streak";
 import { CoinToaster } from "@/features/rewards/components/coin-toaster";
 import { protectStreakLocally } from "@/features/rewards/lib/service";
 import { loadWallet } from "@/features/rewards/lib/wallet-store";
+import { whenIdle } from "@/lib/idle";
 
 /**
  * Keeps a guest's Streak Shields working: whenever the app opens, comes back to the front or moves between screens, it checks
@@ -29,13 +30,14 @@ export function WalletManager() {
       if (loadWallet(store).shields.length === 0) return;
       protectStreakLocally(store, new Set(guestActivityDays(store)), dayKey(new Date(), browserTimeZone()));
     };
-    const first = setTimeout(protect, 0);
+    // After the new screen has painted: this reads and parses the guest's history.
+    const cancelFirst = whenIdle(protect, 2000);
     const onVisible = () => {
       if (document.visibilityState === "visible") protect();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      clearTimeout(first);
+      cancelFirst();
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [store, pathname]);

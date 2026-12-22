@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Every page is dynamic (the layout reads the login cookie), so by default the client router keeps nothing and
+    // each tap waits on the server. A screen visited in the last 30 s, or prefetched in the last 5 min, opens at once.
+    // Server data that changes on the device's behalf is refreshed explicitly (SyncManager calls router.refresh()).
+    staleTimes: { dynamic: 30, static: 300 },
+  },
   async redirects() {
     // MindSprint and Number Recall used to live at the top level; keep bookmarks and installed shortcuts working.
     return [
