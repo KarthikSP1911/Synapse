@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Bebas_Neue, Geist_Mono, Montserrat, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
@@ -73,6 +75,9 @@ export default function RootLayout({
             <AppFrame>{children}</AppFrame>
           </Suspense>
         </ThemeProvider>
+        {/* Vercel Web Analytics (page views) and Speed Insights (real-user performance); both only send data from a Vercel deployment. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
