@@ -13,6 +13,8 @@ export interface RatingResult {
   performance: number;
   /** How hard it was: 0 is the easiest setting, 1 the hardest. */
   difficulty: number;
+  /** A real opponent's rating (a duel), used instead of the stand-in that `difficulty` stands for. */
+  opponent?: number;
 }
 
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
@@ -23,7 +25,8 @@ export const opponentRating = (difficulty: number): number => 800 + 600 * clamp0
 /** The score (0 to 1) a player of this rating is expected to get against the stand-in. */
 export const expectedScore = (rating: number, difficulty: number): number => 1 / (1 + 10 ** ((opponentRating(difficulty) - rating) / 400));
 
-export function updateRating(rating: number, { performance, difficulty }: RatingResult): number {
-  const next = rating + K * (clamp01(performance) - expectedScore(rating, difficulty));
+export function updateRating(rating: number, { performance, difficulty, opponent }: RatingResult): number {
+  const expected = opponent !== undefined && Number.isFinite(opponent) ? 1 / (1 + 10 ** ((opponent - rating) / 400)) : expectedScore(rating, difficulty);
+  const next = rating + K * (clamp01(performance) - expected);
   return Math.max(MIN_RATING, Math.round(next));
 }
