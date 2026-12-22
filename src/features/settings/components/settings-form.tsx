@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { CoinIcon, coinsLabel, formatCoins } from "@/features/rewards/components/coin-icon";
 import { useWallet } from "@/features/rewards/components/use-wallet";
+import { useViewerInfo } from "@/features/auth/components/viewer-provider";
 import { useWidgetPrefs } from "@/features/timer/components/use-widget-prefs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
@@ -470,6 +471,7 @@ function WalletSummary() {
 
 /** `/settings`: the groups as a list, like a native settings screen. Each row opens that group's page. */
 export default function SettingsMenu() {
+  const viewer = useViewerInfo();
   const sections = [...new Set(SETTINGS_GROUPS.map((group) => group.section))];
   return (
     <div className="space-y-8">
@@ -483,6 +485,8 @@ export default function SettingsMenu() {
       <MenuSection label="Account">
         <MenuRow href="/profile" title="Profile" summary="Your streak, activity and progress by skill." />
         <MenuRow href="/rewards" title="Wallet" summary={<WalletSummary />} />
+        {/* Known from the server-rendered layout, so the row is there from the first paint and never pops in. */}
+        {viewer.kind === "user" && <MenuRow href="/profile/recovery" title="Recovery code" summary="Resets a forgotten password, no email needed." />}
       </MenuSection>
     </div>
   );

@@ -18,6 +18,8 @@ export const users = pgTable(
     displayName: varchar("display_name", { length: 40 }),
     /** An id from the picker's list (`AVATAR_IDS`); the icon and colours are drawn by `Avatar`. */
     avatar: varchar("avatar", { length: 24 }).default("brain").notNull(),
+    /** SHA-256 of the account's recovery code (see `src/features/auth/lib/recovery-code.ts`), or null before one is made. It resets a forgotten password. */
+    recoveryCodeHash: varchar("recovery_code_hash", { length: 64 }),
     bio: varchar("bio", { length: 160 }),
     location: varchar("location", { length: 60 }),
     /** A `GoalId` / `LevelId`, or null when not chosen. */
@@ -42,24 +44,6 @@ export const authSessions = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("auth_sessions_user_idx").on(table.userId), index("auth_sessions_expires_idx").on(table.expiresAt)]
-);
-
-/**
- * "Forgot password" links. Like sessions, only a SHA-256 hash of the emailed token is stored. A link works once
- * (`usedAt`) and only until `expiresAt`; asking again replaces the user's earlier unused links.
- */
-export const passwordResets = pgTable(
-  "password_resets",
-  {
-    tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
-    userId: integer("user_id")
-      .references(() => users.id, { onDelete: "cascade" })
-      .notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    usedAt: timestamp("used_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [index("password_resets_user_idx").on(table.userId)]
 );
 
 export const practiceSessions = pgTable(

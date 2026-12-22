@@ -1,12 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { after } from "next/server";
-import { endSession, normalizeEmail, passwordProblem, registerUser, safeNextPath, startSession, verifyLogin } from "@/features/auth/server/auth";
+import { endSession, getCurrentUser, normalizeEmail, passwordProblem, registerUser, safeNextPath, startSession, verifyLogin } from "@/features/auth/server/auth";
 import { log } from "@/lib/logger";
 import { normalizeUsername, usernameProblem } from "@/features/profile/lib/profile";
-import { mailConfigured } from "@/features/auth/server/mailer";
-import { appOrigin, resetPassword, sendPasswordReset } from "@/features/auth/server/password-reset";
+import { createRecoveryCode, resetWithRecoveryCode } from "@/features/auth/server/recovery";
 
 export interface AuthFormState {
   error?: string;
@@ -14,8 +12,8 @@ export interface AuthFormState {
   email?: string;
   /** Same for the username on the sign-up form. */
   username?: string;
-  /** The forgot-password form was accepted: a link is on its way if the email has an account. */
-  sent?: boolean;
+  /** After a password reset, or when a signed-in user makes one: the new recovery code, shown this once. */
+  recoveryCode?: string;
 }
 
 /**
@@ -81,8 +79,8 @@ export async function signupAction(_previous: AuthFormState, form: FormData): Pr
     return failed("signup", error, typed, typedUsername);
   }
   log.info("Account created", { userId });
-  // New accounts finish setting up their profile (photo, name, goal) before anything else.
-  redirect("/profile/edit?welcome=1");
+  // New accounts first save a recovery code (the only way back in if the password is forgotten), then set up their profile.
+  redirect("/profile/recovery?welcome=1");
 }
 
 export async function logoutAction(): Promise<void> {
@@ -91,36 +89,39 @@ export async function logoutAction(): Promise<void> {
 }
 
 /**
- * "Forgot password": always gives the same answer, sent at once, so it never tells whether an email has an account. The
- * lookup and the email happen after the response (`after`).
+ * "Forgot password", without email: the account's email and recovery code set a new password. A wrong pair gets one
+ * answer whichever part was wrong. On success the new recovery code is returned to show, since the old one is used up.
  */
 export async function forgotPasswordAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const typed = text(form, "email");
   const email = normalizeEmail(typed);
   if (!email) return { error: "Enter a valid email address.", email: typed };
-  if (!mailConfigured()) return { error: "Password reset by email isn't available on this site yet.", email: typed };
-  let origin: string;
+  if (!text(form, "code").trim()) return { error: "Enter your recovery code.", email: typed };
+  const password = text(form, "password");
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem, email: typed };
+  if (password !== text(form, "confirm")) return { error: "The two passwords do not match.", email: typed };
+  let result: Awaited<ReturnType<typeof resetWithRecoveryCode>>;
   try {
-    origin = await appOrigin();
+    result = await resetWithRecoveryCode(email, text(form, "code"), password);
   } catch (error) {
     return failed("password reset", error, typed);
   }
-  after(() => sendPasswordReset(email, origin).catch((error) => log.error("Could not send a password reset email", error)));
-  return { sent: true, email: typed };
+  if (!result) {
+    log.warn("Password reset refused: email and recovery code do not match");
+    return { error: "That email and recovery code don't match. Check the code, or create a new account.", email: typed };
+  }
+  return { email: typed, recoveryCode: result.code };
 }
 
-/** Sets the new password from a reset link, then sends the person to log in with it. */
-export async function resetPasswordAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const password = text(form, "password");
-  const problem = passwordProblem(password);
-  if (problem) return { error: problem };
-  if (password !== text(form, "confirm")) return { error: "The two passwords do not match." };
-  let done: boolean;
+/** Makes (or replaces) the signed-in user's recovery code and returns it to show once. */
+export async function createRecoveryCodeAction(): Promise<AuthFormState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   try {
-    done = await resetPassword(text(form, "token"), password);
+    return { recoveryCode: await createRecoveryCode(user.id) };
   } catch (error) {
-    return failed("password reset", error, "");
+    const reference = log.error("Could not create a recovery code", error, { userId: user.id });
+    return { error: `We couldn't reach the server just now. Please try again in a moment. (Reference ${reference})` };
   }
-  if (!done) return { error: "This link has expired or was already used. Ask for a new one." };
-  redirect("/login?reset=1");
 }
