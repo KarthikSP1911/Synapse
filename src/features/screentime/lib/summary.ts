@@ -227,6 +227,38 @@ export function formatDuration(ms: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
+/** How many days the trend chart covers, ending today. */
+export const TREND_DAYS = 30;
+
+export interface TrendPoint {
+  day: string;
+  /** "14", or "Dec 1" on the first of a month. */
+  label: string;
+  title: string;
+  total: number;
+}
+
+/**
+ * Total time on each of the last `days` days, ending `today`, and the average over the ones since tracking began
+ * (days before it would only drag the average down).
+ */
+export function dailyTrend(records: readonly TimeRecord[], today: string, timeZone: string, sinceDay: string | null, days = TREND_DAYS): { points: TrendPoint[]; average: number } {
+  const start = addDays(today, -(days - 1));
+  const totals = new Map<string, number>();
+  for (const r of records) {
+    const day = localDay(r.hourStart, timeZone);
+    if (day >= start && day <= today) totals.set(day, (totals.get(day) ?? 0) + r.activeMs);
+  }
+  const monthDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const points = Array.from({ length: days }, (_, i): TrendPoint => {
+    const day = addDays(start, i);
+    return { day, label: day.endsWith("-01") || i === 0 ? monthDay.format(asDate(day)) : String(Number(day.slice(8))), title: dayFormat.format(asDate(day)), total: totals.get(day) ?? 0 };
+  });
+  const counted = points.filter((p) => !sinceDay || p.day >= sinceDay);
+  const average = counted.length > 0 ? counted.reduce((s, p) => s + p.total, 0) / counted.length : 0;
+  return { points, average };
+}
+
 /** "1h 5m", "12m", "42s": for tight spaces. */
 export function formatDurationShort(ms: number): string {
   const totalMinutes = Math.floor(ms / 60_000);
@@ -237,13 +269,13 @@ export function formatDurationShort(ms: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/** The days to load so every figure of the page is complete: the viewed period, the one before it, and this week and month. */
+/** The days to load so every figure of the page is complete: the viewed period, the one before it, this week and month, and the trend. */
 export function neededRange(period: Period, anchor: string, today: string): Range {
   const viewed = rangeOf(period, anchor);
   const previous = rangeOf(period, shiftAnchor(period, anchor, -1));
   const week = rangeOf("week", today);
   const month = rangeOf("month", today);
-  const days = [viewed.start, previous.start, week.start, month.start];
+  const days = [viewed.start, previous.start, week.start, month.start, addDays(today, -(TREND_DAYS - 1))];
   const ends = [viewed.end, week.end, month.end];
   return { start: days.sort()[0], end: ends.sort()[ends.length - 1] };
 }
