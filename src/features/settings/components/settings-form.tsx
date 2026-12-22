@@ -183,7 +183,7 @@ function AppearanceSettings() {
             </Chip>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">New leads with what you played last and your ratings; Classic shows the four category tabs.</p>
+        <p className="text-sm text-muted-foreground">New leads with your coins and shortcuts, then what you played last and more to play; Classic shows the four category tabs.</p>
       </div>
       <Divider />
       <Switch

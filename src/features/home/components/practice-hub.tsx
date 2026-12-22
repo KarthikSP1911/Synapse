@@ -35,7 +35,8 @@ import type { Skill } from "@/features/skills/lib/types";
 import type { SkillSummary } from "@/features/progress/server/progress-queries";
 import { accentStyle } from "@/components/common/accent-tile";
 import { loadHomeLayout, subscribeHomeLayout } from "@/lib/app-preferences";
-import { loadRecent, recordRecent } from "@/features/home/lib/recent";
+import { recordRecent } from "@/features/home/lib/recent";
+import { NewHub } from "@/features/home/components/new-hub";
 
 /** A game that is announced but not built: the same card shape, marked "Coming soon", and not a link. */
 function ComingSoonCard({ item }: { item: HubItem }) {
@@ -282,7 +283,7 @@ export default function PracticeHub({
     );
   };
 
-  if (layout === "new") return <NewHub card={card} ratings={ratings} />;
+  if (layout === "new") return <NewHub card={card} ratings={ratings} summaries={shown} onOpen={(item) => recordRecent(item.ratingKey)} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pt-1">
@@ -290,72 +291,6 @@ export default function PracticeHub({
       <section id="hub-panel" role="tabpanel" aria-labelledby={`tab-${category.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
         {category.items.map(card)}
       </section>
-    </div>
-  );
-}
-
-const ALL_ITEMS = CATEGORIES.flatMap((c) => c.items);
-
-/**
- * The "new" home layout (Settings → Appearance): your rating in each category, the cards you opened last, then every category one
- * after another instead of behind tabs.
- */
-function NewHub({ card, ratings }: { card: (item: HubItem) => React.ReactNode; ratings: Record<string, number> }) {
-  const [recent, setRecent] = useState<string[]>([]);
-
-  // Kept on this device, so read after mount.
-  useEffect(() => {
-    const timer = setTimeout(() => setRecent(loadRecent()), 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const recentItems = recent.map((key) => ALL_ITEMS.find((i) => i.ratingKey === key && !i.comingSoon)).filter((i): i is HubItem => i !== undefined);
-  // A category's rating is the best of its skills and games that have one yet.
-  const categoryRating = (items: HubItem[]) => {
-    const values = items.map((i) => ratings[i.ratingKey]).filter((v): v is number => typeof v === "number");
-    return values.length > 0 ? Math.max(...values) : INITIAL_RATING;
-  };
-  const heading = "font-display text-3xl uppercase tracking-wide";
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-8 pt-1">
-      <section aria-labelledby="hub-ratings">
-        <h2 id="hub-ratings" className="sr-only">
-          Your ratings
-        </h2>
-        <ul className="grid grid-cols-4 gap-2 sm:gap-3">
-          {CATEGORIES.map((c) => {
-            const Icon = CATEGORY_ICONS[c.id];
-            return (
-              <li key={c.id}>
-                <a href={`#hub-${c.id}`} style={accentStyle(c.accent)} className="flex flex-col items-center gap-1 rounded-2xl bg-card px-1 py-3 text-center transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                  <Icon aria-hidden className="size-5 text-[var(--accent)]" />
-                  <span className="font-display text-2xl leading-none tabular-nums sm:text-3xl">{categoryRating(c.items)}</span>
-                  <span className="font-label text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{c.label}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {recentItems.length > 0 && (
-        <section aria-labelledby="hub-recent" className="space-y-3">
-          <h2 id="hub-recent" className={heading}>
-            Jump back in
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">{recentItems.map(card)}</div>
-        </section>
-      )}
-
-      {CATEGORIES.map((c) => (
-        <section key={c.id} id={`hub-${c.id}`} aria-labelledby={`hub-${c.id}-title`} className="scroll-mt-4 space-y-3">
-          <h2 id={`hub-${c.id}-title`} className={heading}>
-            {c.label}
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">{c.items.map(card)}</div>
-        </section>
-      ))}
     </div>
   );
 }
