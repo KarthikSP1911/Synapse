@@ -34,6 +34,21 @@ import type { Skill } from "@/features/skills/lib/types";
 import type { SkillSummary } from "@/features/progress/server/progress-queries";
 import { accentStyle } from "@/components/common/accent-tile";
 
+/** A game that is announced but not built: the same card shape, marked "Coming soon", and not a link. */
+function ComingSoonCard({ item }: { item: HubItem }) {
+  return (
+    <div aria-disabled="true" style={accentStyle(item.accent)} className="flex flex-col rounded-2xl bg-card p-5 text-left opacity-70">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-md bg-background/70 px-2 py-1 font-label text-[10px] font-bold uppercase leading-none text-[var(--accent)]">Coming soon</span>
+      </span>
+      <span className="mt-6 block">
+        <span className="block font-display text-5xl uppercase leading-[0.92]">{item.title}</span>
+        <span className="mt-2 line-clamp-2 sm:min-h-[2.6em] font-label text-[11px] font-medium uppercase leading-snug text-muted-foreground sm:text-[10px]">{item.tagline}</span>
+      </span>
+    </div>
+  );
+}
+
 /** A card on the hub: a skill or a game, with its rating. Each one opens its own page. */
 function HubCard({ item, rating, progress, due = 0 }: { item: HubItem; rating: number; progress?: string; due?: number }) {
   return (
@@ -244,6 +259,7 @@ export default function PracticeHub({
       <CategoryTabs selected={selected} onSelect={select} />
       <section id="hub-panel" role="tabpanel" aria-labelledby={`tab-${category.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
         {category.items.map((item) => {
+          if (item.comingSoon) return <ComingSoonCard key={item.ratingKey} item={item} />;
           const summary = item.skill ? shown?.[item.skill] : undefined;
           const gameProgress = item.gameId ? progress[item.gameId] : null;
           const skillProgress = summary && summary.attempts > 0 ? `${summary.attempts.toLocaleString()} answered · ${summary.accuracy}%` : undefined;

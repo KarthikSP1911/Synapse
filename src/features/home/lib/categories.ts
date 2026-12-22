@@ -20,6 +20,8 @@ export interface HubItem {
   gameId?: GameId;
   /** Set for skills, whose progress line and due reviews come from practice history. */
   skill?: (typeof SKILL_ORDER)[number];
+  /** Announced but not built yet: shown as a card that says "Coming soon" and opens nothing. */
+  comingSoon?: boolean;
 }
 
 export interface Category {
@@ -51,6 +53,9 @@ export const CATEGORIES: Category[] = [
     items: [
       game("recall", "/games/recall", "Number Recall", "Memorise digits, type them back."),
       game("nback", "/games/n-back", "N-Back", "Match what came n steps back."),
+      // Planned, not built: no page exists at their hrefs yet.
+      { href: "/games/word-recall", title: "Word List Recall", tagline: "Remember a list of words, then recall them.", accent: "wordrecall", ratingKey: "game:wordrecall", comingSoon: true },
+      { href: "/games/mental-rotation", title: "Mental Rotation", tagline: "Turn shapes in your head and match them.", accent: "mentalrotation", ratingKey: "game:mentalrotation", comingSoon: true },
     ],
   },
   {
