@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, Gift, Grid3x3, Settings, Target, Timer, UserRound, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, Gift, Grid3x3, Settings, Target, UserRound, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCENT } from "@/lib/accent";
 import { Avatar } from "@/features/profile/components/avatar";
@@ -66,13 +66,45 @@ function MiniGrid() {
   );
 }
 
+/** Three fanned cards with a shortcut on each, for the Tips & Tricks tile. */
+function TipCards() {
+  const cards = [
+    { text: "5²", tone: "bg-[#FFD60A]", turn: "-rotate-[14deg] translate-x-2" },
+    { text: "%", tone: "bg-[#C4B5FD]", turn: "-rotate-[4deg] translate-x-0" },
+    { text: "×11", tone: "bg-white", turn: "rotate-[8deg] -translate-x-2" },
+  ];
+  return (
+    <span aria-hidden className="absolute -bottom-7 right-0 flex transition-transform duration-200 group-hover:-translate-y-1">
+      {cards.map((c) => (
+        <span key={c.text} className={cn("-ml-5 grid h-16 w-12 origin-bottom place-items-start justify-center rounded-lg border-2 border-neutral-950 pt-2 font-sans text-sm font-extrabold italic shadow-sm", c.tone, c.turn)}>
+          {c.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 const pill = "relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-neutral-950 px-2.5 py-1 font-label text-[11px] font-bold uppercase tracking-wider text-white";
 
 /**
- * The full-screen menu behind the "Menu" tab: the profile across the top, then a tile for each part of the app. On phones it sits
- * above the tab bar (which stays, so the same tab closes it); from `sm` up it is a panel over a dimmed page.
+ * The full-screen menu behind the "Menu" tab: the profile across the top, then a tile for each part of the app. On phones it slides
+ * up above the tab bar (which stays, so the same tab closes it) and back down when closed; from `sm` up it is a panel over a dimmed
+ * page. `onClose` asks to close (the owner then sets `closing`, and `onDone` follows when the slide-out ends); following a link
+ * calls `onDone` at once, as the next page takes over.
  */
-export function AppMenu({ viewer, profile, onClose }: { viewer: "user" | "guest"; profile: MenuProfile | null; onClose: () => void }) {
+export function AppMenu({
+  viewer,
+  profile,
+  closing,
+  onClose,
+  onDone,
+}: {
+  viewer: "user" | "guest";
+  profile: MenuProfile | null;
+  closing: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const store = useLocalStore();
   const { balance, ready } = useWallet();
   const [topRating, setTopRating] = useState<number | null>(null);
@@ -106,7 +138,13 @@ export function AppMenu({ viewer, profile, onClose }: { viewer: "user" | "guest"
   const name = viewer === "guest" ? "Guest" : (profile?.name ?? "Your profile");
 
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[calc(3.75rem+1px+env(safe-area-inset-bottom))] z-[60] sm:inset-0 sm:grid sm:place-items-center sm:bg-black/60 sm:p-6 sm:backdrop-blur-sm" onClick={onClose}>
+    <div
+      className={cn(
+        "fixed inset-x-0 top-0 bottom-[calc(3.75rem+1px+env(safe-area-inset-bottom))] z-[60] overflow-hidden bg-black/60 sm:inset-0 sm:grid sm:place-items-center sm:p-6 sm:backdrop-blur-sm",
+        closing ? "menu-backdrop-out" : "menu-backdrop-in"
+      )}
+      onClick={onClose}
+    >
       <div
         ref={panel}
         role="dialog"
@@ -114,7 +152,10 @@ export function AppMenu({ viewer, profile, onClose }: { viewer: "user" | "guest"
         aria-label="Menu"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="menu-in h-full overflow-y-auto overscroll-contain bg-background px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] outline-none sm:h-auto sm:max-h-full sm:w-full sm:max-w-xl sm:rounded-[2rem] sm:border sm:border-border sm:p-6"
+        onAnimationEnd={(e) => {
+          if (closing && e.target === e.currentTarget) onDone();
+        }}
+        className={cn(closing ? "menu-out" : "menu-in", "h-full overflow-y-auto overscroll-contain bg-background px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] outline-none sm:h-auto sm:max-h-full sm:w-full sm:max-w-xl sm:rounded-[2rem] sm:border sm:border-border sm:p-6")}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-3xl uppercase tracking-wide">Menu</h2>
@@ -126,7 +167,7 @@ export function AppMenu({ viewer, profile, onClose }: { viewer: "user" | "guest"
         {/* The profile card: a coloured band with the avatar overlapping it. */}
         <Link
           href={viewer === "guest" ? "/signup" : "/profile"}
-          onClick={onClose}
+          onClick={onDone}
           className="group relative block overflow-hidden rounded-3xl bg-card shadow-card transition-transform duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <div aria-hidden className="menu-band h-20" style={{ "--band": ACCENT.exponents } as CSSProperties} />
@@ -145,25 +186,24 @@ export function AppMenu({ viewer, profile, onClose }: { viewer: "user" | "guest"
         </Link>
 
         <nav aria-label="Menu" className="mt-4 grid grid-cols-2 gap-3">
-          <Tile href="/progress" color={ACCENT.percentage} title="Progress" className="row-span-2 flex-col items-start gap-3" onNavigate={onClose}>
+          <Tile href="/progress" color={ACCENT.percentage} title="Progress" className="row-span-2 flex-col items-start gap-3" onNavigate={onDone}>
             <span className={pill}>▲ {topRating !== null ? `Rating ${topRating}` : "Rating"}</span>
             <RisingLine />
           </Tile>
-          <Tile href="/games/sprint-duel" color={ACCENT.sprintduel} title="Sprint Duel" className="h-[7.5rem] flex-col items-start justify-between" onNavigate={onClose}>
-            <span className={pill}>Play now</span>
-            <Corner icon={Timer} className="size-20" />
+          <Tile href="/tips" color={ACCENT.sprintduel} title="Tips & Tricks" className="h-[7.5rem] flex-col items-start" onNavigate={onDone}>
+            <TipCards />
           </Tile>
-          <Tile href="/tables" color={ACCENT.fraction} title="Tables" className="h-[7.5rem]" onNavigate={onClose}>
+          <Tile href="/tables" color={ACCENT.fraction} title="Tables" className="h-[7.5rem]" onNavigate={onDone}>
             <MiniGrid />
           </Tile>
-          <Tile href="/" color={ACCENT.multiplication} title="Practice" className="col-span-2 h-[5.5rem] items-center" onNavigate={onClose}>
+          <Tile href="/" color={ACCENT.multiplication} title="Practice" className="col-span-2 h-[5.5rem] items-center" onNavigate={onDone}>
             <Corner icon={Target} className="-bottom-5 right-4 size-24" />
           </Tile>
-          <Tile href="/rewards" color={ACCENT.addition} title="Rewards" className="h-[7.5rem] flex-col items-start justify-between" onNavigate={onClose}>
+          <Tile href="/rewards" color={ACCENT.addition} title="Rewards" className="h-[7.5rem] flex-col items-start justify-between" onNavigate={onDone}>
             <span className={pill}>{ready ? `${formatCoins(balance)} coins` : "Coins"}</span>
             <Corner icon={Gift} className="size-20" />
           </Tile>
-          <Tile href="/settings" color={ACCENT.square} title="Settings" className="h-[7.5rem] flex-col items-start" onNavigate={onClose}>
+          <Tile href="/settings" color={ACCENT.square} title="Settings" className="h-[7.5rem] flex-col items-start" onNavigate={onDone}>
             <Corner icon={Settings} className="size-20" />
           </Tile>
         </nav>

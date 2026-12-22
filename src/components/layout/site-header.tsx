@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartNoAxesColumn, Grid3x3, LayoutGrid, Settings, Target, UserRound, X } from "lucide-react";
@@ -30,6 +30,18 @@ const links = [
 function TabPending() {
   const { pending } = useLinkStatus();
   return <span aria-hidden data-pending={pending || undefined} className="hidden" />;
+}
+
+/**
+ * The Menu's state: open, closing (sliding out) or closed. `close` slides it out (at once for reduced motion), `done` removes it.
+ * Both are stable, so the menu's effects do not re-run on every render.
+ */
+function useMenu() {
+  const [state, setState] = useState<"closed" | "open" | "closing">("closed");
+  const close = useCallback(() => setState((s) => (s !== "open" ? s : window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "closed" : "closing")), []);
+  const done = useCallback(() => setState("closed"), []);
+  const open = useCallback(() => setState("open"), []);
+  return { state, isOpen: state === "open", open, close, done };
 }
 
 /** Where the tab bar is shown: phones only, for signed-in or guest visitors, never on the focus-view practice screen or the auth screens. */
@@ -143,7 +155,7 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
 /** Left sidebar for tablets and desktops: logo, the main links with their icons, and the visitor at the bottom. Phones use the tab bar instead. */
 export function SideNav({ viewer, avatar, profile = null }: { viewer: "user" | "guest" | null; avatar?: string; profile?: MenuProfile | null }) {
   const pathname = usePathname();
-  const [menu, setMenu] = useState(false);
+  const menu = useMenu();
   if (!showsMobileNav(pathname, viewer) || viewer === null) return null;
   const profileActive = pathname.startsWith("/profile");
 
@@ -177,15 +189,15 @@ export function SideNav({ viewer, avatar, profile = null }: { viewer: "user" | "
         <button
           type="button"
           aria-haspopup="dialog"
-          aria-expanded={menu}
-          onClick={() => setMenu(true)}
+          aria-expanded={menu.isOpen}
+          onClick={menu.open}
           className="flex h-11 items-center gap-3 rounded-xl border-2 border-transparent px-3.5 font-label text-[13px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
         >
           <LayoutGrid className="size-[18px] shrink-0" aria-hidden />
           Menu
         </button>
       </nav>
-      {menu && <AppMenu viewer={viewer} profile={profile} onClose={() => setMenu(false)} />}
+      {menu.state !== "closed" && <AppMenu viewer={viewer} profile={profile} closing={menu.state === "closing"} onClose={menu.close} onDone={menu.done} />}
       <div className="space-y-2 px-3 pt-3">
         <ConnectionBadge />
         <Link
@@ -212,7 +224,7 @@ export function SideNav({ viewer, avatar, profile = null }: { viewer: "user" | "
 /** Bottom tab bar for phones, in the style of a native app: an icon over a label, with a pill behind the current one. */
 export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest" | null; profile?: MenuProfile | null }) {
   const pathname = usePathname();
-  const [menu, setMenu] = useState(false);
+  const menu = useMenu();
   if (!showsMobileNav(pathname, viewer) || viewer === null) return null;
 
   return (
@@ -226,14 +238,14 @@ export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest"
       >
         <ul className="grid grid-cols-5" style={{ height: MOBILE_NAV_HEIGHT }}>
           {links.map(({ href, label, icon: Icon, prefetch }) => {
-            const active = !menu && isNavActive(href, pathname);
+            const active = !menu.isOpen && isNavActive(href, pathname);
             return (
               <li key={href}>
                 <Link
                   href={href}
                   prefetch={prefetch}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setMenu(false)}
+                  onClick={menu.done}
                   className={cn(
                     "group flex h-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors",
                     active ? "font-semibold text-brand" : "font-medium text-muted-foreground has-[[data-pending]]:text-brand"
@@ -257,19 +269,19 @@ export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest"
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-expanded={menu}
-              onClick={() => setMenu((open) => !open)}
-              className={cn("group flex h-full w-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors", menu ? "font-semibold text-brand" : "font-medium text-muted-foreground")}
+              aria-expanded={menu.isOpen}
+              onClick={menu.isOpen ? menu.close : menu.open}
+              className={cn("group flex h-full w-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors", menu.isOpen ? "font-semibold text-brand" : "font-medium text-muted-foreground")}
             >
-              <span className={cn("grid h-8 w-14 place-items-center rounded-xl transition-transform duration-200 group-active:scale-90", menu && "bg-brand text-brand-foreground")}>
-                {menu ? <X className="size-5" strokeWidth={2.6} /> : <LayoutGrid className="size-5" />}
+              <span className={cn("grid h-8 w-14 place-items-center rounded-xl transition-[transform,background-color] duration-200 group-active:scale-90", menu.isOpen && "bg-brand text-brand-foreground")}>
+                {menu.isOpen ? <X className="size-5" strokeWidth={2.6} /> : <LayoutGrid className="size-5" />}
               </span>
               Menu
             </button>
           </li>
         </ul>
       </nav>
-      {menu && <AppMenu viewer={viewer} profile={profile} onClose={() => setMenu(false)} />}
+      {menu.state !== "closed" && <AppMenu viewer={viewer} profile={profile} closing={menu.state === "closing"} onClose={menu.close} onDone={menu.done} />}
     </>
   );
 }
