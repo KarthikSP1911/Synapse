@@ -17,6 +17,7 @@ import { elapsedAt } from "@/features/games/shared/lib/clock";
 import { markTutorialSeen, tutorialSeen } from "@/features/games/shared/lib/tutorial-seen";
 import { sameValue } from "@/lib/same-value";
 import type { PuzzleRecord } from "@/features/games/shared/lib/puzzle-stats";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 /** The difficulty a game opens with until the player picks another. */
 const DEFAULT_DIFFICULTY: Difficulty = "easy";
@@ -57,6 +58,7 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
 
   // The study timer waits for the puzzle to be solved or given up (Queens, Zip and Patches); a paused puzzle is a safe point.
   useStudyActivity({ active: view === "playing" && !!game && !result, paused: game?.status === "paused" });
+  usePlaytime({ activity: `game:${kit.accent}`, active: view === "playing" && !!game && !result, paused: game?.status === "paused" });
 
   useEffect(() => {
     historyRef.current = history;

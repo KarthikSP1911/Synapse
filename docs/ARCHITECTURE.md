@@ -60,6 +60,11 @@ features/
       lib/history/                  local.ts (device history), sync.ts (browser upload),
                                     upload.ts (pure server upload logic), route.ts (Next wrapper)
   progress/               Progress page: charts, heatmap, queries (server/)
+  screentime/             Screen time page and break reminders
+                            lib/ tracker.ts (active time per session and local hour: hidden tabs, pauses and idle
+                                  time do not count), summary.ts (day/week/month figures), storage.ts + sync.ts
+                            components/ use-playtime.ts (each game and drill reports play), the global tracker, the page
+                            server/ screen-time.ts (upsert keeps the larger copy; runs on the test DB too)
   rewards/                Coins, Streak Shields and paid hints
                             lib/ economy.ts (every amount), ledger.ts (pure wallet rules), grants.ts (what an activity pays),
                                   protection.ts (which missed days a shield covers), wallet-store.ts + service.ts (the device's

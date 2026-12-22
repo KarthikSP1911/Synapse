@@ -11,6 +11,7 @@ import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseMove, DIFFICULTIES, emptyBoard, isFull, other, place, SIZE, winningLine, type Board, type Difficulty, type Stone } from "@/features/games/gomoku/lib/engine";
 import { emptyStats, loadGomokuStats, recordGame, type Outcome, type Stats } from "@/features/games/gomoku/lib/stats";
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const DESCRIPTION: Record<Difficulty, string> = {
@@ -73,6 +74,7 @@ export default function GomokuApp() {
   const recorded = useRef(false);
 
   usePlayFocus(view === "playing");
+  usePlaytime({ activity: "game:gomoku", active: view === "playing" && !game.result });
 
   useEffect(() => {
     if (!store) return;

@@ -17,6 +17,7 @@ import { STREAM_KEY, streamForKey } from "@/features/games/nback/lib/keys";
 import type { RunnerResult } from "@/features/games/nback/lib/runner";
 import { stimulusFor } from "@/features/games/nback/lib/stimuli";
 import { LIVES, MIN_SCOREABLE, MODE_LABEL, type NBackConfig } from "@/features/games/nback/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 const clock = (ms: number): string => {
   const total = Math.floor(ms / 1000);
@@ -33,6 +34,7 @@ export function GameScreen({ config, seed, onFinish, onQuit }: { config: NBackCo
   const session = useNBackSession({ config, seed, onFinish });
   // The study timer waits for this session to end (an unlimited one gets its 3-minute grace); a paused game is a safe point.
   useStudyActivity({ active: true, endless: config.unlimited, paused: session.paused });
+  usePlaytime({ activity: "game:nback", active: true, paused: session.paused, clocked: true });
   const { stage, paused, count, view, trial, lives, flash, evaluated, pressedMask, feedback, elapsedMs, pause, resume, respond, finishNow } = session;
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);

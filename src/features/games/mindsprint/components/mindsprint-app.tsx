@@ -16,6 +16,7 @@ import { useStudyActivity } from "@/features/timer/components/use-study-activity
 import { loadHistory, loadSound, saveSession, saveSound, type StoredSession } from "@/features/games/mindsprint/lib/storage";
 import { syncMindsprint } from "@/features/games/mindsprint/lib/sync";
 import type { GeneratedRound, PlayedRound, RoundConfig, SessionData } from "@/features/games/mindsprint/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 interface ActiveGame {
   /** The setup this game was made from, kept so "Play again" can build a fresh game from it. */
@@ -70,6 +71,7 @@ export default function MindsprintApp() {
 
   // The study timer waits for the whole session to be answered and saved before it alerts, and uses this game's sound setting.
   useStudyActivity({ active: view === "playing" && !!game && !game.finished, soundOn: () => soundOn });
+  usePlaytime({ activity: "game:mindsprint", active: view === "playing" && !!game && !game.finished, clocked: true });
 
   useEffect(() => {
     if (!store) return;

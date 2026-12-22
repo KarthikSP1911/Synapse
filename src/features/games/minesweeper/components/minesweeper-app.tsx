@@ -13,6 +13,7 @@ import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chord, flagsLeft, LEVEL_CONFIG, LEVELS, newGame, reveal, toggleFlag, type Game, type Level } from "@/features/games/minesweeper/lib/engine";
 import { emptyStats, formatTime, loadMinesweeperStats, recordResult, type Stats } from "@/features/games/minesweeper/lib/stats";
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 /** How long a tap waits for a second one: a double tap flags, a single tap opens. */
 const DOUBLE_TAP_MS = 250;
@@ -63,6 +64,7 @@ export default function MinesweeperApp() {
   const pointerType = useRef<string>("mouse");
 
   usePlayFocus(view === "playing");
+  usePlaytime({ activity: "game:minesweeper", active: view === "playing" && (game.status === "playing" || game.status === "ready") });
 
   useEffect(() => {
     if (!store) return;

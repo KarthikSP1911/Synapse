@@ -20,6 +20,7 @@ import { parseStacked } from "@/features/skills/lib/stack";
 import { loadAutoSubmitPreference } from "@/lib/app-preferences";
 import { skillHref } from "@/features/skills/lib/routes";
 import type { AnswerFormat, Outcome, PublicQuestion } from "@/features/skills/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 interface PracticeSessionProps {
   sessionId: string;
@@ -134,6 +135,8 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
     }
     router.push(summaryUrl(sessionId));
   }, [sessionId, router, request]);
+
+  usePlaytime({ activity: question ? `practice:${question.skill}` : null, active: !!question && !ended, paused, clocked: isTimed });
 
   // The study timer waits for the session to end. Endless sessions have no natural end, so they get its 3-minute grace; a paused one is a safe point.
   useStudyActivity({

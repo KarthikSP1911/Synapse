@@ -13,6 +13,7 @@ import { INITIAL_RATING } from "@/features/rating/lib/elo";
 import { loadRatings, recordRating } from "@/features/rating/lib/storage";
 import { createSoundPlayer } from "@/lib/sound";
 import { loadSoundPreference, saveSoundPreference } from "@/lib/sound-preference";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 /** Where the rating is kept, the same key the home card reads. */
 export const RATING_KEY = "game:sprintduel";
@@ -30,6 +31,7 @@ export default function SprintDuelApp() {
   const [match, setMatch] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [sound] = useState(() => createSoundPlayer(true));
+  usePlaytime({ activity: "game:sprintduel", active: view === "playing", clocked: true });
 
   // The length, record, rating and sound choice live in localStorage, so they are read after mount.
   useEffect(() => {

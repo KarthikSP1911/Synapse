@@ -21,6 +21,13 @@ export const SETTINGS_GROUPS = [
     keys: [],
   },
   {
+    id: "screen-time",
+    section: "App",
+    title: "Screen time",
+    description: "Break reminders after long stretches of play.",
+    keys: [],
+  },
+  {
     id: "practice-screen",
     section: "Practice",
     title: "Practice screen",

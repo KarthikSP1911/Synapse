@@ -24,6 +24,7 @@ import { syncGame2048 } from "@/features/games/game2048/lib/sync";
 import { advanceTiles, tilesFromGrid, type UiTile } from "@/features/games/game2048/lib/tiles";
 import { ACCENT } from "@/lib/accent";
 import { SIZE, type Direction, type GameState } from "@/features/games/game2048/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 type Tab = "play" | "stats";
 type Dialog = "new" | "reset" | null;
@@ -300,6 +301,7 @@ export default function Game2048App() {
   const started = !!game && hasProgress(game);
   // 2048 has no natural end: the study timer waits for game over, or 3 minutes after it expires. Viewing the stats tab is a safe point.
   useStudyActivity({ active: started && status !== "over", endless: true, paused: !playing });
+  usePlaytime({ activity: "game:game2048", active: started && status !== "over", paused: !playing });
   const swipe = useSwipe(play, playing && dialog === null);
 
   // While playing, the page is exactly one screen tall and cannot scroll, so a swipe can only ever move tiles.

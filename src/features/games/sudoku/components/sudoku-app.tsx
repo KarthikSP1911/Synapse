@@ -17,6 +17,7 @@ import { computeStats } from "@/features/games/sudoku/lib/stats";
 import { clearGame, loadDifficulty, loadGame, loadHistory, loadSettings, saveDifficulty, saveGame, saveSession, saveSettings, type StoredSession } from "@/features/games/sudoku/lib/storage";
 import { syncSudoku } from "@/features/games/sudoku/lib/sync";
 import { DEFAULT_SETTINGS, DIFFICULTY_LABEL, type Difficulty, type GameState, type SessionData, type SudokuSettings } from "@/features/games/sudoku/lib/types";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 type View = "setup" | "playing" | "result";
 type Tab = "play" | "stats";
@@ -49,6 +50,7 @@ export default function SudokuApp() {
 
   // The study timer waits for the puzzle to be solved or given up; a paused puzzle is a safe point.
   useStudyActivity({ active: view === "playing" && !!game, paused: game?.status === "paused" });
+  usePlaytime({ activity: "game:sudoku", active: view === "playing" && !!game, paused: game?.status === "paused" });
 
   useEffect(() => {
     historyRef.current = history;

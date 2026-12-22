@@ -517,3 +517,32 @@ export const walletTransactions = pgTable(
     ),
   ]
 );
+
+/**
+ * Screen time: active time per session and local clock hour, counted on the device (see `src/features/screentime`) and
+ * uploaded. A row only grows while its session runs; the upsert keeps the larger `active_ms`.
+ */
+export const screenTime = pgTable(
+  "screen_time",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    /** The browser's random id for the session. */
+    clientId: varchar("client_id", { length: 64 }).notNull(),
+    /** `game:<id>`, `practice:<skill>` or `app`. */
+    activity: varchar("activity", { length: 32 }).notNull(),
+    /** When the device's local clock hour began. */
+    hourStart: timestamp("hour_start").notNull(),
+    activeMs: integer("active_ms").notNull(),
+    startedAt: timestamp("started_at").notNull(),
+    endedAt: timestamp("ended_at").notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("screen_time_user_client_hour_idx").on(table.userId, table.clientId, table.hourStart),
+    index("screen_time_user_hour_idx").on(table.userId, table.hourStart),
+    check("screen_time_active_ms_check", sql`${table.activeMs} > 0 AND ${table.activeMs} <= 3600000`),
+  ]
+);

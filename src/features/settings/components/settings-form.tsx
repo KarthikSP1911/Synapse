@@ -36,6 +36,7 @@ import {
   type Settings,
 } from "@/features/settings/lib/settings";
 import { SETTINGS_GROUPS, settingsGroup, withGroupValues, type SettingsGroupId } from "@/features/settings/lib/groups";
+import { BREAK_INTERVALS, DEFAULT_BREAK_REMINDER, loadBreakReminder, saveBreakReminder, subscribeBreakReminder } from "@/features/screentime/lib/preferences";
 import { DIFFICULTY_META, EXERCISE_META, SKILL_META } from "@/features/skills/lib/meta";
 import { DIFFICULTIES, EXERCISE_TYPES } from "@/features/skills/lib/types";
 import { REVIEW_INTERVAL_DAYS } from "@/features/skills/lib/practice/spaced-repetition";
@@ -265,6 +266,38 @@ function SoundAndControlsSettings() {
   );
 }
 
+/** Break reminders: off by default; when on, a note after a game that ends a long stretch of continuous play. */
+function ScreenTimeSettings() {
+  const reminder = useSyncExternalStore(subscribeBreakReminder, loadBreakReminder, () => DEFAULT_BREAK_REMINDER);
+  return (
+    <Panel>
+      <Switch
+        label="Break reminders"
+        hint="A short note when a game or drill ends after a long stretch of play. It never interrupts a game. A gap of 5 minutes or more starts the count again."
+        checked={reminder.on}
+        onChange={(on) => saveBreakReminder({ ...reminder, on })}
+      />
+      <div className="space-y-3 border-t border-border pt-6">
+        <p className={ROW_LABEL}>Remind me after</p>
+        <div className="grid max-w-sm grid-cols-5 gap-2" role="group" aria-label="Remind me after">
+          {BREAK_INTERVALS.map((minutes) => (
+            <Chip key={minutes} active={reminder.minutes === minutes} disabled={!reminder.on} onClick={() => saveBreakReminder({ ...reminder, minutes })} className="px-1">
+              {minutes} min
+            </Chip>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          See how long you play each game on the{" "}
+          <Link href="/screen-time" className="font-medium text-link underline-offset-4 hover:underline">
+            Screen time
+          </Link>{" "}
+          page.
+        </p>
+      </div>
+    </Panel>
+  );
+}
+
 type Update = (patch: Partial<Settings>) => void;
 
 function PracticeScreenFields({ settings, update }: { settings: Settings; update: Update }) {
@@ -442,6 +475,7 @@ function PracticeSettings({ id }: { id: keyof typeof PRACTICE_FIELDS }) {
 export function SettingsGroupPanel({ id }: { id: SettingsGroupId }) {
   if (id === "appearance") return <AppearanceSettings />;
   if (id === "sound-and-controls") return <SoundAndControlsSettings />;
+  if (id === "screen-time") return <ScreenTimeSettings />;
   return <PracticeSettings id={id} />;
 }
 

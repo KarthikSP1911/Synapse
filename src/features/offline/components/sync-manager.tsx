@@ -15,6 +15,7 @@ import { pendingCountFor, syncUser } from "@/features/offline/lib/sync/client";
 import { setSyncStatus } from "@/features/offline/lib/sync/status";
 import { onWalletEvent } from "@/features/rewards/lib/wallet-store";
 import { syncWallet, walletSyncDue } from "@/features/rewards/lib/sync";
+import { pendingCountFor as screenTimePendingFor, syncScreenTime } from "@/features/screentime/lib/sync";
 import { postToServiceWorker, warmOfflineCache } from "@/features/offline/lib/sw-client";
 import { whenIdle } from "@/lib/idle";
 
@@ -153,6 +154,9 @@ export function SyncManager() {
         const nback = nbackPendingFor(userId) > 0 ? await syncNback(userId) : null;
         // Last, so the coins the uploads above earned are already on the account when the wallet is settled.
         const wallet = walletSyncDue(userId) ? await syncWallet(userId) : null;
+        // Screen time is counted all the time, so it is always a little behind: it is sent quietly on every run, and
+        // neither the badge's count nor its failure state is about it (the next run retries).
+        if (screenTimePendingFor(userId) > 0) await syncScreenTime(userId);
         running = false;
         if (cancelled) return;
         // The account's figures just changed, and the client router keeps visited screens for a while (`staleTimes` in

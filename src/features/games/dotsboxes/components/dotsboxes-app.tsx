@@ -11,6 +11,7 @@ import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame, SIZES, winner, type Difficulty, type State } from "@/features/games/dotsboxes/lib/engine";
 import { recordGame, type Outcome } from "@/features/games/dotsboxes/lib/stats";
 import { clearSavedGame, isCount, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
+import { usePlaytime } from "@/features/screentime/components/use-playtime";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const THINK_MS = 450;
@@ -73,6 +74,7 @@ export default function DotsBoxesApp() {
     else clearSavedGame(store, SAVE_NAME);
   }, [store, view, inProgress, game, difficulty]);
   const myTurn = game.turn === 1 && !over;
+  usePlaytime({ activity: "game:dotsboxes", active: view === "playing" && !over });
   const showResult = useShowAfter(view === "playing" && over);
 
   // The computer draws whenever it is its turn (a closed box gives it another line, so this repeats).
