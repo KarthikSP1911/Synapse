@@ -22,6 +22,7 @@ import { loadGame as loadPatchesGame, loadHistory as loadPatchesHistory } from "
 import { computeStats as computeNbackStats, hubSummary as nbackSummary } from "@/features/games/nback/lib/stats";
 import { loadHistory as loadNbackHistory } from "@/features/games/nback/lib/storage";
 import { loadStats as loadDuelStats } from "@/features/games/abilityduel/lib/storage";
+import { loadStats as loadSprintStats } from "@/features/games/sprintduel/lib/storage";
 import { loadMinesweeperStats } from "@/features/games/minesweeper/lib/stats";
 import { loadGomokuStats } from "@/features/games/gomoku/lib/stats";
 import { loadDotsStats } from "@/features/games/dotsboxes/lib/stats";
@@ -134,6 +135,7 @@ interface GameProgress {
   minesweeper: string | null;
   gomoku: string | null;
   dotsboxes: string | null;
+  sprintduel: string | null;
   abilityduel: string | null;
 }
 
@@ -155,6 +157,13 @@ function duelSummary(): string | null {
   return stats.played > 0 ? `${stats.won.toLocaleString()} won of ${stats.played.toLocaleString()} played` : null;
 }
 
+/** "Best 26 in 1 min", for the shortest match length played; null when never played. */
+function sprintSummary(): string | null {
+  const stats = loadSprintStats();
+  const best = ([60, 120, 180] as const).filter((s) => stats.best[s] !== undefined).map((s) => `${stats.best[s]} in ${s / 60} min`);
+  return best.length > 0 ? `Best ${best[0]}` : null;
+}
+
 function minesSummary(store: NonNullable<ReturnType<typeof useLocalStore>>): string | null {
   const stats = loadMinesweeperStats(store);
   const levels = MINE_LEVELS.map((l) => stats[l]);
@@ -164,7 +173,7 @@ function minesSummary(store: NonNullable<ReturnType<typeof useLocalStore>>): str
 
 function useGameProgress(): GameProgress {
   const store = useLocalStore();
-  const [progress, setProgress] = useState<GameProgress>({ mindsprint: null, recall: null, sudoku: null, game2048: null, queens: null, zip: null, patches: null, nback: null, minesweeper: null, gomoku: null, dotsboxes: null, abilityduel: null });
+  const [progress, setProgress] = useState<GameProgress>({ mindsprint: null, recall: null, sudoku: null, game2048: null, queens: null, zip: null, patches: null, nback: null, minesweeper: null, gomoku: null, dotsboxes: null, sprintduel: null, abilityduel: null });
 
   useEffect(() => {
     if (!store) return;
@@ -189,6 +198,7 @@ function useGameProgress(): GameProgress {
         game2048: load2048Game(store) ? "Game in progress" : games2048.gamesPlayed > 0 ? "No score yet" : null,
         sudoku: unfinished ? `${DIFFICULTY_LABEL[unfinished.difficulty]} game in progress` : solved > 0 ? `${solved.toLocaleString()} solved · ${Math.floor((solved * 100) / sudokuGames.length)}% completed` : sudokuGames.length > 0 ? "No puzzle solved yet" : null,
         mindsprint: null,
+        sprintduel: sprintSummary(),
         abilityduel: duelSummary(),
         recall: recall.single.sessions + recall.pair.sessions > 0 ? (longest.length > 0 ? `Longest recall ${longest.join(" · ")}` : "No perfect recall yet") : null,
       });

@@ -98,7 +98,7 @@ Games in progress are kept: Sudoku, 2048, Queens, Zip and Patches resume where y
 | `/` | Home: the four tabs of skills and games, with ratings and due reviews |
 | `/skills/<skill>` | A skill's setup (`addition`, `subtraction`, `multiplication`, `division`, `percentage`, `fraction`, `square`, `exponents`) |
 | `/play`, `/play/summary` | The practice screen and its Match Analysis |
-| `/games/<game>` | Each game (`mindsprint`, `ability-duel`, `recall`, `n-back`, `sudoku`, `queens`, `zip`, `patches`, `2048`, `gomoku`, `minesweeper`, `dots-and-boxes`) |
+| `/games/<game>` | Each game (`mindsprint`, `sprint-duel`, `ability-duel`, `recall`, `n-back`, `sudoku`, `queens`, `zip`, `patches`, `2048`, `gomoku`, `minesweeper`, `dots-and-boxes`) |
 | `/progress`, `/tables` | Progress dashboard and the multiplication and squares heatmaps |
 | `/profile`, `/profile/edit`, `/profile/recovery` | Profile, editing it, and the recovery code |
 | `/rewards` | Wallet and the shop (Streak Shields) |
@@ -321,7 +321,7 @@ src/
   app/            Pages, layouts, API routes, manifest. Thin: fetch data, render a feature.
   features/       One folder per product area
     skills/         the eight drills: question ids, generators, pools, selection, spaced repetition
-    games/          mindsprint, abilityduel, recall, nback, sudoku, queens, zip, patches,
+    games/          mindsprint, sprintduel, abilityduel, recall, nback, sudoku, queens, zip, patches,
                     game2048, gomoku, minesweeper, dotsboxes, and shared (setup, results, lessons)
     analysis/       Match Analysis: timeline, solve-quality grades, statistics
     rating/         Elo-style ratings per skill and game

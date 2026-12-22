@@ -6,7 +6,7 @@ export const CATEGORY_IDS = ["math", "memory", "puzzle", "strategy"] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 export const isCategoryId = (value: unknown): value is CategoryId => CATEGORY_IDS.includes(value as CategoryId);
 
-export type GameId = "mindsprint" | "recall" | "sudoku" | "game2048" | "queens" | "zip" | "patches" | "nback" | "minesweeper" | "gomoku" | "dotsboxes" | "abilityduel";
+export type GameId = "mindsprint" | "recall" | "sudoku" | "game2048" | "queens" | "zip" | "patches" | "nback" | "minesweeper" | "gomoku" | "dotsboxes" | "sprintduel" | "abilityduel";
 
 /** One card on the hub: a skill or a game. */
 export interface HubItem {
@@ -43,6 +43,7 @@ export const CATEGORIES: Category[] = [
     items: [
       ...SKILL_ORDER.map((id): HubItem => ({ href: skillHref(id), title: SKILL_META[id].title, tagline: SKILL_META[id].description, accent: id, ratingKey: `skill:${id}`, skill: id })),
       game("mindsprint", "/games/mindsprint", "MindSprint", "Add flashing numbers in your head."),
+      game("sprintduel", "/games/sprint-duel", "Sprint Duel", "Mixed +, −, ×, ÷ against the clock."),
       game("abilityduel", "/games/ability-duel", "Ability Duel", "Race to GCD, LCM and factors."),
     ],
   },
