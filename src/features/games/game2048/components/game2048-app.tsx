@@ -56,9 +56,9 @@ function describeGrid(grid: readonly number[]): string {
 
 function ScoreBox({ label, value, gain }: { label: string; value: number; gain?: { key: number; value: number } }) {
   return (
-    <div className="relative min-w-[4.75rem] rounded-xl bg-card px-3 py-1.5 text-right shadow-card sm:min-w-[5.5rem]">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="font-mono text-lg font-semibold tabular-nums leading-tight">{value.toLocaleString()}</p>
+    <div className="relative min-w-[3.75rem] rounded-xl bg-card px-2.5 py-1.5 text-right shadow-card min-[400px]:min-w-[4.75rem] min-[400px]:px-3 sm:min-w-[5.5rem]">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground min-[400px]:text-[11px]">{label}</p>
+      <p className="font-mono text-base font-semibold min-[400px]:text-lg tabular-nums leading-tight">{value.toLocaleString()}</p>
       {gain && gain.value > 0 && (
         <span key={gain.key} className="g48-gain" aria-hidden>
           +{gain.value.toLocaleString()}
@@ -338,14 +338,17 @@ export default function Game2048App() {
     >
       <div className={cn("mx-auto w-full max-w-lg", playing ? "play-landscape flex min-h-0 flex-1 flex-col gap-3" : "space-y-4")}>
         <div data-timer-clear="soft" className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          {/* On a phone the row holds the back button, title, help and both scores: the tile is left out and everything is a size smaller, so nothing overlaps. */}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {/* The game is saved after every move, so leaving keeps it; on phones full-screen play hides the tab bar, making this the way out. */}
             <BackButton href="/" label="Save and exit to practice" />
-            <AccentTile id="game2048" active />
-            <h1 className="accent-label font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl" data-active style={accentStyle("game2048")}>
+            <span className="contents max-sm:hidden">
+              <AccentTile id="game2048" active />
+            </span>
+            <h1 className="accent-label font-display text-3xl font-normal uppercase tracking-wide sm:text-5xl" data-active style={accentStyle("game2048")}>
               2048
             </h1>
-            <HelpTip label="how to play 2048" className="-ml-1">
+            <HelpTip label="how to play 2048" className="-ml-1 shrink-0">
               <p>Slide the tiles. When two with the same number touch, they merge. Reach 2048.</p>
               <p className="mt-2 text-muted-foreground">
                 <span className="hidden pointer-fine:inline">Arrow keys or W A S D slide · U or Ctrl+Z undo · R new game. Dragging with the mouse works too.</span>
@@ -353,7 +356,7 @@ export default function Game2048App() {
               </p>
             </HelpTip>
           </div>
-          <div className="flex shrink-0 gap-2" aria-label="Scores">
+          <div className="flex shrink-0 gap-1.5 sm:gap-2" aria-label="Scores">
             <ScoreBox label="Score" value={game?.score ?? 0} gain={gain} />
             <ScoreBox label="Best" value={game?.best ?? 0} />
           </div>
