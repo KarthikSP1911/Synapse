@@ -57,3 +57,35 @@ export function subscribeKeypadLayout(onChange: () => void): () => void {
     window.removeEventListener("storage", onChange);
   };
 }
+
+/** How the home screen lists the skills and games: "classic" is the category tabs, "new" a feed that leads with what you play. */
+export type HomeLayout = "new" | "classic";
+
+const HOME_LAYOUT_KEY = "mathz:home-layout";
+const HOME_LAYOUT_EVENT = "mathz:home-layout-change";
+
+export function loadHomeLayout(): HomeLayout {
+  try {
+    return localStorage.getItem(HOME_LAYOUT_KEY) === "new" ? "new" : "classic";
+  } catch {
+    return "classic";
+  }
+}
+
+export function saveHomeLayout(layout: HomeLayout): void {
+  try {
+    localStorage.setItem(HOME_LAYOUT_KEY, layout);
+  } catch {
+    // Remembering the choice is a convenience only.
+  }
+  window.dispatchEvent(new Event(HOME_LAYOUT_EVENT));
+}
+
+export function subscribeHomeLayout(onChange: () => void): () => void {
+  window.addEventListener(HOME_LAYOUT_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(HOME_LAYOUT_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}

@@ -10,7 +10,7 @@ export const SETTINGS_GROUPS = [
     id: "appearance",
     section: "App",
     title: "Appearance",
-    description: "Theme and the floating study clock.",
+    description: "Theme, home layout and the floating study clock.",
     keys: [],
   },
   {
