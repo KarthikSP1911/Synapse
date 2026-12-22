@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_SETTINGS } from "@/features/settings/lib/settings";
 import { configFromState, initialSetupState } from "./setup-state";
 import { activePreset, applyPreset, isCustomized, presetRow, questionPoolSize, summarizeSkillSetup } from "./skill-presets";
-import { loadFocus, loadSkillSetup, parseSkillSetup, saveFocus, saveSkillSetup } from "./skill-memory";
+import { loadFocus, loadSession, loadSkillSetup, parseSession, parseSkillSetup, saveFocus, saveSession, saveSkillSetup } from "./skill-memory";
 import { SKILLS } from "../types";
 
 const fresh = () => initialSetupState(DEFAULT_SETTINGS);
@@ -162,4 +162,22 @@ describe("numbers per question", () => {
       assert.equal(isCustomized(skill, fresh(), fresh()), false);
     });
   }
+});
+
+describe("remembered session length", () => {
+  it("keeps the last pick while the Settings default is unchanged", () => {
+    assert.equal(parseSession({ session: "timed:60", from: "20" }, "20"), "timed:60");
+  });
+  it("lets a newly changed Settings default win", () => {
+    assert.equal(parseSession({ session: "timed:60", from: "20" }, "50"), "50");
+  });
+  it("falls back to the default for missing or bad values", () => {
+    for (const raw of [null, "timed:60", { session: "timed:45", from: "20" }, { session: 60, from: "20" }]) assert.equal(parseSession(raw, "20"), "20");
+  });
+  it("is shared by every skill and survives a reload", () => {
+    const store = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) };
+    saveSession("timed:60", "20");
+    assert.equal(loadSession("20"), "timed:60");
+  });
 });

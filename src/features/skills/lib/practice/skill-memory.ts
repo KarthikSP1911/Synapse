@@ -1,5 +1,6 @@
 import { MAX_DIGITS, MAX_DIVISOR_DIGITS, DIFFICULTIES, EXERCISE_TYPES, FOCUSES, TERMS, type Difficulty, type Focus, type Skill, type Terms } from "@/features/skills/lib/types";
 import { loadExponentsSetup, saveExponentsSetup, type SetupState } from "@/features/skills/lib/practice/setup-state";
+import { isSessionChoice } from "@/features/settings/lib/settings";
 
 /**
  * The options each skill page was last left with, kept on this device so the page opens the way it was left. Every field is checked
@@ -110,5 +111,34 @@ export function saveFocus(skill: Skill, focus: Focus): void {
     localStorage.setItem(focusKey(skill), focus);
   } catch {
     // Not being able to remember the focus is harmless.
+  }
+}
+
+/**
+ * The session length last chosen on any skill page, shared by every skill, so a 1 min session stays picked on the next visit and on
+ * other skills. It is stored with the Settings "Default session" it was chosen under: once that default is changed in Settings,
+ * the new default wins again until another length is picked.
+ */
+const SESSION_KEY = "mathz:session";
+
+/** The saved session length read against `defaultSession`. Pure, so it can be tested without a browser. */
+export function parseSession(raw: unknown, defaultSession: string): string {
+  if (!isObject(raw) || raw.from !== defaultSession || !isSessionChoice(raw.session)) return defaultSession;
+  return raw.session;
+}
+
+export function loadSession(defaultSession: string): string {
+  try {
+    return parseSession(JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null"), defaultSession);
+  } catch {
+    return defaultSession;
+  }
+}
+
+export function saveSession(session: string, defaultSession: string): void {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ session, from: defaultSession }));
+  } catch {
+    // Not being able to remember the session length is harmless.
   }
 }
