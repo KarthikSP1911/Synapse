@@ -88,7 +88,7 @@ export function SessionSummary({
     : "—";
   const answered = session.actualQuestionCount > 0;
 
-  // The back arrow, the title and the score. With the analysis tabs this is the fixed top of the page.
+  // The back arrow, the title and the score. With the analysis tabs this is the top of the page.
   const header = (
     <>
       <div className="flex items-center gap-3">

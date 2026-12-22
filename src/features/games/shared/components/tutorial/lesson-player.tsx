@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ACCENT, type AccentId } from "@/lib/accent";
 import { canAdvance, pageAt, pageCount, type Lesson, type PracticeStep } from "@/features/games/shared/lib/tutorial";
+import { useScrollLock } from "@/components/layout/use-play-focus";
 
 export type SetState<S> = (next: S | ((state: S) => S)) => void;
 
@@ -14,6 +15,9 @@ export type SetState<S> = (next: S | ((state: S) => S)) => void;
  * a slide's picture and how to draw and drive the board; this component owns the order, the coach text and the buttons. It keeps
  * its state in memory only, so leaving it (or finishing it) saves nothing and pays nothing. "Skip" is always there, and the
  * lesson can be opened again from the game's setup screen.
+ *
+ * It is a full-screen view: it covers the app's chrome and the page behind it cannot scroll. Only on a screen too
+ * small for a page does the lesson itself scroll, and that scroll never carries over to the page.
  */
 export function LessonPlayer<S>({
   name,
@@ -34,6 +38,7 @@ export function LessonPlayer<S>({
 }) {
   const [index, setIndex] = useState(0);
   const [states, setStates] = useState<Record<string, S>>({});
+  useScrollLock();
 
   const total = pageCount(lesson);
   const page = pageAt(lesson, index);
@@ -58,7 +63,8 @@ export function LessonPlayer<S>({
   const next = () => (last ? onDone() : setIndex(index + 1));
 
   return (
-    <div className="container flex min-h-[calc(100dvh-3.5rem)] flex-col gap-4 py-3 sm:py-4" style={style}>
+    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-background" style={style}>
+    <div className="container flex min-h-full flex-col gap-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-4">
       <header className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold tracking-tight" style={{ color: "var(--lesson)" }}>
           {name} · How to play
@@ -135,6 +141,7 @@ export function LessonPlayer<S>({
           {last ? "Finish" : "Next"} {!last && <ArrowRight />}
         </Button>
       </footer>
+    </div>
     </div>
   );
 }

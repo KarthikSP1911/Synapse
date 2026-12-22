@@ -17,7 +17,7 @@ function Score({ label, value, you }: { label: string; value: number; you?: bool
   return (
     <div className="flex flex-col items-center gap-1">
       <span className="font-label text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className={cn("min-w-14 rounded-lg border bg-card px-3 py-1 text-center font-mono text-2xl font-semibold tabular-nums", you ? "border-brand/60 text-brand" : "border-border")}>{value}</span>
+      <span className={cn("min-w-14 rounded-lg border bg-card px-3 py-1 text-center font-sans text-2xl font-bold tabular-nums", you ? "border-brand/60 text-brand" : "border-border")}>{value}</span>
     </div>
   );
 }
@@ -134,13 +134,13 @@ export function GameScreen({
             <Score label="Opponent" value={state.botScore} />
           </div>
           {state.phase === "countdown" ? (
-            <p data-timer-clear className="font-mono text-8xl font-semibold tabular-nums">{countdownLeft}</p>
+            <p data-timer-clear className="font-sans text-8xl font-bold tabular-nums">{countdownLeft}</p>
           ) : (
             <>
               <span className="rounded-lg bg-secondary px-3 py-1 font-label text-xs font-bold uppercase tracking-widest">{ABILITY_LABEL[state.question.ability]}</span>
               <TextQuestion text={state.question.prompt} />
               {state.phase === "reveal" ? (
-                <p className="font-mono text-lg tabular-nums text-muted-foreground">
+                <p className="font-sans text-lg tabular-nums text-muted-foreground">
                   Answer: <span className="font-semibold text-foreground">{state.question.answerText}</span>
                 </p>
               ) : (
@@ -155,7 +155,7 @@ export function GameScreen({
       answer={
         <div className="flex w-full max-w-xs flex-col items-center gap-1">
           <p className="font-label text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{factors ? "Type the primes, separated by ×" : "Type your answer"}</p>
-          <div role="textbox" aria-readonly aria-label="Your answer" className={cn("flex h-14 w-full items-center justify-center rounded-xl border bg-card px-3 font-mono text-3xl font-semibold tabular-nums", locked ? "border-destructive/50 opacity-60" : "border-border")}>
+          <div role="textbox" aria-readonly aria-label="Your answer" className={cn("flex h-14 w-full items-center justify-center rounded-xl border bg-card px-3 font-sans text-3xl font-bold tabular-nums", locked ? "border-destructive/50 opacity-60" : "border-border")}>
             {input}
             <span aria-hidden className="ml-0.5 h-7 w-0.5 animate-pulse bg-foreground/60" />
           </div>

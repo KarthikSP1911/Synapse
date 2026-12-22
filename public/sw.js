@@ -14,7 +14,7 @@
  * are only a fallback, so a new worker keeps working copies instead of throwing them away. Bump VERSION
  * only to change the shell files below.
  */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL_CACHE = `mathz-shell-${VERSION}`;
 const ASSET_CACHE = "mathz-assets";
 const PAGE_CACHE = "mathz-pages";
@@ -56,6 +56,11 @@ const PAGE_PATHS = new Set([
   "/progress",
   "/tables",
   "/settings",
+  "/settings/appearance",
+  "/settings/sound-and-controls",
+  "/settings/practice-screen",
+  "/settings/practice-defaults",
+  "/settings/training",
   "/profile",
   "/rewards",
 ]);

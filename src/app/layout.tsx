@@ -3,7 +3,7 @@ import Script from "next/script";
 import { Bebas_Neue, Geist_Mono, Montserrat, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
-import { MobileNav, SideNav, SiteHeader } from "@/components/layout/site-header";
+import { Main, MobileNav, SideNav, SiteHeader } from "@/components/layout/site-header";
 import { InstallPrompt } from "@/features/offline/components/install-prompt";
 import { ServiceWorkerRegister } from "@/features/offline/components/service-worker-register";
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
@@ -72,9 +72,7 @@ export default async function RootLayout({
               <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
-                <main id="main" className="flex-1">
-                  {children}
-                </main>
+                <Main viewer={viewer?.kind ?? null}>{children}</Main>
                 <MobileNav viewer={viewer?.kind ?? null} />
               </div>
             </div>

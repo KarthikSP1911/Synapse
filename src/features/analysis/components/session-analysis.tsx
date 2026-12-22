@@ -415,8 +415,8 @@ export function SessionAnalysis({ analysis, practiceHref, header }: { analysis: 
   if (analysis.attempted === 0) return null;
   return (
     <section aria-label="Session analysis" className="space-y-4">
-      {/* The header and the tabs stay in view while the panel below scrolls. */}
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 space-y-3 bg-background px-4 pt-2 sm:top-0 sm:-mx-6 sm:px-6">
+      {/* The header and the tabs sit at the top of the page and scroll away with it; phones keep the space above them small. */}
+      <div className="space-y-3 sm:pt-2">
       {header}
       <div role="tablist" className="flex border-b border-border">
         {TABS.map((t) => (

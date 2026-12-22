@@ -69,14 +69,14 @@ export function GameHeader({
             role="timer"
             aria-label="Time left"
             className={cn(
-              "rounded-xl border bg-card px-5 py-1.5 font-mono text-2xl font-semibold tabular-nums",
-              timerLow ? "border-destructive/50 text-destructive" : "border-border text-sky-400"
+              "rounded-xl border bg-card px-5 py-1.5 font-sans text-2xl font-bold tabular-nums",
+              timerLow ? "border-destructive/50 text-destructive" : "border-border text-foreground"
             )}
           >
             {timer}
           </span>
         )}
-        {sub && <span className="font-mono text-xs tabular-nums text-muted-foreground">{sub}</span>}
+        {sub && <span className="font-label text-xs font-semibold tabular-nums text-muted-foreground">{sub}</span>}
       </div>
       <div className="flex items-center justify-end gap-1">
         {onPause && (
@@ -97,7 +97,7 @@ export function StackedQuestion({ rows }: { rows: StackRow[] }) {
   const widest = Math.max(...rows.map((r) => r.value.length));
   const size = widest <= 3 ? "text-6xl sm:text-7xl" : widest <= 5 ? "text-5xl sm:text-6xl" : "text-4xl sm:text-5xl";
   return (
-    <div data-timer-clear className={cn("grid grid-cols-[auto_auto] gap-x-4 gap-y-1 font-mono font-semibold tabular-nums leading-tight", size)} aria-label={rows.map((r) => `${r.op ?? ""} ${r.value}`).join(" ")}>
+    <div data-timer-clear className={cn("grid grid-cols-[auto_auto] gap-x-4 gap-y-1 font-sans font-bold tabular-nums leading-tight", size)} aria-label={rows.map((r) => `${r.op ?? ""} ${r.value}`).join(" ")}>
       {rows.map((row, i) => (
         <div key={i} className="contents" aria-hidden>
           <span className="text-left text-muted-foreground">{row.op ?? ""}</span>
@@ -112,9 +112,9 @@ export function StackedQuestion({ rows }: { rows: StackRow[] }) {
 export function TextQuestion({ text }: { text: string }) {
   const size =
     text.length <= 9
-      ? "font-mono text-6xl font-semibold tabular-nums sm:text-7xl"
+      ? "font-sans text-6xl font-bold tabular-nums sm:text-7xl"
       : text.length <= 22
-        ? "font-mono text-4xl font-semibold tabular-nums sm:text-5xl"
+        ? "font-sans text-4xl font-bold tabular-nums sm:text-5xl"
         : "text-balance text-2xl font-medium leading-snug sm:text-3xl";
   return (
     <p data-timer-clear className={cn("max-w-2xl text-center", size)}>

@@ -454,7 +454,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
                       disabled={submitting || feedback !== null || paused}
                       onClick={() => submitAttempt("answered", choice.value)}
                       className={cn(
-                        "flex h-14 items-center justify-between rounded-xl border bg-secondary px-5 font-mono text-xl font-semibold transition-colors",
+                        "flex h-14 items-center justify-between rounded-xl border bg-secondary px-5 font-sans text-xl font-bold tabular-nums transition-colors",
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                         !feedback && "border-border hover:border-foreground",
                         feedback && isPicked && (feedback.isCorrect ? "border-success bg-success-soft text-success" : "border-destructive bg-destructive-soft text-destructive"),

@@ -25,6 +25,33 @@ export function showsMobileNav(pathname: string, viewer: "user" | "guest" | null
 /** Height of the tab bar without the device's bottom inset; other bottom-fixed UI offsets itself by this much. */
 export const MOBILE_NAV_HEIGHT = "3.75rem";
 
+/** The live practice screen: a focus view with no header, sidebar or tab bar. */
+const isFocusView = (pathname: string) => /^\/(practice\/\d+|play)$/.test(pathname);
+
+/**
+ * Which navigation chrome a page has: none (focus view), the sidebar and tab bar, the phone top bar (only the home
+ * screen keeps it once there is navigation), or the plain header of the auth screens. Pages with the same chrome have the same key.
+ */
+function chromeKey(pathname: string, viewer: "user" | "guest" | null) {
+  if (isFocusView(pathname)) return "focus";
+  if (!showsMobileNav(pathname, viewer)) return "header";
+  return pathname === "/" ? "nav+bar" : "nav";
+}
+
+/**
+ * The page area. When a navigation changes the chrome around it (the sidebar goes for the practice screen, the
+ * phone top bar comes and goes with the home screen), a page box that stayed would slide by the chrome's size: a
+ * layout shift. Keyed by the chrome, the next page mounts in its place instead, already where it belongs.
+ */
+export function Main({ viewer, children }: { viewer: "user" | "guest" | null; children: React.ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <main key={chromeKey(pathname, viewer)} id="main" className="flex-1">
+      {children}
+    </main>
+  );
+}
+
 function Logo() {
   return (
     <Link href="/" className="flex items-center rounded-md" aria-label="Synapse home">
@@ -37,7 +64,7 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
   const pathname = usePathname();
 
   // The live practice screen is a focus view: no navigation to distract from the question.
-  if (/^\/(practice\/\d+|play)$/.test(pathname)) return null;
+  if (isFocusView(pathname)) return null;
 
   // Visitors with neither an account nor guest mode only see the login and sign-up screens, so there is nothing to navigate to.
   // The same goes for a guest who opens those screens to sign up: they keep the compact header the screens are sized for.

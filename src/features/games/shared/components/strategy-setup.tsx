@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PresetRow, SettingsStatus, SetupLayout, type PresetOption } from "@/components/setup/setup-layout";
 
@@ -16,6 +16,8 @@ export interface SetupGroup {
 /**
  * The setup screen of the strategy games (Minesweeper, Gomoku, Dots and Boxes): choose the options, read the rules behind
  * the "?", then start. The game itself only appears after Start, as in the other games.
+ * With `onResume` (a game was saved), the Start button becomes Resume beside New game, in the same space, so the saved
+ * game turning up after the page has loaded moves nothing.
  */
 export function StrategySetup({
   groups,
@@ -25,6 +27,7 @@ export function StrategySetup({
   changed,
   onReset,
   onStart,
+  onResume,
 }: {
   groups: SetupGroup[];
   summary: ReactNode;
@@ -34,12 +37,24 @@ export function StrategySetup({
   changed: boolean;
   onReset: () => void;
   onStart: () => void;
+  /** Continues the saved game; given only while there is one. */
+  onResume?: () => void;
 }) {
-  const start = (size: "lg" | "xl", className: string) => (
-    <Button size={size} className={className} onClick={onStart}>
-      {startLabel} <ArrowRight />
-    </Button>
-  );
+  const start = (size: "lg" | "xl", className: string) =>
+    onResume ? (
+      <div className={`grid grid-cols-2 gap-2 ${className}`}>
+        <Button size={size} onClick={onResume}>
+          <Play /> Resume
+        </Button>
+        <Button size={size} variant="outline" onClick={onStart}>
+          New game
+        </Button>
+      </div>
+    ) : (
+      <Button size={size} className={className} onClick={onStart}>
+        {startLabel} <ArrowRight />
+      </Button>
+    );
   return (
     <SetupLayout
       status={<SettingsStatus changed={changed} onReset={onReset} />}

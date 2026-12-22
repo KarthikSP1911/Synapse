@@ -36,7 +36,7 @@ function FlashDisplay({ flash, index, visible }: { flash: Flash; index: number; 
   return (
     <div data-timer-clear className="flex h-44 items-center justify-center sm:h-56" aria-hidden>
       {visible && (
-        <div key={index} className="animate-in fade-in zoom-in-95 flex items-center gap-4 font-mono font-semibold tabular-nums duration-100 sm:gap-6">
+        <div key={index} className="animate-in fade-in zoom-in-95 flex items-center gap-4 font-sans font-bold tabular-nums duration-100 sm:gap-6">
           {flash.op !== null && <span className="text-6xl text-muted-foreground sm:text-8xl">{OPERATION_SYMBOL[flash.op]}</span>}
           <span className={size}>{text}</span>
         </div>

@@ -10,6 +10,7 @@ import { GameResultHero, useShowAfter } from "@/features/games/shared/components
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseMove, DIFFICULTIES, emptyBoard, isFull, other, place, SIZE, winningLine, type Board, type Difficulty, type Stone } from "@/features/games/gomoku/lib/engine";
 import { emptyStats, loadGomokuStats, recordGame, type Outcome, type Stats } from "@/features/games/gomoku/lib/stats";
+import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const DESCRIPTION: Record<Difficulty, string> = {
@@ -39,6 +40,27 @@ function play(game: Game, index: number): Game {
   return { board, moves: [...game.moves, index], turn: other(game.turn), result };
 }
 
+/** A game in progress, as saved for "Save & exit": the choices and the moves, replayed to rebuild the board. */
+interface Saved {
+  difficulty: Difficulty;
+  mine: Stone;
+  moves: number[];
+}
+const SAVE_NAME = "gomoku";
+
+const replay = (moves: number[]): Game => moves.reduce<Game>((acc, m) => play(acc, m), fresh());
+
+function validateSaved(raw: unknown): Saved | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { difficulty, mine, moves } = raw as Partial<Saved>;
+  if (!DIFFICULTIES.includes(difficulty as Difficulty) || (mine !== 1 && mine !== 2) || !Array.isArray(moves) || moves.length === 0) return null;
+  if (!moves.every((m) => Number.isInteger(m) && m >= 0 && m < SIZE * SIZE) || new Set(moves).size !== moves.length) return null;
+  // A finished game is not resumed; the board must also replay without a win part-way through.
+  const game = replay(moves);
+  if (game.result || game.moves.length !== moves.length) return null;
+  return { difficulty: difficulty as Difficulty, mine, moves };
+}
+
 /** Gomoku against the computer: you choose the colour (black moves first), the level, and can take moves back. */
 export default function GomokuApp() {
   const store = useLocalStore();
@@ -47,15 +69,27 @@ export default function GomokuApp() {
   const [mine, setMine] = useState<Stone>(1);
   const [game, setGame] = useState<Game>(fresh);
   const [stats, setStats] = useState<Stats>(emptyStats);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const recorded = useRef(false);
 
   usePlayFocus(view === "playing");
 
   useEffect(() => {
     if (!store) return;
-    const timer = setTimeout(() => setStats(loadGomokuStats(store)), 0);
+    const timer = setTimeout(() => {
+      setStats(loadGomokuStats(store));
+      setSaved(loadSavedGame(store, SAVE_NAME, validateSaved));
+    }, 0);
     return () => clearTimeout(timer);
   }, [store]);
+
+  // The game in progress is kept after every move, so Back (or closing the tab) can pick it up later. A finished game is not.
+  const inProgress = !game.result && game.moves.length > 0;
+  useEffect(() => {
+    if (!store || view !== "playing") return;
+    if (inProgress) saveGame<Saved>(store, SAVE_NAME, { difficulty, mine, moves: game.moves });
+    else clearSavedGame(store, SAVE_NAME);
+  }, [store, view, inProgress, game.moves, difficulty, mine]);
 
   const myTurn = game.turn === mine && !game.result;
   const showResult = useShowAfter(view === "playing" && !!game.result);
@@ -82,6 +116,19 @@ export default function GomokuApp() {
     setGame(fresh());
     recorded.current = false;
   }, []);
+
+  const resume = (from: Saved) => {
+    setMine(from.mine);
+    setDifficulty(from.difficulty);
+    setGame(replay(from.moves));
+    recorded.current = false;
+    setView("playing");
+  };
+
+  const exit = () => {
+    setSaved(inProgress ? { difficulty, mine, moves: game.moves } : null);
+    setView("setup");
+  };
 
   const undo = () => {
     // Back to the player's turn: takes back the computer's reply and the player's move before it. Not after the game has ended and been counted.
@@ -135,6 +182,7 @@ export default function GomokuApp() {
             setMine(1);
           }}
           onStart={() => start(mine, difficulty)}
+          onResume={saved ? () => resume(saved) : undefined}
         />
       </Page>
     );
@@ -152,7 +200,7 @@ export default function GomokuApp() {
           { label: "Wins", value: s.won },
         ]}
         note={<p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">Playing {mine === 1 ? "black" : "white"}</p>}
-        onBack={() => setView("setup")}
+        onBack={exit}
         onPlayAgain={() => start(mine, difficulty)}
       />
     );
@@ -161,8 +209,8 @@ export default function GomokuApp() {
   return (
     <div className="container play-screen touch-none flex flex-col gap-2 py-3 sm:py-4">
       <div className="flex items-center justify-between gap-2">
-        <Button size="sm" variant="ghost" onClick={() => setView("setup")}>
-          <ArrowLeft /> Back
+        <Button size="sm" variant="ghost" onClick={exit}>
+          <ArrowLeft /> {inProgress ? "Save & exit" : "Back"}
         </Button>
         <span className="font-display text-xl uppercase tracking-wide">Gomoku · {LABEL[difficulty]}</span>
         <div className="flex">

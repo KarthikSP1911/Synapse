@@ -11,21 +11,25 @@ interface PageHeaderProps {
   className?: string;
   /** The skill or game this page is for: shows its tile in the active state beside the title, and the title in its accent. */
   accent?: AccentId;
+  /** Where the back control goes and what it says. Phones always show one (to practice by default); larger screens only when this is given. */
+  back?: { href: string; label: string };
 }
 
-export function PageHeader({ title, description, eyebrow, actions, className, accent }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, actions, className, accent, back }: PageHeaderProps) {
   return (
     <>
       {/* Phones: a back button beside a plain title, like a native screen, with the description and actions below. */}
       <div className={cn("space-y-3 sm:hidden", className)}>
         <div className="flex items-center gap-4">
-          <BackButton label="Back to practice" href="/" />
+          <BackButton label={back?.label ?? "Back to practice"} href={back?.href ?? "/"} />
           <h1 className="min-w-0 truncate text-2xl font-semibold">{title}</h1>
         </div>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <div className={cn("hidden flex-col gap-4 sm:flex sm:flex-row sm:items-end sm:justify-between", className)}>
+        <div className="flex items-end gap-4">
+        {back && <BackButton label={back.label} href={back.href} className="mb-1" />}
         <div className="space-y-1.5">
           {eyebrow && <p className="font-label text-xs font-semibold uppercase tracking-widest text-muted-foreground">{eyebrow}</p>}
           {accent ? (
@@ -39,6 +43,7 @@ export function PageHeader({ title, description, eyebrow, actions, className, ac
             <h1 className="font-display text-4xl font-normal uppercase tracking-wide sm:text-5xl">{title}</h1>
           )}
           {description && <p className="max-w-2xl text-balance text-muted-foreground">{description}</p>}
+        </div>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

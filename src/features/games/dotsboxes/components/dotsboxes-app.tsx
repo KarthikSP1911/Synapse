@@ -10,6 +10,7 @@ import { GameResultHero, useShowAfter } from "@/features/games/shared/components
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame, SIZES, winner, type Difficulty, type State } from "@/features/games/dotsboxes/lib/engine";
 import { emptyStats, loadDotsStats, recordGame, type Outcome, type Stats } from "@/features/games/dotsboxes/lib/stats";
+import { clearSavedGame, isCount, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const THINK_MS = 450;
@@ -22,6 +23,27 @@ const YOU = "#38bdf8";
 const CPU = "#f472b6";
 const colourOf = (p: 0 | 1 | 2) => (p === 1 ? YOU : p === 2 ? CPU : "currentColor");
 
+/** A game in progress, as saved for "Save & exit". */
+interface Saved {
+  difficulty: Difficulty;
+  game: State;
+}
+const SAVE_NAME = "dots-and-boxes";
+const isOwner = (v: unknown): v is 0 | 1 | 2 => v === 0 || v === 1 || v === 2;
+
+function validateSaved(raw: unknown): Saved | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { difficulty, game } = raw as Partial<Saved>;
+  if (!DIFFICULTIES.includes(difficulty as Difficulty) || !game || !SIZES.includes(game.n as (typeof SIZES)[number])) return null;
+  const { n, edges, boxes, turn, scores, last } = game;
+  if (!Array.isArray(edges) || edges.length !== edgeCount(n) || !edges.every(isOwner)) return null;
+  if (!Array.isArray(boxes) || boxes.length !== n * n || !boxes.every(isOwner)) return null;
+  if ((turn !== 1 && turn !== 2) || !Array.isArray(scores) || scores.length !== 2 || !scores.every(isCount)) return null;
+  if (last !== null && !(Number.isInteger(last) && last >= 0 && last < edgeCount(n))) return null;
+  if (scores[0] !== boxes.filter((b) => b === 1).length || scores[1] !== boxes.filter((b) => b === 2).length || isOver(game)) return null;
+  return { difficulty: difficulty as Difficulty, game };
+}
+
 /** Dots and Boxes against the computer. You are blue and go first; closing a box scores it and gives you another line. */
 export default function DotsBoxesApp() {
   const store = useLocalStore();
@@ -30,17 +52,28 @@ export default function DotsBoxesApp() {
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [game, setGame] = useState<State>(() => newGame(4));
   const [stats, setStats] = useState<Stats>(emptyStats);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const recorded = useRef(false);
 
   usePlayFocus(view === "playing");
 
   useEffect(() => {
     if (!store) return;
-    const timer = setTimeout(() => setStats(loadDotsStats(store)), 0);
+    const timer = setTimeout(() => {
+      setStats(loadDotsStats(store));
+      setSaved(loadSavedGame(store, SAVE_NAME, validateSaved));
+    }, 0);
     return () => clearTimeout(timer);
   }, [store]);
 
   const over = isOver(game);
+  // The game in progress is kept after every line, so Back (or closing the tab) can pick it up later. A finished one is not.
+  const inProgress = !over && game.edges.some((e) => e !== 0);
+  useEffect(() => {
+    if (!store || view !== "playing") return;
+    if (inProgress) saveGame<Saved>(store, SAVE_NAME, { difficulty, game });
+    else clearSavedGame(store, SAVE_NAME);
+  }, [store, view, inProgress, game, difficulty]);
   const myTurn = game.turn === 1 && !over;
   const showResult = useShowAfter(view === "playing" && over);
 
@@ -65,6 +98,19 @@ export default function DotsBoxesApp() {
     setDifficulty(level);
     setGame(newGame(size));
     recorded.current = false;
+  };
+
+  const resume = (from: Saved) => {
+    setN(from.game.n);
+    setDifficulty(from.difficulty);
+    setGame(from.game);
+    recorded.current = false;
+    setView("playing");
+  };
+
+  const exit = () => {
+    setSaved(inProgress ? { difficulty, game } : null);
+    setView("setup");
   };
 
   const w = winner(game);
@@ -117,6 +163,7 @@ export default function DotsBoxesApp() {
             setN(4);
           }}
           onStart={() => start(n, difficulty)}
+          onResume={saved ? () => resume(saved) : undefined}
         />
       </Page>
     );
@@ -132,7 +179,7 @@ export default function DotsBoxesApp() {
           { label: "Computer", value: game.scores[1] },
         ]}
         note={<p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">{LABEL[difficulty]} · {n}×{n} board</p>}
-        onBack={() => setView("setup")}
+        onBack={exit}
         onPlayAgain={() => start(n, difficulty)}
       />
     );
@@ -141,8 +188,8 @@ export default function DotsBoxesApp() {
   return (
     <div className="container play-screen touch-none flex flex-col gap-2 py-3 sm:py-4">
       <div className="flex items-center justify-between gap-2">
-        <Button size="sm" variant="ghost" onClick={() => setView("setup")}>
-          <ArrowLeft /> Back
+        <Button size="sm" variant="ghost" onClick={exit}>
+          <ArrowLeft /> {inProgress ? "Save & exit" : "Back"}
         </Button>
         <span className="font-display text-xl uppercase tracking-wide">Dots and Boxes</span>
         <Button size="sm" variant="ghost" onClick={() => start(n, difficulty)}>
