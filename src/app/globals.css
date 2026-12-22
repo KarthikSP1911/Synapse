@@ -469,13 +469,40 @@
 }
 
 /*
-  The menu (see AppMenu): it rises in, and the profile card's band is the accent colour with a scatter of soft dots.
+  The menu (see AppMenu). On phones it slides up from the tab bar like a sheet (fast, easing out with a soft settle) and back
+  down when closed, while the page behind dims; on wider screens the panel rises in over the dimmed page. The profile card's
+  band is the accent colour with a scatter of soft dots.
 */
-@keyframes menu-in {
+@keyframes menu-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes menu-down {
+  from { transform: none; }
+  to { transform: translateY(100%); }
+}
+@keyframes menu-rise {
   from { opacity: 0; transform: translateY(12px) scale(0.985); }
   to { opacity: 1; transform: none; }
 }
-.menu-in { animation: menu-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes menu-sink {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(12px) scale(0.985); }
+}
+@keyframes menu-fade-in {
+  from { opacity: 0; }
+}
+@keyframes menu-fade-out {
+  to { opacity: 0; }
+}
+.menu-in { animation: menu-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.menu-out { animation: menu-down 200ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+.menu-backdrop-in { animation: menu-fade-in 200ms ease-out both; }
+.menu-backdrop-out { animation: menu-fade-out 200ms ease-in both; }
+@media (width >= 40rem) {
+  .menu-in { animation: menu-rise 180ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .menu-out { animation: menu-sink 150ms ease-in both; }
+}
 .menu-band {
   background-color: var(--band);
   background-image:
@@ -486,7 +513,7 @@
     radial-gradient(circle at 95% 15%, rgb(0 0 0 / 0.1) 0 5px, transparent 6px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-in { animation: none; }
+  .menu-in, .menu-out, .menu-backdrop-in, .menu-backdrop-out { animation: none; }
 }
 
 /*
