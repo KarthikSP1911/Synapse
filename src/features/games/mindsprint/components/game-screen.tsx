@@ -32,12 +32,18 @@ const keypadFormat = (config: RoundConfig): AnswerFormat => (config.decimals ? {
 
 function FlashDisplay({ flash, index, visible }: { flash: Flash; index: number; visible: boolean }) {
   const text = flash.op === null ? displayNumber(flash.value) : displayOperand(flash.value);
-  const size = text.length <= 4 ? "text-8xl sm:text-9xl" : text.length <= 7 ? "text-7xl sm:text-8xl" : "text-5xl sm:text-7xl";
+  // Capped by the height the game frame leaves for the question (`cqh`), so a short screen with the number pad shrinks the number instead of overlapping it.
+  const size =
+    text.length <= 4
+      ? "text-[length:min(6rem,70cqh)] sm:text-[length:min(8rem,70cqh)]"
+      : text.length <= 7
+        ? "text-[length:min(4.5rem,70cqh)] sm:text-[length:min(6rem,70cqh)]"
+        : "text-[length:min(3rem,70cqh)] sm:text-[length:min(4.5rem,70cqh)]";
   return (
-    <div data-timer-clear className="flex h-44 items-center justify-center sm:h-56" aria-hidden>
+    <div data-timer-clear className="flex h-44 max-h-[100cqh] items-center justify-center leading-none sm:h-56" aria-hidden>
       {visible && (
         <div key={index} className="animate-in fade-in zoom-in-95 flex items-center gap-4 font-sans font-bold tabular-nums duration-100 sm:gap-6">
-          {flash.op !== null && <span className="text-6xl text-muted-foreground sm:text-8xl">{OPERATION_SYMBOL[flash.op]}</span>}
+          {flash.op !== null && <span className="text-[length:min(3.75rem,50cqh)] text-muted-foreground sm:text-[length:min(6rem,50cqh)]">{OPERATION_SYMBOL[flash.op]}</span>}
           <span className={size}>{text}</span>
         </div>
       )}

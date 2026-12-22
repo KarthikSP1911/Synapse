@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** Number pad for a duel. Prime-factor questions also get a × key to separate the primes. */
 export function DuelKeypad({ factors, disabled, onKey, onBackspace, onSubmit }: { factors: boolean; disabled: boolean; onKey: (key: string) => void; onBackspace: () => void; onSubmit: () => void }) {
   const keyClass = cn(
-    "grid h-14 [@media(max-height:700px)]:h-11 place-items-center rounded-lg border border-border bg-secondary font-sans text-2xl font-bold transition-[background-color,transform] duration-100",
+    "grid h-[clamp(2.25rem,7dvh,3.5rem)] place-items-center rounded-lg border border-border bg-secondary font-sans text-2xl font-bold transition-[background-color,transform] duration-100",
     "select-none touch-manipulation active:scale-95 active:bg-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
   );
   const keepFocus = (e: React.PointerEvent) => e.preventDefault();

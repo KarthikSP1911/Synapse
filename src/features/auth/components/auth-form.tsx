@@ -69,7 +69,13 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
       <div className="col-span-full space-y-1.5 [@media(max-height:32rem)_and_(min-width:40rem)]:col-span-1">
         <div className="flex items-baseline justify-between gap-2">
           <Label htmlFor="password">Password</Label>
-          {signup && <span className="text-xs text-muted-foreground [@media(max-height:32rem)_and_(min-width:40rem)]:hidden">At least 8 characters</span>}
+          {signup ? (
+            <span className="text-xs text-muted-foreground [@media(max-height:32rem)_and_(min-width:40rem)]:hidden">At least 8 characters</span>
+          ) : (
+            <Link href="/forgot-password" className="rounded-sm text-xs text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+              Forgot password?
+            </Link>
+          )}
         </div>
         <Input
           id="password"

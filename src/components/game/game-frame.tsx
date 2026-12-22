@@ -8,6 +8,9 @@ import type { StackRow } from "@/features/skills/lib/stack";
 /**
  * The one game screen used by every skill and MindSprint: a slim header, the question on a faint grid,
  * the answer box and the number pad. Nothing else is allowed on it.
+ * The question area is a size container: on a short screen the number pad leaves it little height, and the
+ * questions below shrink to fit it (`cqh`) instead of spilling over the header and the answer box. It never gets less than
+ * 7.5rem: the answer box and the keys get shorter on short screens (`dvh`) to leave it that much.
  */
 export function GameFrame({
   label,
@@ -25,7 +28,7 @@ export function GameFrame({
   return (
     <div className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-background" aria-label={label}>
       {header}
-      <div className="relative flex min-h-0 flex-[5] flex-col items-center justify-center">
+      <div className="relative flex min-h-[7.5rem] flex-[5] flex-col items-center justify-center [container-type:size]">
         <div aria-hidden className="bg-grid absolute inset-0 opacity-70" />
         <div className="relative flex w-full flex-col items-center justify-center px-4">{question}</div>
       </div>
@@ -95,9 +98,14 @@ export function GameHeader({
 /** Operands in a column, right-aligned by place value with the operator on the left. */
 export function StackedQuestion({ rows }: { rows: StackRow[] }) {
   const widest = Math.max(...rows.map((r) => r.value.length));
-  const size = widest <= 3 ? "text-6xl sm:text-7xl" : widest <= 5 ? "text-5xl sm:text-6xl" : "text-4xl sm:text-5xl";
+  // `--q` is the size the screen width allows; the height left for the question can make it smaller (each row is 1.25em tall).
+  const size = widest <= 3 ? "[--q:3.75rem] sm:[--q:4.5rem]" : widest <= 5 ? "[--q:3rem] sm:[--q:3.75rem]" : "[--q:2.25rem] sm:[--q:3rem]";
   return (
-    <div data-timer-clear className={cn("grid grid-cols-[auto_auto] gap-x-4 gap-y-1 font-sans font-bold tabular-nums leading-tight", size)} aria-label={rows.map((r) => `${r.op ?? ""} ${r.value}`).join(" ")}>
+    <div
+      data-timer-clear
+      className={cn("grid grid-cols-[auto_auto] gap-x-4 gap-y-1 font-sans font-bold tabular-nums leading-tight", size)}
+      style={{ fontSize: `max(1.5rem, min(var(--q), calc((100cqh - 1rem) / ${(rows.length * 1.3).toFixed(2)})))` }}
+      aria-label={rows.map((r) => `${r.op ?? ""} ${r.value}`).join(" ")}>
       {rows.map((row, i) => (
         <div key={i} className="contents" aria-hidden>
           <span className="text-left text-muted-foreground">{row.op ?? ""}</span>
@@ -110,14 +118,16 @@ export function StackedQuestion({ rows }: { rows: StackRow[] }) {
 
 /** A single centred line for questions that are not plain column arithmetic. */
 export function TextQuestion({ text }: { text: string }) {
+  // `--q` is the size the screen width allows; a short question area can make it smaller (long text may take a few lines).
+  const long = text.length > 22;
   const size =
     text.length <= 9
-      ? "font-sans text-6xl font-bold tabular-nums sm:text-7xl"
-      : text.length <= 22
-        ? "font-sans text-4xl font-bold tabular-nums sm:text-5xl"
-        : "text-balance text-2xl font-medium leading-snug sm:text-3xl";
+      ? "font-sans font-bold tabular-nums leading-tight [--q:3.75rem] sm:[--q:4.5rem]"
+      : !long
+        ? "font-sans font-bold tabular-nums leading-tight [--q:2.25rem] sm:[--q:3rem]"
+        : "text-balance font-medium leading-snug [--q:1.5rem] sm:[--q:1.875rem]";
   return (
-    <p data-timer-clear className={cn("max-w-2xl text-center", size)}>
+    <p data-timer-clear className={cn("max-w-2xl text-center", size)} style={{ fontSize: `max(1.25rem, min(var(--q), ${long ? "22cqh" : "60cqh"}))` }}>
       {text}
     </p>
   );
