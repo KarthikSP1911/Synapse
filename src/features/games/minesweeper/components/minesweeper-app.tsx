@@ -14,7 +14,8 @@ import { chord, flagsLeft, LEVEL_CONFIG, LEVELS, newGame, reveal, toggleFlag, ty
 import { emptyStats, formatTime, loadMinesweeperStats, recordResult, type Stats } from "@/features/games/minesweeper/lib/stats";
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 
-const LONG_PRESS_MS = 400;
+/** How long a tap waits for a second one: a double tap flags, a single tap opens. */
+const DOUBLE_TAP_MS = 250;
 const nowMs = (): number => Date.now();
 /** Number colours, 1 to 8. */
 const NUMBER_COLOURS = ["", "text-sky-400", "text-emerald-400", "text-rose-400", "text-indigo-400", "text-amber-500", "text-teal-400", "text-foreground", "text-muted-foreground"];
@@ -40,7 +41,10 @@ function validateSaved(raw: unknown): Saved | null {
   return { game, elapsedMs };
 }
 
-/** Minesweeper: tap to open, flag mode (or long-press / right-click) to flag, tap a satisfied number to open its neighbours. */
+/**
+ * Minesweeper: tap to open, double-tap (or right-click, or flag mode) to flag, tap a satisfied number to open its neighbours.
+ * On touch a tap on a closed square waits `DOUBLE_TAP_MS` to see whether a second follows; with a mouse, a click opens at once.
+ */
 export default function MinesweeperApp() {
   const store = useLocalStore();
   const [view, setView] = useState<"setup" | "playing">("setup");
@@ -53,7 +57,10 @@ export default function MinesweeperApp() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const startedAt = useRef<number | null>(null);
   const recorded = useRef(false);
-  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false });
+  // The board as of the latest move, for taps that act after a delay (a render's `game` could be a move behind by then).
+  const gameRef = useRef(game);
+  const pendingTap = useRef<{ index: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const pointerType = useRef<string>("mouse");
 
   usePlayFocus(view === "playing");
 
@@ -95,14 +102,26 @@ export default function MinesweeperApp() {
     [store]
   );
 
+  useEffect(() => {
+    gameRef.current = game;
+  }, [game]);
+  const clearPendingTap = () => {
+    if (pendingTap.current) clearTimeout(pendingTap.current.timer);
+    pendingTap.current = null;
+  };
+  useEffect(() => clearPendingTap, []);
+
   const apply = (next: Game) => {
-    if (next === game) return;
-    if (game.status === "ready" && next.status === "playing") startedAt.current = nowMs();
+    const prev = gameRef.current;
+    if (next === prev) return;
+    if (prev.status === "ready" && next.status === "playing") startedAt.current = nowMs();
+    gameRef.current = next;
     setGame(next);
     finish(next);
   };
 
   const start = (lvl: Level) => {
+    clearPendingTap();
     setView("playing");
     setLevel(lvl);
     setGame(newGame(lvl));
@@ -113,6 +132,7 @@ export default function MinesweeperApp() {
   };
 
   const resume = (from: Saved) => {
+    clearPendingTap();
     setLevel(from.game.level);
     setGame(from.game);
     setElapsed(from.elapsedMs);
@@ -125,28 +145,42 @@ export default function MinesweeperApp() {
   };
 
   const exit = () => {
+    clearPendingTap();
     const next = inProgress ? { game, elapsedMs: playedMs() } : null;
     if (store && next) saveGame<Saved>(store, SAVE_NAME, next);
     setSaved(next);
     setView("setup");
   };
 
-  const tap = (i: number) => {
-    const cell = game.cells[i];
-    if (flagMode && !cell.revealed) return apply(toggleFlag(game, i));
-    apply(cell.revealed ? chord(game, i) : reveal(game, i));
+  /** What a single tap does: flag in flag mode, otherwise open the square, or its neighbours if it is an open number. */
+  const tapNow = (i: number) => {
+    const g = gameRef.current;
+    const cell = g.cells[i];
+    if (flagMode && !cell.revealed) return apply(toggleFlag(g, i));
+    apply(cell.revealed ? chord(g, i) : reveal(g, i));
   };
 
-  const down = (i: number) => {
-    press.current.fired = false;
-    press.current.timer = setTimeout(() => {
-      press.current.fired = true;
-      apply(toggleFlag(game, i));
-    }, LONG_PRESS_MS);
-  };
-  const up = () => {
-    if (press.current.timer) clearTimeout(press.current.timer);
-    press.current.timer = null;
+  const tap = (i: number) => {
+    const pending = pendingTap.current;
+    if (pending) {
+      clearPendingTap();
+      // The second tap on the same square: flag (or unflag) it.
+      if (pending.index === i) {
+        if (!gameRef.current.cells[i].revealed) apply(toggleFlag(gameRef.current, i));
+        return;
+      }
+      // A tap somewhere else: the first square's tap was a single one, so it happens now, before this one.
+      tapNow(pending.index);
+    }
+    // Only a closed square, tapped on a touch screen outside flag mode, needs to wait for a possible second tap.
+    if (gameRef.current.cells[i].revealed || flagMode || pointerType.current === "mouse") return tapNow(i);
+    pendingTap.current = {
+      index: i,
+      timer: setTimeout(() => {
+        pendingTap.current = null;
+        tapNow(i);
+      }, DOUBLE_TAP_MS),
+    };
   };
 
   const over = game.status === "won" || game.status === "lost";
@@ -172,7 +206,7 @@ export default function MinesweeperApp() {
           rules={
             <>
               <p>Tap to open a square. Numbers count mines in the 8 around it. Open every safe square to win.</p>
-              <p>The first tap is safe. Long-press or right-click to flag. Tap a fully flagged number to open its neighbours.</p>
+              <p>The first tap is safe. Double-tap or right-click to flag. Tap a fully flagged number to open its neighbours.</p>
             </>
           }
           startLabel={`Start ${config.label} game`}
@@ -251,21 +285,14 @@ export default function MinesweeperApp() {
                 role="gridcell"
                 aria-label={cell.revealed ? (cell.adjacent ? `${cell.adjacent}` : "empty") : cell.flagged ? "flag" : "closed"}
                 disabled={over && !cell.revealed}
-                onClick={() => {
-                  if (press.current.fired) {
-                    press.current.fired = false;
-                    return;
-                  }
-                  tap(i);
-                }}
+                onClick={() => tap(i)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   apply(toggleFlag(game, i));
                 }}
-                onPointerDown={() => !cell.revealed && down(i)}
-                onPointerUp={up}
-                onPointerLeave={up}
-                onPointerCancel={up}
+                onPointerDown={(e) => {
+                  pointerType.current = e.pointerType;
+                }}
                 className={cn(
                   "flex items-center justify-center overflow-hidden font-bold leading-none",
                   // Closed squares are raised and lighter, opened ones sunk to the page colour, so a first tap's opening reads at a glance.
