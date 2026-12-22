@@ -21,3 +21,17 @@ export function usePlayFocus(active: boolean, mediaQuery?: string) {
     };
   }, [active, mediaQuery]);
 }
+
+/**
+ * While `active`, the page behind a full-screen view cannot scroll (see "scroll-lock" in globals.css), so a wheel or
+ * swipe over a screen that fits never moves anything. Unlike `usePlayFocus` it leaves the chrome where it is, so
+ * nothing under the view moves either.
+ */
+export function useScrollLock(active = true) {
+  useEffect(() => {
+    if (!active) return;
+    const root = document.documentElement;
+    root.classList.add("scroll-lock");
+    return () => root.classList.remove("scroll-lock");
+  }, [active]);
+}

@@ -4,44 +4,84 @@ import { useEffect, useState } from "react";
 
 const SHOW_MS = 1600;
 
-const GLASS = "M26 18H74C74 42 58 48 58 60C58 72 74 78 74 102H26C26 78 42 72 42 60C42 48 26 42 26 18Z";
-const SAND = "#ffc9a3";
+// Two round bulbs meeting at a thin neck. The outline is the same turned upside down, so the flip lines up with the start.
+const GLASS =
+  "M32 18H68C80 22 82 40 70 50C63 55 54 57 53 60C54 63 63 65 70 70C82 80 80 98 68 102H32C20 98 18 80 30 70C37 65 46 63 47 60C46 57 37 55 30 50C18 40 20 22 32 18Z";
+const GLASS_FILL = "#c6f68f";
+const GLASS_EDGE = "#8bcf4f";
+const CAP_FACE = "#b2ef62";
+const CAP_RING = "#8fd544";
+const CAP_SIDE = "#2c4211";
+const SAND = "#ffd3b6";
 const SAND_TOP = "#ff7a14";
 
-/** A cartoon hourglass that rocks, drains, then flips. Both halves are the same shape, so the flip lines up with the start. */
+/**
+ * One end cap: a lime disc seen from a little above, so its lit face is on the screen's upper side and its dark
+ * rim shows underneath. `flip` draws it the other way up (lit face at the bottom), which is how it must look in the
+ * glass's own frame once the glass has turned over.
+ */
+function Cap({ cy, flip }: { cy: number; flip?: boolean }) {
+  const face = flip ? cy + 2.5 : cy - 2.5;
+  const rim = flip ? cy - 2.5 : cy + 2.5;
+  return (
+    <g>
+      <ellipse cx="50" cy={rim} rx="38" ry="7" fill={CAP_SIDE} />
+      <rect x="12" y={cy - 2.5} width="76" height="5" fill={CAP_SIDE} />
+      <ellipse cx="50" cy={face} rx="38" ry="7" fill={CAP_FACE} />
+      <ellipse cx="50" cy={face} rx="25" ry="3.8" fill="none" stroke={CAP_RING} strokeWidth="1.6" />
+    </g>
+  );
+}
+
+/**
+ * A cartoon hourglass that rocks on a tilt, drains, then flips. The glass and sand are the same turned upside down;
+ * the caps swap to their flipped drawing while the glass lies on its side (`hg-face-*`), so the loop has no seam.
+ * The shine and the swoosh stay put outside the turning glass, as light and motion lines would.
+ */
 function Hourglass() {
   return (
-    <svg viewBox="0 0 100 124" className="h-48 w-40 overflow-visible" aria-hidden>
+    <svg viewBox="0 0 100 124" className="h-52 w-44 overflow-visible" aria-hidden>
       <defs>
         <clipPath id="hg-glass"><path d={GLASS} /></clipPath>
         <clipPath id="hg-upper"><rect x="0" y="0" width="100" height="60" /></clipPath>
         <clipPath id="hg-lower"><rect x="0" y="60" width="100" height="64" /></clipPath>
       </defs>
-      <ellipse className="hg-shadow" cx="50" cy="118" rx="32" ry="4.5" fill="#000" />
+      <ellipse className="hg-shadow" cx="48" cy="121" rx="30" ry="4" fill="#000" />
       <g className="hg-rock">
         <g className="hg-spin">
-          <path d={GLASS} fill="#c8f98e" />
+          <path d={GLASS} fill={GLASS_FILL} />
           <g clipPath="url(#hg-glass)">
             <g clipPath="url(#hg-upper)">
               <g className="hg-top">
                 <rect x="0" y="18" width="100" height="42" fill={SAND} />
-                <rect x="0" y="18" width="100" height="8" fill={SAND_TOP} />
+                <rect x="0" y="18" width="100" height="9" fill={SAND_TOP} />
               </g>
             </g>
             <g clipPath="url(#hg-lower)">
               <g className="hg-bottom">
-                <rect x="0" y="60" width="100" height="44" fill={SAND} />
-                <rect x="0" y="60" width="100" height="8" fill={SAND_TOP} />
+                <rect x="0" y="60" width="100" height="42" fill={SAND} />
+                <rect x="0" y="60" width="100" height="9" fill={SAND_TOP} />
               </g>
             </g>
-            <rect className="hg-stream" x="49" y="52" width="2.4" height="52" fill={SAND_TOP} />
-            <ellipse cx="38" cy="30" rx="5" ry="8" fill="#fff" fillOpacity="0.6" transform="rotate(12 38 30)" />
+            <rect className="hg-stream" x="49" y="54" width="2.2" height="48" fill={SAND_TOP} />
+            {/* The far wall of the glass, a shade darker, gives the bulbs some roundness. */}
+            <path d="M70 20C86 30 84 46 66 54L66 66C84 74 86 90 70 100H100V20Z" fill="#000" fillOpacity="0.07" />
           </g>
-          <path d={GLASS} fill="none" stroke="#5f8f2f" strokeWidth="4" strokeLinejoin="round" />
-          <rect x="18" y="8" width="64" height="11" rx="5.5" fill="#a6e84a" stroke="#3f6212" strokeWidth="3" />
-          <rect x="18" y="101" width="64" height="11" rx="5.5" fill="#a6e84a" stroke="#3f6212" strokeWidth="3" />
-          <path className="hg-swoosh" d="M14 40C4 56 6 78 20 92" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+          <path d={GLASS} fill="none" stroke={GLASS_EDGE} strokeWidth="3" strokeLinejoin="round" />
+          <g className="hg-face-a">
+            <Cap cy={16} />
+            <Cap cy={104} />
+          </g>
+          <g className="hg-face-b">
+            <Cap cy={16} flip />
+            <Cap cy={104} flip />
+          </g>
         </g>
+        <g className="hg-shine">
+          <ellipse cx="38" cy="32" rx="5.5" ry="4" fill="#fff" fillOpacity="0.75" transform="rotate(-28 38 32)" />
+          <path d="M44 80l4 4M48 80l-4 4" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+        <path className="hg-swoosh" d="M22 66C10 70 6 80 14 86C20 90 34 90 44 88" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -81,7 +121,7 @@ export function ResultReveal({ id, children }: { id: string; children: React.Rea
   if (ready) return <>{children}</>;
   return (
     <div className="grid min-h-[70dvh] place-items-center" role="status" aria-live="polite">
-      <div className="flex flex-col items-center gap-6">
+      <div className="flex flex-col items-center gap-14">
         <Hourglass />
         <p className="text-lg font-semibold tracking-tight text-grade-pace">
           Calculating result

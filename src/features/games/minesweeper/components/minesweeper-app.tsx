@@ -12,11 +12,33 @@ import { RecordBanner } from "@/features/games/shared/components/result-parts";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { chord, flagsLeft, LEVEL_CONFIG, LEVELS, newGame, reveal, toggleFlag, type Game, type Level } from "@/features/games/minesweeper/lib/engine";
 import { emptyStats, formatTime, loadMinesweeperStats, recordResult, type Stats } from "@/features/games/minesweeper/lib/stats";
+import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 
 const LONG_PRESS_MS = 400;
 const nowMs = (): number => Date.now();
 /** Number colours, 1 to 8. */
 const NUMBER_COLOURS = ["", "text-sky-400", "text-emerald-400", "text-rose-400", "text-indigo-400", "text-amber-500", "text-teal-400", "text-foreground", "text-muted-foreground"];
+
+/** A board in progress, as saved for "Save & exit", with the time played so far. */
+interface Saved {
+  game: Game;
+  elapsedMs: number;
+}
+const SAVE_NAME = "minesweeper";
+const isBool = (v: unknown): v is boolean => typeof v === "boolean";
+
+function validateSaved(raw: unknown): Saved | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { game, elapsedMs } = raw as Partial<Saved>;
+  if (!game || typeof elapsedMs !== "number" || !Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
+  const config = LEVEL_CONFIG[game.level];
+  if (!LEVELS.includes(game.level) || !config || game.status !== "playing") return null;
+  if (game.rows !== config.rows || game.cols !== config.cols || game.mines !== config.mines || game.exploded !== null) return null;
+  if (!Array.isArray(game.cells) || game.cells.length !== config.rows * config.cols) return null;
+  const cellsOk = game.cells.every((c) => c && isBool(c.mine) && isBool(c.revealed) && isBool(c.flagged) && Number.isInteger(c.adjacent) && c.adjacent >= 0 && c.adjacent <= 8);
+  if (!cellsOk || game.cells.filter((c) => c.mine).length !== config.mines) return null;
+  return { game, elapsedMs };
+}
 
 /** Minesweeper: tap to open, flag mode (or long-press / right-click) to flag, tap a satisfied number to open its neighbours. */
 export default function MinesweeperApp() {
@@ -28,6 +50,7 @@ export default function MinesweeperApp() {
   const [elapsed, setElapsed] = useState(0);
   const [stats, setStats] = useState<Stats>(emptyStats);
   const [newBest, setNewBest] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const startedAt = useRef<number | null>(null);
   const recorded = useRef(false);
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false });
@@ -36,9 +59,21 @@ export default function MinesweeperApp() {
 
   useEffect(() => {
     if (!store) return;
-    const timer = setTimeout(() => setStats(loadMinesweeperStats(store)), 0);
+    const timer = setTimeout(() => {
+      setStats(loadMinesweeperStats(store));
+      setSaved(loadSavedGame(store, SAVE_NAME, validateSaved));
+    }, 0);
     return () => clearTimeout(timer);
   }, [store]);
+
+  // The board in progress is kept after every move, so Back (or closing the tab) can pick it up later. A finished one is not.
+  const inProgress = game.status === "playing";
+  const playedMs = () => (startedAt.current === null ? 0 : nowMs() - startedAt.current);
+  useEffect(() => {
+    if (!store || view !== "playing") return;
+    if (game.status === "playing") saveGame<Saved>(store, SAVE_NAME, { game, elapsedMs: startedAt.current === null ? 0 : nowMs() - startedAt.current });
+    else clearSavedGame(store, SAVE_NAME);
+  }, [store, view, game]);
 
   // The clock runs from the first tap until the game ends.
   useEffect(() => {
@@ -75,6 +110,25 @@ export default function MinesweeperApp() {
     setNewBest(false);
     startedAt.current = null;
     recorded.current = false;
+  };
+
+  const resume = (from: Saved) => {
+    setLevel(from.game.level);
+    setGame(from.game);
+    setElapsed(from.elapsedMs);
+    setNewBest(false);
+    setFlagMode(false);
+    // The clock carries on from the time already played.
+    startedAt.current = nowMs() - from.elapsedMs;
+    recorded.current = false;
+    setView("playing");
+  };
+
+  const exit = () => {
+    const next = inProgress ? { game, elapsedMs: playedMs() } : null;
+    if (store && next) saveGame<Saved>(store, SAVE_NAME, next);
+    setSaved(next);
+    setView("setup");
   };
 
   const tap = (i: number) => {
@@ -125,6 +179,7 @@ export default function MinesweeperApp() {
           changed={level !== "beginner"}
           onReset={() => setLevel("beginner")}
           onStart={() => start(level)}
+          onResume={saved ? () => resume(saved) : undefined}
         />
       </Page>
     );
@@ -147,7 +202,7 @@ export default function MinesweeperApp() {
             <p className="font-label text-xs font-semibold uppercase tracking-wider text-muted-foreground">{config.label}</p>
           )
         }
-        onBack={() => setView("setup")}
+        onBack={exit}
         onPlayAgain={() => start(level)}
       />
     );
@@ -156,8 +211,8 @@ export default function MinesweeperApp() {
   return (
     <div className="container play-screen touch-none flex flex-col gap-2 py-3 sm:py-4">
       <div className="flex items-center justify-between gap-2">
-        <Button size="sm" variant="ghost" onClick={() => setView("setup")}>
-          <ArrowLeft /> Back
+        <Button size="sm" variant="ghost" onClick={exit}>
+          <ArrowLeft /> {inProgress ? "Save & exit" : "Back"}
         </Button>
         <span className="font-display text-xl uppercase tracking-wide">{config.label}</span>
         <Button size="sm" variant="ghost" onClick={() => start(level)}>
@@ -213,9 +268,8 @@ export default function MinesweeperApp() {
                 onPointerCancel={up}
                 className={cn(
                   "flex items-center justify-center overflow-hidden font-bold leading-none",
-                  cell.revealed ? "bg-card" : "bg-secondary hover:bg-accent",
-                  cell.revealed && cell.mine && game.exploded === i && "bg-destructive/40",
-                  bad && "bg-destructive/30"
+                  // Closed squares are raised and lighter, opened ones sunk to the page colour, so a first tap's opening reads at a glance.
+                  bad ? "bg-destructive/30" : cell.revealed && cell.mine && game.exploded === i ? "bg-destructive/40" : cell.revealed ? "ms-open" : "ms-closed"
                 )}
               >
                 {cell.revealed ? (cell.mine ? "💣" : cell.adjacent > 0 ? <span className={NUMBER_COLOURS[cell.adjacent]}>{cell.adjacent}</span> : null) : cell.flagged ? "🚩" : null}

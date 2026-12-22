@@ -398,16 +398,17 @@
 }
 
 /*
-  "Calculating result…" hourglass (see ResultReveal), drawn like a cartoon: lime glass, orange and peach sand, a tilt
-  that rocks, a white swoosh and a shadow. One 1.6 s cycle: the top bulb drains while the bottom fills, then the glass
-  flips. The flipped glass looks exactly like the start, so the loop has no seam.
+  "Calculating result…" hourglass (see ResultReveal), drawn like a cartoon: round lime bulbs, lime disc caps with dark
+  rims, orange and peach sand, a tilt that rocks, a white swoosh and a shadow. One 1.6 s cycle: the top bulb drains
+  while the bottom fills, then the glass flips. The flipped glass looks exactly like the start, so the loop has no
+  seam: the caps change to their upside-down drawing at 81%, the moment the turning glass lies on its side.
 */
 @keyframes hg-top {
   0% { transform: translateY(0); }
-  68%, 100% { transform: translateY(44px); }
+  68%, 100% { transform: translateY(42px); }
 }
 @keyframes hg-bottom {
-  0% { transform: translateY(44px); }
+  0% { transform: translateY(42px); }
   68%, 100% { transform: translateY(0); }
 }
 @keyframes hg-stream {
@@ -419,17 +420,29 @@
   0%, 70% { transform: rotate(0deg); }
   92%, 100% { transform: rotate(180deg); }
 }
+@keyframes hg-face-a {
+  0%, 80.99% { opacity: 1; }
+  81%, 100% { opacity: 0; }
+}
+@keyframes hg-face-b {
+  0%, 80.99% { opacity: 0; }
+  81%, 100% { opacity: 1; }
+}
+@keyframes hg-shine {
+  0%, 68%, 96%, 100% { opacity: 1; }
+  74%, 90% { opacity: 0; }
+}
 @keyframes hg-rock {
-  from { transform: rotate(5deg); }
-  to { transform: rotate(17deg); }
+  from { transform: rotate(10deg); }
+  to { transform: rotate(22deg); }
 }
 @keyframes hg-swoosh {
   0%, 66%, 94%, 100% { opacity: 0; }
   76%, 86% { opacity: 1; }
 }
 @keyframes hg-shadow {
-  from { transform: scaleX(1); opacity: 0.35; }
-  to { transform: scaleX(0.8); opacity: 0.22; }
+  from { transform: scaleX(1); opacity: 0.4; }
+  to { transform: scaleX(0.82); opacity: 0.25; }
 }
 @keyframes hg-dot {
   0%, 80%, 100% { opacity: 0.25; }
@@ -440,16 +453,46 @@
 .hg-top { animation: hg-top 1.6s linear infinite; }
 .hg-bottom { animation: hg-bottom 1.6s linear infinite; }
 .hg-stream { animation: hg-stream 1.6s linear infinite; }
+.hg-face-a { animation: hg-face-a 1.6s linear infinite; }
+.hg-face-b { animation: hg-face-b 1.6s linear infinite; }
+.hg-shine { animation: hg-shine 1.6s linear infinite; }
 .hg-swoosh { animation: hg-swoosh 1.6s linear infinite; }
-.hg-shadow { animation: hg-shadow 0.8s ease-in-out infinite alternate; transform-origin: 50px 118px; }
+.hg-shadow { animation: hg-shadow 0.8s ease-in-out infinite alternate; transform-origin: 48px 121px; }
 .hg-dot { animation: hg-dot 1.2s ease-in-out infinite; }
 .hg-dot:nth-child(2) { animation-delay: 0.2s; }
 .hg-dot:nth-child(3) { animation-delay: 0.4s; }
 @media (prefers-reduced-motion: reduce) {
-  .hg-rock, .hg-spin, .hg-top, .hg-bottom, .hg-stream, .hg-swoosh, .hg-shadow, .hg-dot { animation: none; }
-  .hg-rock { transform: rotate(12deg); }
-  .hg-top, .hg-bottom { transform: translateY(22px); }
-  .hg-swoosh { opacity: 0; }
+  .hg-rock, .hg-spin, .hg-top, .hg-bottom, .hg-stream, .hg-face-a, .hg-face-b, .hg-shine, .hg-swoosh, .hg-shadow, .hg-dot { animation: none; }
+  .hg-rock { transform: rotate(16deg); }
+  .hg-top, .hg-bottom { transform: translateY(21px); }
+  .hg-face-b, .hg-swoosh { opacity: 0; }
+}
+
+/*
+  Minesweeper squares (see MinesweeperApp). A closed square is a raised tile, lighter than the board with a lit top
+  edge; an opened one is flat and sunk to the page colour. The two must read apart at a glance, also in light mode.
+*/
+:root {
+  --ms-closed: #aeb2ba;
+  --ms-closed-hover: #a2a6af;
+  --ms-open: #eceef1;
+}
+.dark {
+  --ms-closed: #474747;
+  --ms-closed-hover: #525252;
+  --ms-open: #171717;
+}
+.ms-closed {
+  background: var(--ms-closed);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -2px 0 rgb(0 0 0 / 0.28);
+}
+@media (hover: hover) {
+  .ms-closed:hover:not(:disabled) {
+    background: var(--ms-closed-hover);
+  }
+}
+.ms-open {
+  background: var(--ms-open);
 }
 
 /* The 3, 2, 1, GO countdown (see CountdownDisplay): the number slams in, a ring pulses out, GO! pops with a tilt. */
@@ -511,7 +554,9 @@
   the sticky header (3.5rem + its border + the top inset); the tab bar is phone-only, so it is never part of the sum.
 */
 html.play-focus,
-html.play-focus body {
+html.play-focus body,
+html.scroll-lock,
+html.scroll-lock body {
   overflow: hidden;
   overscroll-behavior: none;
 }
