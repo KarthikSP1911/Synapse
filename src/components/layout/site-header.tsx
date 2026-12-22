@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesColumn, Grid3x3, Settings, Target, UserRound } from "lucide-react";
+import { ChartNoAxesColumn, Grid3x3, LayoutGrid, Settings, Target, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavActive } from "@/lib/nav";
 import { Wordmark } from "@/components/layout/logo-mark";
 import { ConnectionBadge } from "@/features/offline/components/connection-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar } from "@/features/profile/components/avatar";
+import { AppMenu, type MenuProfile } from "@/components/layout/app-menu";
 
 /**
  * `prefetch: true` fetches the whole page ahead, so the tab opens at once. Only for pages that are cheap to render;
@@ -139,9 +141,10 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
 }
 
 /** Left sidebar for tablets and desktops: logo, the main links with their icons, and the visitor at the bottom. Phones use the tab bar instead. */
-export function SideNav({ viewer, avatar }: { viewer: "user" | "guest" | null; avatar?: string }) {
+export function SideNav({ viewer, avatar, profile = null }: { viewer: "user" | "guest" | null; avatar?: string; profile?: MenuProfile | null }) {
   const pathname = usePathname();
-  if (!showsMobileNav(pathname, viewer)) return null;
+  const [menu, setMenu] = useState(false);
+  if (!showsMobileNav(pathname, viewer) || viewer === null) return null;
   const profileActive = pathname.startsWith("/profile");
 
   return (
@@ -171,7 +174,18 @@ export function SideNav({ viewer, avatar }: { viewer: "user" | "guest" | null; a
             </Link>
           );
         })}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={menu}
+          onClick={() => setMenu(true)}
+          className="flex h-11 items-center gap-3 rounded-xl border-2 border-transparent px-3.5 font-label text-[13px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-card [@media(hover:hover)]:hover:text-foreground"
+        >
+          <LayoutGrid className="size-[18px] shrink-0" aria-hidden />
+          Menu
+        </button>
       </nav>
+      {menu && <AppMenu viewer={viewer} profile={profile} onClose={() => setMenu(false)} />}
       <div className="space-y-2 px-3 pt-3">
         <ConnectionBadge />
         <Link
@@ -196,9 +210,10 @@ export function SideNav({ viewer, avatar }: { viewer: "user" | "guest" | null; a
 }
 
 /** Bottom tab bar for phones, in the style of a native app: an icon over a label, with a pill behind the current one. */
-export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
+export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest" | null; profile?: MenuProfile | null }) {
   const pathname = usePathname();
-  if (!showsMobileNav(pathname, viewer)) return null;
+  const [menu, setMenu] = useState(false);
+  if (!showsMobileNav(pathname, viewer) || viewer === null) return null;
 
   return (
     <>
@@ -209,15 +224,16 @@ export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
-        <ul className="grid grid-cols-4" style={{ height: MOBILE_NAV_HEIGHT }}>
+        <ul className="grid grid-cols-5" style={{ height: MOBILE_NAV_HEIGHT }}>
           {links.map(({ href, label, icon: Icon, prefetch }) => {
-            const active = isNavActive(href, pathname);
+            const active = !menu && isNavActive(href, pathname);
             return (
               <li key={href}>
                 <Link
                   href={href}
                   prefetch={prefetch}
                   aria-current={active ? "page" : undefined}
+                  onClick={() => setMenu(false)}
                   className={cn(
                     "group flex h-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors",
                     active ? "font-semibold text-brand" : "font-medium text-muted-foreground has-[[data-pending]]:text-brand"
@@ -236,8 +252,24 @@ export function MobileNav({ viewer }: { viewer: "user" | "guest" | null }) {
               </li>
             );
           })}
+          <li>
+            {/* The menu opens over the page and the tab bar stays, so this same tab (now an ×) closes it. */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={menu}
+              onClick={() => setMenu((open) => !open)}
+              className={cn("group flex h-full w-full flex-col items-center justify-center gap-1 font-label text-[11px] transition-colors", menu ? "font-semibold text-brand" : "font-medium text-muted-foreground")}
+            >
+              <span className={cn("grid h-8 w-14 place-items-center rounded-xl transition-transform duration-200 group-active:scale-90", menu && "bg-brand text-brand-foreground")}>
+                {menu ? <X className="size-5" strokeWidth={2.6} /> : <LayoutGrid className="size-5" />}
+              </span>
+              Menu
+            </button>
+          </li>
         </ul>
       </nav>
+      {menu && <AppMenu viewer={viewer} profile={profile} onClose={() => setMenu(false)} />}
     </>
   );
 }
