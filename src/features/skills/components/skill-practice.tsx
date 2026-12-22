@@ -9,7 +9,7 @@ import { localFetchFor, playHref } from "@/features/offline/lib/local-store";
 import { useLocalStore } from "@/features/auth/components/viewer-provider";
 import { DEFAULT_SETTINGS, isSessionChoice, loadSettings, type Settings } from "@/features/settings/lib/settings";
 import { configFromState, initialSetupState, type SetupState } from "@/features/skills/lib/practice/setup-state";
-import { loadFocus, loadSkillSetup, saveFocus, saveSkillSetup } from "@/features/skills/lib/practice/skill-memory";
+import { loadFocus, loadSession, loadSkillSetup, saveFocus, saveSession, saveSkillSetup } from "@/features/skills/lib/practice/skill-memory";
 import { activePreset, applyPreset, isCustomized, presetRow, questionPoolSize, summarizeSkillSetup } from "@/features/skills/lib/practice/skill-presets";
 import { SKILL_META, exerciseLabel } from "@/features/skills/lib/meta";
 import { EXERCISE_TYPES, type Focus, type PracticeConfig, type Skill } from "@/features/skills/lib/types";
@@ -64,7 +64,7 @@ interface SessionPlan {
 
 /**
  * One skill's page: a preset row and the Start button, with the detailed options under Customize. The options are remembered per
- * skill on this device; the session length is not, because its starting point is the "Default session" in Settings.
+ * skill on this device; the session length is remembered once for every skill, starting from the "Default session" in Settings.
  * `/` only lists the skills.
  */
 export default function SkillPractice({ skill }: { skill: Skill }) {
@@ -93,8 +93,9 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
       setState(loadSkillSetup(skill, initialSetupState(loaded)));
       setFocus(loadFocus(skill));
       setSetupLoaded(true);
-      setSessionMode(loaded.defaultSession);
-      setKind(loaded.defaultSession.startsWith("timed:") ? "timed" : "count");
+      const session = loadSession(loaded.defaultSession);
+      setSessionMode(session);
+      setKind(session.startsWith("timed:") ? "timed" : "count");
     }, 0);
     return () => clearTimeout(timer);
   }, [skill]);
@@ -107,11 +108,18 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
     if (setupLoaded) saveFocus(skill, focus);
   }, [skill, setupLoaded, focus]);
 
+  /** A length the player picked: shown, and remembered for the next visit and the other skills. */
+  const pickSession = (value: string) => {
+    setSessionMode(value);
+    saveSession(value, settings.defaultSession);
+  };
+
   const switchKind = (next: "count" | "timed") => {
+    if (next === kind) return;
     setKind(next);
     const preferred = settings.defaultSession;
     const fits = next === "timed" ? preferred.startsWith("timed:") : !preferred.startsWith("timed:");
-    setSessionMode(fits && isSessionChoice(preferred) ? preferred : next === "count" ? "20" : "timed:60");
+    pickSession(fits && isSessionChoice(preferred) ? preferred : next === "count" ? "20" : "timed:60");
   };
 
   const built = useMemo(() => configFromState(skill, state), [skill, state]);
@@ -239,7 +247,7 @@ export default function SkillPractice({ skill }: { skill: Skill }) {
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label={kind === "count" ? "Number of questions" : "Duration"}>
                 {options.map(({ value, label }) => (
-                  <Chip key={value} active={sessionMode === value} onClick={() => setSessionMode(value)} className="gap-1">
+                  <Chip key={value} active={sessionMode === value} onClick={() => pickSession(value)} className="gap-1">
                     {value === "endless" && <InfinityIcon className="size-3.5" />}
                     {label}
                   </Chip>

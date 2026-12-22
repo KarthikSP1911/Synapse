@@ -1273,17 +1273,23 @@ html.scroll-lock body {
 */
 .result-hero {
   --result: var(--foreground);
+}
+/* The result screen and the "Calculating result…" wait before it (ResultReveal) both fill exactly the room the chrome leaves. */
+.result-hero,
+.result-wait {
   min-height: calc(100dvh - 3.5rem - 1px - env(safe-area-inset-top) - 3.75rem - 1px - env(safe-area-inset-bottom));
 }
 @media (width < 40rem), (height < 32rem) {
-  html.play-focus .result-hero {
+  html.play-focus .result-hero,
+  html.play-focus .result-wait {
     min-height: 100dvh;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
 @media (width >= 40rem) {
-  .result-hero {
+  .result-hero,
+  .result-wait {
     min-height: 100dvh;
   }
 }

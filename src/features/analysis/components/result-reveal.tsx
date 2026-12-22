@@ -46,6 +46,8 @@ function Hourglass() {
         <clipPath id="hg-upper"><rect x="0" y="0" width="100" height="60" /></clipPath>
         <clipPath id="hg-lower"><rect x="0" y="60" width="100" height="64" /></clipPath>
       </defs>
+      {/* The rest tilt (16°) leans the glass right of its base, so the whole drawing is shifted left to put the tilted glass, not its base, on the centre line. */}
+      <g transform="translate(-14 0)">
       <ellipse className="hg-shadow" cx="48" cy="121" rx="30" ry="4" fill="#000" />
       <g className="hg-rock">
         <g className="hg-spin">
@@ -82,6 +84,7 @@ function Hourglass() {
           <path d="M44 80l4 4M48 80l-4 4" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.6" strokeLinecap="round" />
         </g>
         <path className="hg-swoosh" d="M22 66C10 70 6 80 14 86C20 90 34 90 44 88" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" />
+      </g>
       </g>
     </svg>
   );
@@ -120,7 +123,7 @@ export function ResultReveal({ id, children }: { id: string; children: React.Rea
 
   if (ready) return <>{children}</>;
   return (
-    <div className="grid min-h-[70dvh] place-items-center" role="status" aria-live="polite">
+    <div className="result-wait grid place-items-center" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-14">
         <Hourglass />
         <p className="text-lg font-semibold tracking-tight text-grade-pace">
