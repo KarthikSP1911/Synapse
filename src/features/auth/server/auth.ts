@@ -225,7 +225,12 @@ export async function registerUser(email: string, password: string, timezone: un
 const BAD_LOGIN = "Incorrect email or password.";
 
 export async function verifyLogin(email: string, password: string, timezone: unknown): Promise<AuthResult> {
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  // Only the columns login needs, so a column added later (before its migration has run) cannot break logging in.
+  const [user] = await db
+    .select({ id: users.id, passwordHash: users.passwordHash, timezone: users.timezone })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
   // Hash against a decoy when the email is unknown, so response time does not reveal which emails exist.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await decoyHash()));
   if (!user || !valid) return { ok: false, error: BAD_LOGIN };
