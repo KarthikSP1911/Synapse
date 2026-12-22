@@ -82,16 +82,17 @@ async function AppFrame({ children }: { children: React.ReactNode }) {
   // The header only needs to know whether anyone is signed in or playing as a guest. If the database is
   // unreachable the page itself reports the problem; the shell should still render.
   const viewer = await getViewer().catch(() => null);
+  const profile = viewer?.kind === "user" ? { name: viewer.user.displayName ?? viewer.user.username ?? "Your profile", username: viewer.user.username, avatar: viewer.user.avatar } : null;
   const viewerInfo: ViewerInfo = viewer?.kind === "user" ? { kind: "user", userId: viewer.user.id } : viewer?.kind === "guest" ? { kind: "guest" } : { kind: null };
 
   return (
     <ViewerProvider viewer={viewerInfo}>
       <div className="flex min-h-dvh flex-1 flex-col sm:flex-row">
-        <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
+        <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} profile={profile} />
         <div className="flex min-w-0 flex-1 flex-col">
           <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
           <Main viewer={viewer?.kind ?? null}>{children}</Main>
-          <MobileNav viewer={viewer?.kind ?? null} />
+          <MobileNav viewer={viewer?.kind ?? null} profile={profile} />
         </div>
       </div>
       <InstallPrompt />
