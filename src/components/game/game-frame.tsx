@@ -99,7 +99,7 @@ export function GameHeader({
 export function StackedQuestion({ rows }: { rows: StackRow[] }) {
   const widest = Math.max(...rows.map((r) => r.value.length));
   // `--q` is the size the screen width allows; the height left for the question can make it smaller (each row is 1.25em tall).
-  const size = widest <= 3 ? "[--q:3.75rem] sm:[--q:4.5rem]" : widest <= 5 ? "[--q:3rem] sm:[--q:3.75rem]" : "[--q:2.25rem] sm:[--q:3rem]";
+  const size = widest <= 3 ? "[--q:3rem] sm:[--q:3.75rem]" : widest <= 5 ? "[--q:2.5rem] sm:[--q:3rem]" : "[--q:2rem] sm:[--q:2.5rem]";
   return (
     <div
       data-timer-clear
@@ -122,10 +122,10 @@ export function TextQuestion({ text }: { text: string }) {
   const long = text.length > 22;
   const size =
     text.length <= 9
-      ? "font-sans font-bold tabular-nums leading-tight [--q:3.75rem] sm:[--q:4.5rem]"
+      ? "font-sans font-bold tabular-nums leading-tight [--q:3rem] sm:[--q:3.75rem]"
       : !long
-        ? "font-sans font-bold tabular-nums leading-tight [--q:2.25rem] sm:[--q:3rem]"
-        : "text-balance font-medium leading-snug [--q:1.5rem] sm:[--q:1.875rem]";
+        ? "font-sans font-bold tabular-nums leading-tight [--q:2rem] sm:[--q:2.5rem]"
+        : "text-balance font-medium leading-snug [--q:1.375rem] sm:[--q:1.75rem]";
   return (
     <p data-timer-clear className={cn("max-w-2xl text-center", size)} style={{ fontSize: `max(1.25rem, min(var(--q), ${long ? "22cqh" : "60cqh"}))` }}>
       {text}
