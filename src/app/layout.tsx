@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Bebas_Neue, Geist_Mono, Montserrat, Nunito_Sans } from "next/font/google";
@@ -44,16 +45,17 @@ export const viewport: Viewport = {
  */
 const captureInstallPrompt = `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mathzInstallEvent=e;window.dispatchEvent(new Event("mathz:installable"))});`;
 
-export default async function RootLayout({
+/**
+ * The document itself is the same for everyone, so it is prerendered. Everything that depends on who is looking (the
+ * navigation, the viewer context every page reads, the device managers) needs the login cookie, so it renders inside
+ * <Suspense> in `AppFrame`. On a full page load that part streams in right after the shell; client navigations never
+ * re-render this layout, so they only wait for the page itself (whose own static shell is prefetched).
+ */
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // The header only needs to know whether anyone is signed in or playing as a guest. If the database is
-  // unreachable the page itself reports the problem; the shell should still render.
-  const viewer = await getViewer().catch(() => null);
-  const viewerInfo: ViewerInfo = viewer?.kind === "user" ? { kind: "user", userId: viewer.user.id } : viewer?.kind === "guest" ? { kind: "guest" } : { kind: null };
-
   return (
     <html lang="en" suppressHydrationWarning className={`${nunitoSans.variable} ${montserrat.variable} ${geistMono.variable} ${bebasNeue.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased flex flex-col">
@@ -67,23 +69,36 @@ export default async function RootLayout({
           >
             Skip to content
           </a>
-          <ViewerProvider viewer={viewerInfo}>
-            <div className="flex min-h-dvh flex-1 flex-col sm:flex-row">
-              <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
-                <Main viewer={viewer?.kind ?? null}>{children}</Main>
-                <MobileNav viewer={viewer?.kind ?? null} />
-              </div>
-            </div>
-            <InstallPrompt />
-            <ServiceWorkerRegister />
-            <SyncManager />
-            <WalletManager />
-            <FloatingTimer />
-          </ViewerProvider>
+          <Suspense fallback={<div className="min-h-dvh flex-1" />}>
+            <AppFrame>{children}</AppFrame>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
+  );
+}
+
+async function AppFrame({ children }: { children: React.ReactNode }) {
+  // The header only needs to know whether anyone is signed in or playing as a guest. If the database is
+  // unreachable the page itself reports the problem; the shell should still render.
+  const viewer = await getViewer().catch(() => null);
+  const viewerInfo: ViewerInfo = viewer?.kind === "user" ? { kind: "user", userId: viewer.user.id } : viewer?.kind === "guest" ? { kind: "guest" } : { kind: null };
+
+  return (
+    <ViewerProvider viewer={viewerInfo}>
+      <div className="flex min-h-dvh flex-1 flex-col sm:flex-row">
+        <SideNav viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <SiteHeader viewer={viewer?.kind ?? null} avatar={viewer?.kind === "user" ? viewer.user.avatar : undefined} />
+          <Main viewer={viewer?.kind ?? null}>{children}</Main>
+          <MobileNav viewer={viewer?.kind ?? null} />
+        </div>
+      </div>
+      <InstallPrompt />
+      <ServiceWorkerRegister />
+      <SyncManager />
+      <WalletManager />
+      <FloatingTimer />
+    </ViewerProvider>
   );
 }

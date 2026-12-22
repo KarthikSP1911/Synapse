@@ -5,8 +5,6 @@ import { db } from "@/db";
 import { questionStats } from "@/db/schema";
 import { getCurrentUser, unauthorized } from "@/features/auth/server/auth";
 
-export const dynamic = "force-dynamic";
-
 /** Caps the snapshot so a huge history cannot make the first load heavy. The most recently practised come first. */
 const MAX_STATS = 20000;
 

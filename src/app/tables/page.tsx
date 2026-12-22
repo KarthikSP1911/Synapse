@@ -7,8 +7,6 @@ import { cn } from "@/lib/utils";
 import { GuestGate } from "@/features/auth/components/guest-gate";
 import { requireViewer } from "@/features/auth/server/auth";
 
-export const dynamic = "force-dynamic";
-
 export const metadata = { title: "Tables" };
 
 const numbers = Array.from({ length: 20 }, (_, i) => i + 1);

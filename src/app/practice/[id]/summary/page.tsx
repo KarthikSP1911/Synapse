@@ -9,7 +9,6 @@ import { summaryHref } from "@/features/offline/lib/local-store";
 import { parseId } from "@/lib/validation";
 import { analysePractice, usualByType } from "@/features/analysis/lib/practice";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Session summary" };
 
 export default async function SummaryPage({ params }: { params: Promise<{ id: string }> }) {

@@ -7,7 +7,6 @@ import { requireViewer } from "@/features/auth/server/auth";
 import { RecoveryCodePanel } from "@/features/auth/components/recovery-forms";
 import { log } from "@/lib/logger";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Recovery code" };
 
 /** Make or replace the recovery code. Right after sign-up (`?welcome=1`) it is the first step, before the profile. */

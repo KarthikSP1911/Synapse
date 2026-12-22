@@ -6,7 +6,6 @@ import { SETTINGS_GROUPS, settingsGroup } from "@/features/settings/lib/groups";
 
 type Props = { params: Promise<{ group: string }> };
 
-export const dynamicParams = false;
 export const generateStaticParams = () => SETTINGS_GROUPS.map((group) => ({ group: group.id }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
