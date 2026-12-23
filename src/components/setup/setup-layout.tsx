@@ -107,7 +107,7 @@ export function SetupLayout({
         {footer}
         {note && <p className="text-center text-xs text-muted-foreground lg:hidden">{note}</p>}
         {/* On phones the Start button stays on screen above the tab bar. */}
-        <div className="sdk-start-bar -mx-5 border-t border-border bg-background/95 px-5 py-3 sm:-mx-6 sm:px-6 lg:hidden">{mobileAction ?? action}</div>
+        <div className="sdk-start-bar -mx-5 border-t border-border bg-background px-5 py-3 sm:-mx-6 sm:px-6 lg:hidden">{mobileAction ?? action}</div>
       </div>
 
       <aside className={cn("space-y-4 lg:sticky lg:top-20", !asideTop && "max-lg:hidden")} aria-label="Start">

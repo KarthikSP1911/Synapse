@@ -106,7 +106,7 @@ export function SiteHeader({ viewer, avatar }: { viewer: "user" | "guest" | null
   return (
     <>
     {hideOnPhone && <div data-chrome aria-hidden className="sm:hidden" style={{ height: "env(safe-area-inset-top)" }} />}
-    <header data-chrome className={cn("sticky top-0 z-50 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)]", showNav && "sm:hidden", hideOnPhone && "max-sm:hidden")}>
+    <header data-chrome className={cn("sticky top-0 z-50 border-b border-border bg-background pt-[env(safe-area-inset-top)]", showNav && "sm:hidden", hideOnPhone && "max-sm:hidden")}>
       <div className="container flex h-14 items-center justify-between gap-4">
         <Logo />
         <div className="flex items-center gap-1 sm:gap-3">
@@ -235,7 +235,7 @@ export function MobileNav({ viewer, profile = null }: { viewer: "user" | "guest"
       <nav
         data-chrome
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid grid-cols-5" style={{ height: MOBILE_NAV_HEIGHT }}>
           {links.map((link) => {
