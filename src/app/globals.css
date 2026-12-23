@@ -117,6 +117,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -199,6 +201,12 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* Charts take focus when tapped (for their keyboard tooltip); the tooltip already shows where you are, so no ring. */
+  .recharts-wrapper,
+  .recharts-wrapper :focus,
+  .recharts-wrapper :focus-visible {
+    outline: none;
   }
   /* Hide number-input spinners: the practice answer box is a big custom field. */
   input[type="number"]::-webkit-outer-spin-button,
