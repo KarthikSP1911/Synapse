@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, RefreshCw } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { CoinIcon, coinsLabel, formatCoins } from "@/features/rewards/components/coin-icon";
 import { useWallet } from "@/features/rewards/components/use-wallet";
 import { useViewerInfo } from "@/features/auth/components/viewer-provider";
@@ -519,6 +520,50 @@ function WalletSummary() {
   );
 }
 
+const subscribeOnline = (onChange: () => void) => {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+};
+
+/** Waits at most this long for the service worker to look for a new version before reloading anyway. */
+const UPDATE_CHECK_MS = 4000;
+
+/**
+ * Reload: the installed app has no pull-to-refresh, so this is the way to pick up a new version. It asks the
+ * service worker to check for one first (a new worker takes over at once, see `public/sw.js`), then reloads.
+ * Practice not yet uploaded is kept on the device, so reloading loses nothing.
+ */
+function ReloadRow() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const [busy, setBusy] = useState(false);
+  const reload = async () => {
+    setBusy(true);
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await Promise.race([registration?.update(), new Promise((resolve) => setTimeout(resolve, UPDATE_CHECK_MS))]);
+    } catch {
+      // No worker or the check failed: a plain reload still fetches the newest pages.
+    }
+    window.location.reload();
+  };
+  return (
+    <li className="flex items-center gap-4 px-0 py-4 sm:px-4">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium max-sm:text-[17px]">Check for updates</span>
+        <span className="mt-1 block truncate text-sm text-muted-foreground">{online ? "Reload to get the newest version." : "You're offline. Connect to update."}</span>
+      </span>
+      <Button variant="outline" size="sm" onClick={reload} disabled={busy || !online}>
+        <RefreshCw className={cn(busy && "animate-spin")} aria-hidden />
+        {busy ? "Reloading…" : "Reload"}
+      </Button>
+    </li>
+  );
+}
+
 /** `/settings`: the groups as a list, like a native settings screen. Each row opens that group's page. */
 export default function SettingsMenu() {
   const viewer = useViewerInfo();
@@ -537,6 +582,9 @@ export default function SettingsMenu() {
         <MenuRow href="/rewards" title="Wallet" summary={<WalletSummary />} />
         {/* Known from the server-rendered layout, so the row is there from the first paint and never pops in. */}
         {viewer.kind === "user" && <MenuRow href="/profile/recovery" title="Recovery code" summary="Resets a forgotten password, no email needed." />}
+      </MenuSection>
+      <MenuSection label="Updates">
+        <ReloadRow />
       </MenuSection>
     </div>
   );
