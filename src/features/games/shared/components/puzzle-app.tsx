@@ -18,6 +18,7 @@ import { markTutorialSeen, tutorialSeen } from "@/features/games/shared/lib/tuto
 import { sameValue } from "@/lib/same-value";
 import type { PuzzleRecord } from "@/features/games/shared/lib/puzzle-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 /** The difficulty a game opens with until the player picks another. */
 const DEFAULT_DIFFICULTY: Difficulty = "easy";
@@ -170,6 +171,9 @@ export default function PuzzleApp<G extends PuzzleGame, S, D extends PuzzleRecor
       setView("tutorial");
     } else begin(difficulty);
   }, [saved, begin, difficulty, kit.tutorialId]);
+
+  // In the tutorial, the phone's back returns to the setup screen (the board has its own back, see the play screens).
+  usePhoneBack(view === "tutorial" ? () => setView("setup") : null);
 
   const openTutorial = useCallback(() => {
     setAfterTutorial("setup");

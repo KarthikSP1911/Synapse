@@ -39,6 +39,7 @@ import { deliverHint } from "@/features/games/patches/lib/hints";
 import type { DraftCheck } from "@/features/games/patches/lib/rules";
 import type { GameState, PatchesSettings } from "@/features/games/patches/lib/types";
 import { DIFFICULTIES } from "@/features/games/patches/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Dialog = "restart" | "new" | null;
 
@@ -108,6 +109,8 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   const endedRef = useRef(false);
   // The latest state, updated as soon as a change is made: a gesture can deliver several changes before React renders.
   const latest = useRef(initial);
+  // The phone's back leaves the board like the Back button: the game is saved to resume.
+  usePhoneBack(() => onLeave(latest.current));
   const scope = puzzleHintScope("patches", game);
   const paid = usePaidHint({ chargeScope: scope, cooldownScope: scope });
 
