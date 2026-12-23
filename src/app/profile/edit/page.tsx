@@ -29,6 +29,7 @@ export default async function EditProfilePage({ searchParams }: { searchParams: 
           username: user.username ?? "",
           displayName: user.displayName ?? "",
           avatar: user.avatar,
+          banner: user.banner,
           bio: user.bio ?? "",
           location: user.location ?? "",
           goal: user.goal ?? "",

@@ -8,7 +8,7 @@ import { SetupScreen } from "@/features/games/sprintduel/components/setup-screen
 import { SummaryScreen, type SprintResult } from "@/features/games/sprintduel/components/summary-screen";
 import { expectedScore, performance, score, type MatchSeconds } from "@/features/games/sprintduel/lib/engine";
 import { levelFor } from "@/features/games/sprintduel/lib/questions";
-import { loadSeconds, loadStats, recordMatch, saveSeconds, type SprintStats } from "@/features/games/sprintduel/lib/storage";
+import { loadSeconds, loadStats, loadTimes, recordMatch, recordTimes, saveSeconds, type SprintStats } from "@/features/games/sprintduel/lib/storage";
 import { INITIAL_RATING } from "@/features/rating/lib/elo";
 import { loadRatings, recordRating } from "@/features/rating/lib/storage";
 import { createSoundPlayer } from "@/lib/sound";
@@ -85,9 +85,12 @@ export default function SprintDuelApp() {
       const after = store ? (loadRatings(store)[RATING_KEY] ?? rating) : rating;
       const points = score(records);
       const recorded = recordMatch(seconds, points);
+      // Read before this match's times are added, so it is compared only with earlier ones.
+      const past = loadTimes();
+      recordTimes(records);
       setStats(recorded.stats);
       setRating(after);
-      setResult({ seconds, records, levelIndex: levelFor(rating).index, ratingBefore: rating, ratingAfter: after, expected, newBest: recorded.newBest, best: recorded.stats.best[seconds] ?? points });
+      setResult({ seconds, records, levelIndex: levelFor(rating).index, ratingBefore: rating, ratingAfter: after, expected, newBest: recorded.newBest, best: recorded.stats.best[seconds] ?? points, past });
       setView("summary");
     },
     [rating, seconds, store]

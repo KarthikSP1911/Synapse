@@ -7,7 +7,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, avatarLabel } from "@/features/profile/components/avatar";
-import { AVATAR_IDS, BIO_MAX, DISPLAY_NAME_MAX, GOALS, LEVELS, LOCATION_MAX, USERNAME_MAX, USERNAME_MIN } from "@/features/profile/lib/profile";
+import { ProfileBanner, bannerLabel } from "@/features/profile/components/banner";
+import { AVATAR_IDS, BANNER_IDS, BIO_MAX, DISPLAY_NAME_MAX, GOALS, LEVELS, LOCATION_MAX, USERNAME_MAX, USERNAME_MIN } from "@/features/profile/lib/profile";
 import { updateProfileAction, type ProfileFormState, type ProfileFormValues } from "@/features/profile/server/profile-actions";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,7 @@ export function ProfileForm({ initialValues, welcome }: { initialValues: Profile
   // After a failed save the server sends back what was typed; until then the saved values are shown.
   const values = state.values ?? initialValues;
   const [avatar, setAvatar] = useState(values.avatar);
+  const [banner, setBanner] = useState(values.banner);
   const [bioLength, setBioLength] = useState(values.bio.length);
   const [level, setLevel] = useState(values.level);
   const [goal, setGoal] = useState(values.goal);
@@ -33,6 +35,7 @@ export function ProfileForm({ initialValues, welcome }: { initialValues: Profile
     <form action={action} className="space-y-8" noValidate>
       {welcome && <input type="hidden" name="welcome" value="1" />}
       <input type="hidden" name="avatar" value={avatar} />
+      <input type="hidden" name="banner" value={banner} />
 
       <fieldset className="space-y-3">
         <legend className="flex items-center gap-4">
@@ -60,6 +63,41 @@ export function ProfileForm({ initialValues, welcome }: { initialValues: Profile
                 )}
               >
                 <Avatar id={id} className="size-full" />
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="w-full space-y-3">
+          <span className="relative block overflow-hidden rounded-xl">
+            <ProfileBanner id={banner} className="h-16" />
+            <Avatar id={avatar} className="absolute bottom-2 left-3 size-10 ring-2 ring-card" />
+          </span>
+          <span className="block space-y-0.5">
+            <span className="block text-sm font-medium">Banner</span>
+            <span className="block text-sm text-muted-foreground">{bannerLabel(banner)}. Shown behind your picture on your profile.</span>
+          </span>
+        </legend>
+        <div role="radiogroup" aria-label="Banner" className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+          {BANNER_IDS.map((id) => {
+            const selected = id === banner;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={bannerLabel(id)}
+                title={bannerLabel(id)}
+                onClick={() => setBanner(id)}
+                className={cn(
+                  "overflow-hidden rounded-lg border border-border outline-none transition-[box-shadow,transform] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95",
+                  selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "hover:scale-105"
+                )}
+              >
+                <ProfileBanner id={id} className="h-10 w-full" />
               </button>
             );
           })}

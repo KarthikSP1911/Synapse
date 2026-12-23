@@ -36,6 +36,7 @@ const DEFAULTS: Record<string, Fixed> = {
   fraction: { p5: 2500, p25: 5000, p75: 11000, p95: 20000 },
   exponents: { p5: 2000, p25: 4000, p75: 9000, p95: 16000 },
   mindsprint: { p5: 2500, p25: 4500, p75: 9000, p95: 15000 },
+  sprintduel: { p5: 1200, p25: 2200, p75: 5000, p95: 9000 },
 };
 
 export function defaultCutoffs(key: string): Cutoffs {

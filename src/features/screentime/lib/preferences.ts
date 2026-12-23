@@ -24,9 +24,14 @@ export function parseBreakReminder(raw: unknown): BreakReminder {
   return { on: on === true, minutes: isInterval(minutes) ? minutes : DEFAULT_BREAK_REMINDER.minutes };
 }
 
+/** The last stored text and what it parsed to: `useSyncExternalStore` needs the same object back until the value changes. */
+let cached: { raw: string | null; value: BreakReminder } | null = null;
+
 export function loadBreakReminder(): BreakReminder {
   try {
-    return parseBreakReminder(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+    const raw = localStorage.getItem(KEY);
+    if (cached?.raw !== raw) cached = { raw, value: parseBreakReminder(JSON.parse(raw ?? "null")) };
+    return cached.value;
   } catch {
     return DEFAULT_BREAK_REMINDER;
   }

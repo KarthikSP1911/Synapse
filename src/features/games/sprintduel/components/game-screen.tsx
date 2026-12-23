@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GameFrame, GameHeader, StackedQuestion } from "@/components/game/game-frame";
 import { AnswerKeypad, useTouchKeypad } from "@/components/common/answer-keypad";
-import { COUNTDOWN_MS, answer, createSprint, score, skip, tick, timeLeftMs, type AnswerRecord, type MatchSeconds, type SprintState } from "@/features/games/sprintduel/lib/engine";
-import { KIND_LABEL, type Question } from "@/features/games/sprintduel/lib/questions";
+import { COUNTDOWN_MS, answer, createSprint, skip, tick, timeLeftMs, type AnswerRecord, type MatchSeconds, type SprintState } from "@/features/games/sprintduel/lib/engine";
+import type { Question } from "@/features/games/sprintduel/lib/questions";
 import type { SoundPlayer } from "@/lib/sound";
 import { usePhoneBack } from "@/components/common/use-phone-back";
 
@@ -129,7 +129,6 @@ export function GameScreen({
   const countdownLeft = Math.max(1, Math.ceil((COUNTDOWN_MS - (now - state.startedAt)) / 1000));
   const q = state.question;
   const rows = q.operands.map((n, i) => ({ op: i === 0 ? null : q.ops[i - 1], value: String(n) }));
-  const points = score(state.records);
 
   return (
     <GameFrame
@@ -151,12 +150,6 @@ export function GameScreen({
           </p>
         ) : (
           <div className="flex w-full max-w-md flex-col items-center gap-5">
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-secondary px-3 py-1 font-label text-xs font-bold uppercase tracking-widest">{KIND_LABEL[q.kind]}</span>
-              <span className="rounded-lg border border-brand/50 px-3 py-1 font-label text-xs font-bold uppercase tracking-widest text-brand tabular-nums" aria-live="polite">
-                {points} correct
-              </span>
-            </div>
             <StackedQuestion rows={rows} />
           </div>
         )

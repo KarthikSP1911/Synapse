@@ -18,6 +18,8 @@ export const users = pgTable(
     displayName: varchar("display_name", { length: 40 }),
     /** An id from the picker's list (`AVATAR_IDS`); the icon and colours are drawn by `Avatar`. */
     avatar: varchar("avatar", { length: 24 }).default("brain").notNull(),
+    /** An id from `BANNER_IDS`: the colour band behind the picture on the profile page. */
+    banner: varchar("banner", { length: 16 }).default("brand").notNull(),
     /** SHA-256 of the account's recovery code (see `src/features/auth/lib/recovery-code.ts`), or null before one is made. It resets a forgotten password. */
     recoveryCodeHash: varchar("recovery_code_hash", { length: 64 }),
     bio: varchar("bio", { length: 160 }),

@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { isUsernameTaken, requireUser } from "@/features/auth/server/auth";
 import {
-  BIO_MAX, DISPLAY_NAME_MAX, LOCATION_MAX, cleanLine, cleanText, normalizeUsername, parseAvatar, parseGoal, parseLevel, usernameProblem,
+  BIO_MAX, DISPLAY_NAME_MAX, LOCATION_MAX, cleanLine, cleanText, normalizeUsername, parseAvatar, parseBanner, parseGoal, parseLevel, usernameProblem,
 } from "@/features/profile/lib/profile";
 import { log } from "@/lib/logger";
 
@@ -16,6 +16,7 @@ export interface ProfileFormValues {
   username: string;
   displayName: string;
   avatar: string;
+  banner: string;
   bio: string;
   location: string;
   goal: string;
@@ -40,6 +41,7 @@ export async function updateProfileAction(_previous: ProfileFormState, form: For
     username: text(form, "username"),
     displayName: text(form, "displayName"),
     avatar: text(form, "avatar"),
+    banner: text(form, "banner"),
     bio: text(form, "bio"),
     location: text(form, "location"),
     goal: text(form, "goal"),
@@ -59,6 +61,7 @@ export async function updateProfileAction(_previous: ProfileFormState, form: For
         username,
         displayName: cleanLine(values.displayName, DISPLAY_NAME_MAX) || null,
         avatar: parseAvatar(values.avatar),
+        banner: parseBanner(values.banner),
         bio: cleanText(values.bio, BIO_MAX) || null,
         location: cleanLine(values.location, LOCATION_MAX) || null,
         goal: parseGoal(values.goal),

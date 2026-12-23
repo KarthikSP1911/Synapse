@@ -13,9 +13,9 @@ import { recordGame, type Outcome } from "@/features/games/dotsboxes/lib/stats";
 import { clearSavedGame, isCount, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
 import { usePhoneBack } from "@/components/common/use-phone-back";
+import { botPauseMs } from "@/features/games/shared/lib/bot-pause";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
-const THINK_MS = 450;
 const DESCRIPTION: Record<Difficulty, string> = {
   easy: "Often misses a box. A friendly start.",
   medium: "Takes every box and avoids giving them away.",
@@ -81,7 +81,10 @@ export default function DotsBoxesApp() {
   // The computer draws whenever it is its turn (a closed box gives it another line, so this repeats).
   useEffect(() => {
     if (over || game.turn !== 2) return;
-    const timer = setTimeout(() => setGame((g) => (isOver(g) || g.turn !== 2 ? g : drawEdge(g, chooseEdge(g, difficulty)))), THINK_MS);
+    // Its own last line closed a box: the next one follows quickly, like sweeping a chain.
+    const followUp = game.last !== null && game.edges[game.last] === 2;
+    const moveNumber = game.edges.filter((e) => e === 2).length;
+    const timer = setTimeout(() => setGame((g) => (isOver(g) || g.turn !== 2 ? g : drawEdge(g, chooseEdge(g, difficulty)))), botPauseMs("dotsboxes", { moveNumber, followUp }));
     return () => clearTimeout(timer);
   }, [game, over, difficulty]);
 

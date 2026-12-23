@@ -77,6 +77,7 @@ export default async function ProfilePage() {
         name={name}
         username={user.displayName ? user.username : null}
         avatar={user.avatar}
+        banner={user.banner}
         bio={user.bio}
         memberSince={user.createdAt.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}
         location={user.location}
