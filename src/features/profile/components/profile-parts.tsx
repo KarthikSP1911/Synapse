@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { logoutAction } from "@/features/auth/server/auth-actions";
 import { Avatar } from "@/features/profile/components/avatar";
+import { ProfileBanner } from "@/features/profile/components/banner";
 import { SKILL_META, SKILL_ORDER } from "@/features/skills/lib/meta";
 import { skillHref } from "@/features/skills/lib/routes";
 import type { Skill } from "@/features/skills/lib/types";
@@ -13,12 +14,6 @@ import { cn } from "@/lib/utils";
 /**
  * The pieces of the profile page. Plain props in, so the page only loads data and lays them out.
  */
-
-/** A soft band of the brand colour behind the top of the profile card. */
-const BANNER = {
-  background:
-    "radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--brand) 38%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in oklab, var(--brand) 18%, var(--card)), var(--card))",
-};
 
 function Fact({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
@@ -34,6 +29,8 @@ export interface ProfileHeroProps {
   /** The account's handle, shown as @username under a display name. */
   username: string | null;
   avatar: string | null;
+  /** A banner id: the colour band behind the top of the card. */
+  banner: string;
   bio: string | null;
   memberSince: string;
   location: string | null;
@@ -41,10 +38,10 @@ export interface ProfileHeroProps {
 }
 
 /** Who this is: picture, name, handle, bio and a few facts, with the way to edit them. */
-export function ProfileHero({ name, username, avatar, bio, memberSince, location, goal }: ProfileHeroProps) {
+export function ProfileHero({ name, username, avatar, banner, bio, memberSince, location, goal }: ProfileHeroProps) {
   return (
     <Card className="gap-0 py-0">
-      <div aria-hidden className="h-20 sm:h-28" style={BANNER} />
+      <ProfileBanner id={banner} className="h-20 sm:h-28" />
       <div className="px-5 pb-5 sm:px-7 sm:pb-6">
         <div className="-mt-10 flex items-end justify-between gap-3 sm:-mt-12">
           {avatar ? (
@@ -79,7 +76,7 @@ export function ProfileHero({ name, username, avatar, bio, memberSince, location
 export function GuestHero() {
   return (
     <Card className="gap-0 py-0">
-      <div aria-hidden className="h-20 sm:h-28" style={BANNER} />
+      <ProfileBanner id="brand" className="h-20 sm:h-28" />
       <div className="px-5 pb-5 sm:px-7 sm:pb-6">
         <span aria-hidden className="-mt-10 grid size-20 place-items-center rounded-full bg-secondary text-muted-foreground ring-4 ring-card sm:-mt-12 sm:size-24">
           <UserRound className="size-1/2" />

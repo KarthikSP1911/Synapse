@@ -33,6 +33,7 @@ export interface AuthUser {
   username: string | null;
   displayName: string | null;
   avatar: string;
+  banner: string;
   bio: string | null;
   location: string | null;
   goal: string | null;
@@ -124,6 +125,7 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
       username: users.username,
       displayName: users.displayName,
       avatar: users.avatar,
+      banner: users.banner,
       bio: users.bio,
       location: users.location,
       goal: users.goal,

@@ -78,3 +78,12 @@ export type AvatarId = (typeof AVATAR_IDS)[number];
 export const DEFAULT_AVATAR: AvatarId = "brain";
 
 export const parseAvatar = (value: unknown): AvatarId => AVATAR_IDS.find((a) => a === value) ?? DEFAULT_AVATAR;
+
+/** The banner ids behind the profile picture, in the order the picker shows them. The colours live in `banner.tsx`. */
+export const BANNER_IDS = ["brand", "ocean", "grape", "sunset", "ember", "forest", "rose", "night"] as const;
+
+export type BannerId = (typeof BANNER_IDS)[number];
+
+export const DEFAULT_BANNER: BannerId = "brand";
+
+export const parseBanner = (value: unknown): BannerId => BANNER_IDS.find((b) => b === value) ?? DEFAULT_BANNER;

@@ -5,16 +5,19 @@ import {
 import { cn } from "@/lib/utils";
 import { parseAvatar, type AvatarId } from "@/features/profile/lib/profile";
 
-/** Full class names (not built up from parts) so Tailwind sees them. Each pair is readable in light and dark mode. */
+/**
+ * Full class names (not built up from parts) so Tailwind sees them. Each pair is readable in light and dark mode.
+ * `tint` is see-through in dark mode, so `Avatar` lays it over a solid card-coloured disc.
+ */
 const TONES = {
-  sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
-  violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
-  rose: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
-  amber: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
-  emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-  orange: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
-  teal: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
-  indigo: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
+  sky: { tint: "bg-sky-100 dark:bg-sky-500/20", text: "text-sky-700 dark:text-sky-300" },
+  violet: { tint: "bg-violet-100 dark:bg-violet-500/20", text: "text-violet-700 dark:text-violet-300" },
+  rose: { tint: "bg-rose-100 dark:bg-rose-500/20", text: "text-rose-700 dark:text-rose-300" },
+  amber: { tint: "bg-amber-100 dark:bg-amber-500/20", text: "text-amber-700 dark:text-amber-300" },
+  emerald: { tint: "bg-emerald-100 dark:bg-emerald-500/20", text: "text-emerald-700 dark:text-emerald-300" },
+  orange: { tint: "bg-orange-100 dark:bg-orange-500/20", text: "text-orange-700 dark:text-orange-300" },
+  teal: { tint: "bg-teal-100 dark:bg-teal-500/20", text: "text-teal-700 dark:text-teal-300" },
+  indigo: { tint: "bg-indigo-100 dark:bg-indigo-500/20", text: "text-indigo-700 dark:text-indigo-300" },
 } as const;
 
 const AVATARS: Record<AvatarId, { icon: LucideIcon; label: string; tone: keyof typeof TONES }> = {
@@ -53,14 +56,15 @@ const AVATARS: Record<AvatarId, { icon: LucideIcon; label: string; tone: keyof t
 export const avatarLabel = (id: string): string => AVATARS[parseAvatar(id)].label;
 
 /**
- * A profile picture: an icon on a tinted disc. `className` sets the size (for example `size-14`); the icon fills
+ * A profile picture: an icon on a tinted, fully opaque disc. `className` sets the size (for example `size-14`); the icon fills
  * about half of it. Decorative: the person's name sits next to it wherever it is shown.
  */
 export function Avatar({ id, className }: { id: string; className?: string }) {
   const { icon: Icon, tone } = AVATARS[parseAvatar(id)];
   return (
-    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center rounded-full", TONES[tone], className)}>
-      <Icon className="size-1/2" />
+    <span aria-hidden className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-card", TONES[tone].text, className)}>
+      <span className={cn("absolute inset-0", TONES[tone].tint)} />
+      <Icon className="relative size-1/2" />
     </span>
   );
 }
