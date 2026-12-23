@@ -1,9 +1,13 @@
-import { MATCH_SECONDS, type MatchSeconds } from "./engine";
+import { MATCH_SECONDS, type AnswerRecord, type MatchSeconds } from "./engine";
+import { KINDS, type Kind } from "./questions";
 
 /** The chosen match length and the record of matches, kept on this device. The rating lives with the other ratings (`features/rating`). */
 
 const SETUP_KEY = "mathz:sprintduel:setup";
 const STATS_KEY = "mathz:sprintduel:stats";
+const TIMES_KEY = "mathz:sprintduel:times";
+/** How many past right answers are kept for the analysis. */
+const MAX_TIMES = 500;
 
 export const isMatchSeconds = (v: unknown): v is MatchSeconds => MATCH_SECONDS.includes(v as MatchSeconds);
 
@@ -69,4 +73,36 @@ export function recordMatch(seconds: MatchSeconds, points: number): { stats: Spr
     // Not kept.
   }
   return { stats, newBest };
+}
+
+/** One right answer from an earlier match: its kind and how long it took. */
+export interface PastTime {
+  kind: Kind;
+  ms: number;
+}
+
+export function parseTimes(raw: unknown): PastTime[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (t): t is PastTime =>
+      !!t && typeof t === "object" && KINDS.includes((t as PastTime).kind) && typeof (t as PastTime).ms === "number" && Number.isFinite((t as PastTime).ms) && (t as PastTime).ms > 0
+  );
+}
+
+export function loadTimes(): PastTime[] {
+  try {
+    return parseTimes(JSON.parse(localStorage.getItem(TIMES_KEY) ?? "null"));
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a match's right answers to the kept times, newest last, dropping the oldest past `MAX_TIMES`. */
+export function recordTimes(records: readonly AnswerRecord[]): void {
+  const added = records.filter((r) => !r.skipped).map((r) => ({ kind: r.question.kind, ms: r.ms }));
+  try {
+    localStorage.setItem(TIMES_KEY, JSON.stringify([...loadTimes(), ...added].slice(-MAX_TIMES)));
+  } catch {
+    // Not kept: the next analysis uses the default speeds.
+  }
 }

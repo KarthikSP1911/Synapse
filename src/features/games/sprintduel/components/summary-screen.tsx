@@ -1,8 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
+import { Page } from "@/components/layout/page-header";
 import { GameResultHero } from "@/features/games/shared/components/result-hero";
+import { SessionAnalysis } from "@/features/analysis/components/session-analysis";
+import { analyseSprintDuel } from "@/features/analysis/lib/sprintduel";
 import type { AnswerRecord } from "@/features/games/sprintduel/lib/engine";
-import { KINDS, KIND_LABEL, KIND_SIGN, promptOf } from "@/features/games/sprintduel/lib/questions";
+import type { PastTime } from "@/features/games/sprintduel/lib/storage";
 import { lengthLabel } from "@/features/games/sprintduel/components/setup-screen";
 import { cn } from "@/lib/utils";
 
@@ -18,9 +22,11 @@ export interface SprintResult {
   expected: number;
   newBest: boolean;
   best: number;
+  /** Right answers from earlier matches, for the speed grades. */
+  past: PastTime[];
 }
 
-/** The end of a sprint: score, accuracy and rating change, then how each kind of question went and every answer with its time. */
+/** The end of a sprint: score, accuracy and rating change, then the same match analysis the practice sessions get. */
 export function SummaryScreen({ result, onReplay, onNewSetup }: { result: SprintResult; onReplay: () => void; onNewSetup: () => void }) {
   const { records, ratingBefore, ratingAfter } = result;
   const answered = records.filter((r) => !r.skipped);
@@ -30,12 +36,7 @@ export function SummaryScreen({ result, onReplay, onNewSetup }: { result: Sprint
   const accuracy = tries > 0 ? Math.round((answered.length * 100) / tries) : 0;
   const delta = ratingAfter - ratingBefore;
   const average = answered.length > 0 ? answered.reduce((n, r) => n + r.ms, 0) / answered.length : null;
-  const byKind = KINDS.map((k) => {
-    const mine = answered.filter((r) => r.question.kind === k);
-    return { k, count: mine.length, average: mine.length > 0 ? mine.reduce((n, r) => n + r.ms, 0) / mine.length : null };
-  }).filter((x) => x.count > 0);
-  // The slowest right answers, so the list shows where the time went.
-  const slowest = [...answered].sort((a, b) => b.ms - a.ms)[0];
+  const analysis = useMemo(() => analyseSprintDuel(records, result.past), [records, result.past]);
 
   return (
     <GameResultHero
@@ -54,45 +55,37 @@ export function SummaryScreen({ result, onReplay, onNewSetup }: { result: Sprint
       }
       onBack={onNewSetup}
       onPlayAgain={onReplay}
-      detailsLabel="Answer by answer"
     >
-      <div className="container max-w-2xl space-y-6 py-4 sm:py-6">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {byKind.map(({ k, count, average: avg }) => (
-            <div key={k} className="rounded-xl bg-card px-4 py-3">
-              <p className="font-label text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {KIND_SIGN[k]} {KIND_LABEL[k]}
-              </p>
-              <p className="font-mono text-lg font-semibold tabular-nums">{count}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">{avg !== null ? `${secs(avg)} each` : ""}</p>
-            </div>
-          ))}
-        </div>
-
-        <p className="text-sm text-muted-foreground">
-          {average !== null ? `Average ${secs(average)} per answer` : "No right answers"}
-          {` · ${wrong} wrong`}
-          {skips > 0 ? ` · ${skips} skipped` : ""}
-        </p>
-
-        {records.length > 0 && (
-          <ol className="divide-y divide-border rounded-xl bg-card">
-            {records.map((r, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="w-6 shrink-0 font-mono tabular-nums text-muted-foreground">{i + 1}</span>
-                  <span className="truncate font-mono">{promptOf(r.question)}</span>
-                  <span className="font-mono text-muted-foreground">= {r.question.answer}</span>
-                </span>
-                <span className={cn("shrink-0 font-medium tabular-nums", r.skipped ? "text-muted-foreground" : r === slowest ? "text-warning" : r.wrong > 0 ? "text-destructive" : "text-brand")}>
-                  {r.skipped ? "Skipped" : secs(r.ms)}
-                  {r.wrong > 0 ? ` · ${r.wrong} wrong` : ""}
-                </span>
-              </li>
-            ))}
-          </ol>
+      <Page narrow tight>
+        {records.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No questions answered.</p>
+        ) : (
+          <SessionAnalysis
+            analysis={analysis}
+            practiceHref="/games/sprintduel"
+            header={
+              <>
+                <h2 className="text-base font-semibold">Match analysis</h2>
+                <div className="flex items-center justify-between gap-3 pb-1">
+                  <span className="text-sm font-medium">You</span>
+                  <p className="font-display text-4xl leading-none tracking-wide tabular-nums">
+                    <span className="text-success">{answered.length}</span>
+                    <span className="text-muted-foreground"> / {records.length}</span>
+                  </p>
+                  <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-2 text-right font-mono text-xs tabular-nums">
+                    <dt className="text-muted-foreground">Wrong</dt>
+                    <dd className="font-semibold">{wrong}</dd>
+                    <dt className="text-muted-foreground">Skipped</dt>
+                    <dd className="font-semibold">{skips}</dd>
+                    <dt className="text-muted-foreground">Avg</dt>
+                    <dd className="font-semibold">{average === null ? "—" : secs(average)}</dd>
+                  </dl>
+                </div>
+              </>
+            }
+          />
         )}
-      </div>
+      </Page>
     </GameResultHero>
   );
 }
