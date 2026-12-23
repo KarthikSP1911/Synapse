@@ -1,4 +1,4 @@
-import { activityColor, activityLabel, isPlay, NEUTRAL_COLOR, type ActivityId } from "./activities";
+import { activityColor, activityLabel, NEUTRAL_COLOR, type ActivityId } from "./activities";
 import type { TimeRecord, Totals } from "./types";
 import { addDays, daysInMonth, localDay, localHour, mondayIndex, monthStartOf, shiftMonth, weekStartOf } from "./zone";
 
@@ -7,8 +7,8 @@ import { addDays, daysInMonth, localDay, localHour, mondayIndex, monthStartOf, s
  * accounts (records from the server plus the device's unsent ones) go through exactly the same arithmetic.
  */
 
-export type Period = "day" | "week" | "month";
-export const PERIODS: readonly Period[] = ["day", "week", "month"];
+export type Period = "day" | "week" | "month" | "year";
+export const PERIODS: readonly Period[] = ["day", "week", "month", "year"];
 
 /** Activities shown on their own in the chart; the rest are stacked as "Other". */
 export const TOP_SERIES = 5;
@@ -28,6 +28,7 @@ export function rangeOf(period: Period, anchor: string): Range {
     const start = weekStartOf(anchor);
     return { start, end: addDays(start, 6) };
   }
+  if (period === "year") return { start: `${anchor.slice(0, 4)}-01-01`, end: `${anchor.slice(0, 4)}-12-31` };
   const start = monthStartOf(anchor);
   return { start, end: addDays(start, daysInMonth(start) - 1) };
 }
@@ -36,6 +37,7 @@ export function rangeOf(period: Period, anchor: string): Range {
 export function shiftAnchor(period: Period, anchor: string, delta: number): string {
   if (period === "day") return addDays(anchor, delta);
   if (period === "week") return addDays(weekStartOf(anchor), 7 * delta);
+  if (period === "year") return `${String(Number(anchor.slice(0, 4)) + delta).padStart(4, "0")}-01-01`;
   return shiftMonth(anchor, delta);
 }
 
@@ -53,7 +55,7 @@ export interface Series {
 
 export interface Bucket {
   key: string;
-  /** Short axis label: "6a", "Mon", "14". */
+  /** Short axis label: "6a", "Mon", "14", "Jan". */
   label: string;
   /** Longer label for the tooltip. */
   title: string;
@@ -72,7 +74,7 @@ export interface BreakdownRow {
 }
 
 export interface Patterns {
-  /** [weekday Monday=0][hour] ms, for weeks and months. */
+  /** [weekday Monday=0][hour] ms, for weeks, months and years. */
   heatmap: number[][] | null;
   sessions: number;
   longestMs: number;
@@ -88,13 +90,19 @@ export interface Summary {
     today: number;
     week: number;
     month: number;
+    year: number;
     allTime: number;
     /** Per day over the days of the period that have passed (since tracking began). */
     dailyAverage: number;
     /** The change in daily average from the previous period, as a fraction (0.2 = +20%), or null when there is nothing to compare. */
     change: number | null;
   };
-  chart: { buckets: Bucket[]; series: Series[] };
+  chart: {
+    buckets: Bucket[];
+    series: Series[];
+    /** The average bar (per day, or per month in a year) over the passed, tracked part of the period; null for a day. */
+    average: number | null;
+  };
   breakdown: BreakdownRow[];
   patterns: Patterns;
 }
@@ -120,6 +128,8 @@ const sumTotals = (totals: Totals): number => Object.values(totals).reduce<numbe
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const monthYearFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 export const hourLabel = (hour: number): string => `${hour % 12 === 0 ? 12 : hour % 12}${hour < 12 ? "a" : "p"}`;
@@ -134,6 +144,17 @@ function dailyAverage(total: number, range: Range, today: string, sinceDay: stri
   const to = today < range.end ? today : range.end;
   const days = daysBetween(from, to);
   return { average: days > 0 ? total / days : 0, days };
+}
+
+/** "2026-12-23" → months since year 0, to count whole months between two days. */
+const monthNumber = (day: string): number => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1;
+
+/** Average per month over the passed, tracked months of a range. */
+function monthlyAverage(total: number, range: Range, today: string, sinceDay: string | null): number {
+  const from = sinceDay && sinceDay > range.start ? sinceDay : range.start;
+  const to = today < range.end ? today : range.end;
+  const months = to < from ? 0 : monthNumber(to) - monthNumber(from) + 1;
+  return months > 0 ? total / months : 0;
 }
 
 export function summarize({ records, allTime, period, anchor, today, timeZone, sinceDay }: SummaryInput): Summary {
@@ -166,11 +187,16 @@ export function summarize({ records, allTime, period, anchor, today, timeZone, s
   const buckets: Bucket[] =
     period === "day"
       ? Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: hourLabel(h), title: hourRangeLabel(h), total: 0, values: {} }))
-      : Array.from({ length: daysBetween(range.start, range.end) }, (_, i) => {
-          const day = addDays(range.start, i);
-          return { key: day, label: period === "week" ? weekdayFormat.format(asDate(day)) : String(Number(day.slice(8))), title: dayFormat.format(asDate(day)), total: 0, values: {} };
-        });
-  const bucketIndex = (l: Located) => (period === "day" ? l.hour : daysBetween(range.start, l.day) - 1);
+      : period === "year"
+        ? Array.from({ length: 12 }, (_, m) => {
+            const first = `${range.start.slice(0, 4)}-${String(m + 1).padStart(2, "0")}-01`;
+            return { key: first.slice(0, 7), label: monthFormat.format(asDate(first)), title: monthYearFormat.format(asDate(first)), total: 0, values: {} };
+          })
+        : Array.from({ length: daysBetween(range.start, range.end) }, (_, i) => {
+            const day = addDays(range.start, i);
+            return { key: day, label: period === "week" ? weekdayFormat.format(asDate(day)) : String(Number(day.slice(8))), title: dayFormat.format(asDate(day)), total: 0, values: {} };
+          });
+  const bucketIndex = (l: Located) => (period === "day" ? l.hour : period === "year" ? Number(l.day.slice(5, 7)) - 1 : daysBetween(range.start, l.day) - 1);
   for (const l of inRange) {
     const bucket = buckets[bucketIndex(l)];
     if (!bucket) continue;
@@ -188,12 +214,13 @@ export function summarize({ records, allTime, period, anchor, today, timeZone, s
     if (heatmap) heatmap[mondayIndex(l.day)][l.hour] += l.record.activeMs;
     byHour[l.hour] += l.record.activeMs;
     if (isLateHour(l.hour)) lateNightMs += l.record.activeMs;
-    if (isPlay(l.record.activity)) sessions.set(l.record.clientId, (sessions.get(l.record.clientId) ?? 0) + l.record.activeMs);
+    sessions.set(l.record.clientId, (sessions.get(l.record.clientId) ?? 0) + l.record.activeMs);
   }
   const peak = Math.max(...byHour);
 
   const week = rangeOf("week", today);
   const month = rangeOf("month", today);
+  const year = rangeOf("year", today);
   return {
     range,
     total,
@@ -201,11 +228,12 @@ export function summarize({ records, allTime, period, anchor, today, timeZone, s
       today: sumIn({ start: today, end: today }),
       week: sumIn(week),
       month: sumIn(month),
+      year: sumIn(year),
       allTime: sumTotals(allTime),
       dailyAverage: now.average,
       change,
     },
-    chart: { buckets, series },
+    chart: { buckets, series, average: period === "day" ? null : period === "year" ? monthlyAverage(total, range, today, sinceDay) : now.average },
     breakdown,
     patterns: {
       heatmap,
@@ -269,15 +297,19 @@ export function formatDurationShort(ms: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/** The days to load so every figure of the page is complete: the viewed period, the one before it, this week and month, and the trend. */
-export function neededRange(period: Period, anchor: string, today: string): Range {
+/**
+ * The days to load so every figure of the page is complete: the viewed period and the one before it, and around today
+ * this week, month and year and the trend. One range when they touch, otherwise two, so looking at an old period
+ * never asks for the years in between.
+ */
+export function neededRanges(period: Period, anchor: string, today: string): Range[] {
   const viewed = rangeOf(period, anchor);
   const previous = rangeOf(period, shiftAnchor(period, anchor, -1));
-  const week = rangeOf("week", today);
-  const month = rangeOf("month", today);
-  const days = [viewed.start, previous.start, week.start, month.start, addDays(today, -(TREND_DAYS - 1))];
-  const ends = [viewed.end, week.end, month.end];
-  return { start: days.sort()[0], end: ends.sort()[ends.length - 1] };
+  const current = [rangeOf("week", today), rangeOf("month", today), rangeOf("year", today), { start: addDays(today, -(TREND_DAYS - 1)), end: today }];
+  const near: Range = { start: current.map((r) => r.start).sort()[0], end: current.map((r) => r.end).sort()[current.length - 1] };
+  const shown: Range = { start: previous.start, end: viewed.end };
+  if (shown.end < addDays(near.start, -1) || shown.start > addDays(near.end, 1)) return [shown, near].sort((a, b) => a.start.localeCompare(b.start));
+  return [{ start: shown.start < near.start ? shown.start : near.start, end: shown.end > near.end ? shown.end : near.end }];
 }
 
 /** Totals per activity of a list of records. */

@@ -16,6 +16,7 @@ import { entriesFromText, sanitizeEntry, validateEntries } from "@/features/game
 import { generateSequence, nextLength } from "@/features/games/recall/lib/sequence";
 import { scoreRound, type RoundScore } from "@/features/games/recall/lib/scoring";
 import { DIGITS_PER_ITEM, ITEM_NAME, type PlayedRound, type RecallConfig } from "@/features/games/recall/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Phase =
   | { kind: "countdown"; value: number }
@@ -153,6 +154,9 @@ export function GameScreen({ config, sound, soundOn, onSoundChange, onFinished, 
     // The sequence is kept, so resuming repeats the same round rather than drawing a new one.
     if (phaseRef.current.kind === "interrupted") startRound(index, sequence);
   }, [index, sequence, startRound]);
+
+  // The phone's back does what Escape does: ask to quit, or close the question.
+  usePhoneBack(confirmQuit ? closeQuit : openQuit);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

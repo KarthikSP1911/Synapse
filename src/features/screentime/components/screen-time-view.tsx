@@ -9,10 +9,12 @@ import { StatTile } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { browserTimeZone } from "@/features/progress/lib/streak";
 import { useScreenTimeData, type DataSource } from "@/features/screentime/components/use-screen-time-data";
-import { dailyTrend, formatDuration, formatDurationShort, hourLabel, hourRangeLabel, neededRange, PERIODS, rangeOf, shiftAnchor, summarize, type Bucket, type Period, type Series, type Summary, type TrendPoint } from "@/features/screentime/lib/summary";
+import { dailyTrend, formatDuration, formatDurationShort, hourLabel, hourRangeLabel, neededRanges, PERIODS, rangeOf, shiftAnchor, summarize, type Bucket, type Period, type Series, type Summary, type TrendPoint } from "@/features/screentime/lib/summary";
 import { localDay } from "@/features/screentime/lib/zone";
 
-const PERIOD_LABEL: Record<Period, string> = { day: "Day", week: "Week", month: "Month" };
+const PERIOD_LABEL: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: "Year" };
+const BY: Record<Period, string> = { day: "By hour", week: "By day", month: "By day", year: "By month" };
+const PER: Record<Period, string> = { day: "per hour", week: "per day", month: "per day", year: "per month" };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const subscribeNothing = () => () => {};
@@ -30,6 +32,7 @@ function rangeTitle(period: Period, anchor: string, today: string): string {
   const range = rangeOf(period, anchor);
   if (period === "day") return anchor === today ? "Today" : anchor === shiftAnchor("day", today, -1) ? "Yesterday" : longDay.format(asDate(anchor));
   if (period === "week") return range.start === rangeOf("week", today).start ? "This week" : `${shortDay.format(asDate(range.start))} – ${shortDay.format(asDate(range.end))}`;
+  if (period === "year") return range.start === rangeOf("year", today).start ? "This year" : range.start.slice(0, 4);
   return range.start === rangeOf("month", today).start ? "This month" : monthYear.format(asDate(range.start));
 }
 
@@ -47,7 +50,7 @@ function ScreenTime() {
   const [today] = useState(() => localDay(Date.now(), timeZone));
   const [period, setPeriod] = useState<Period>("week");
   const [anchor, setAnchor] = useState(today);
-  const data = useScreenTimeData(neededRange(period, anchor, today), timeZone);
+  const data = useScreenTimeData(neededRanges(period, anchor, today), timeZone);
 
   const atLatest = rangeOf(period, anchor).end >= today;
   const changePeriod = (next: Period) => {
@@ -64,7 +67,7 @@ function ScreenTime() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Period" className="grid w-full max-w-xs grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
+        <div role="tablist" aria-label="Period" className="grid w-full max-w-sm grid-cols-4 gap-1 rounded-xl bg-secondary p-1">
           {PERIODS.map((p) => (
             <button
               key={p}
@@ -102,13 +105,13 @@ function ScreenTime() {
       <div className={cn("space-y-5 transition-opacity sm:space-y-6", data.loading && "opacity-50")}>
         <Card>
           <CardHeader>
-            <CardTitle>{period === "day" ? "By hour" : "By day"}</CardTitle>
+            <CardTitle>{BY[period]}</CardTitle>
             <CardDescription>
               {formatDuration(summary.total)} in total
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {summary.total === 0 ? <Empty since={data.since} /> : <TimeChart buckets={summary.chart.buckets} series={summary.chart.series} period={period} average={period === "day" ? null : summary.tiles.dailyAverage} />}
+            {summary.total === 0 ? <Empty since={data.since} /> : <TimeChart buckets={summary.chart.buckets} series={summary.chart.series} period={period} average={summary.chart.average} />}
           </CardContent>
         </Card>
 
@@ -163,20 +166,23 @@ function Tiles({ summary, period }: { summary: Summary; period: Period }) {
   const { tiles } = summary;
   const change = tiles.change;
   const changeText = change === null ? "—" : `${change > 0 ? "+" : ""}${Math.round(change * 100)}%`;
-  const previous = period === "day" ? "the day before" : period === "week" ? "the week before" : "the month before";
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+    // Seven tiles: the change spans two columns so both the 2- and the 4-column grid come out even.
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <StatTile label="Today" value={<TileValue ms={tiles.today} />} />
       <StatTile label="This week" value={<TileValue ms={tiles.week} />} />
       <StatTile label="This month" value={<TileValue ms={tiles.month} />} />
+      <StatTile label="This year" value={<TileValue ms={tiles.year} />} />
       <StatTile label="All time" value={<TileValue ms={tiles.allTime} />} />
       <StatTile label="Daily average" value={<TileValue ms={tiles.dailyAverage} />} hint={`Over the ${period} shown`} />
-      <StatTile
-        label="Change"
-        value={<span className="max-sm:text-2xl">{changeText}</span>}
-        hint={change === null ? "Nothing to compare yet" : `Daily average vs ${previous}`}
-        icon={change === null || change === 0 ? undefined : change > 0 ? <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden /> : <ArrowDownRight className="size-4 text-muted-foreground" aria-hidden />}
-      />
+      <div className="col-span-2 grid">
+        <StatTile
+          label="Change"
+          value={<span className="max-sm:text-2xl">{changeText}</span>}
+          hint={change === null ? "Nothing to compare yet" : `Daily average vs the ${period} before`}
+          icon={change === null || change === 0 ? undefined : change > 0 ? <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden /> : <ArrowDownRight className="size-4 text-muted-foreground" aria-hidden />}
+        />
+      </div>
     </div>
   );
 }
@@ -198,24 +204,28 @@ function AverageLabel({ viewBox, text }: { viewBox?: { x?: number; y?: number; w
   );
 }
 
+/** Keeps the tooltip above the bars, lines and labels drawn after it. */
+const TOOLTIP_LAYER = { zIndex: 20 };
+
 const REFERENCE = { stroke: "var(--muted-foreground)", strokeWidth: 1.5, strokeDasharray: "6 4", ifOverflow: "extendDomain" as const };
 
 function TimeChart({ buckets, series, period, average }: { buckets: Bucket[]; series: Series[]; period: Period; average: number | null }) {
-  const rows = buckets.map((b) => ({ label: b.label, title: b.title, total: b.total, ...Object.fromEntries(series.map((s) => [s.id, minutes(b.values[s.id] ?? 0)])) }));
+  // Bars are drawn in minutes; the tooltip reads the exact times (`ms`), so its figures add up to the total.
+  const rows = buckets.map((b) => ({ label: b.label, title: b.title, total: b.total, ms: b.values, ...Object.fromEntries(series.map((s) => [s.id, minutes(b.values[s.id] ?? 0)])) }));
   const peak = Math.max(...buckets.map((b) => b.total));
   const useHours = peak >= 120 * 60_000;
   const label = axisLabel(useHours);
-  // Every label fits on a week; hours and month days show every few.
+  // Every label fits on a week or a year; hours and month days show every few.
   const interval = period === "day" ? 2 : period === "month" ? 3 : 0;
   return (
     <div className="space-y-4">
-      <div className="h-64 w-full" role="img" aria-label={`Active time ${period === "day" ? "per hour" : "per day"}, stacked by game. The list below has the same figures.`}>
+      <div className="h-64 w-full" role="img" aria-label={`Active time ${PER[period]}, stacked by game. The list below has the same figures.`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap={period === "week" ? "28%" : "18%"}>
+          <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap={period === "week" || period === "year" ? "28%" : "18%"}>
             <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis dataKey="label" tick={axisTick} axisLine={{ stroke: "var(--border)" }} tickLine={false} tickMargin={8} interval={interval} />
             <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={label} allowDecimals={false} width={40} />
-            <Tooltip cursor={{ fill: "var(--secondary)", opacity: 0.6 }} content={(props) => <ChartTooltip {...props} series={series} />} />
+            <Tooltip wrapperStyle={TOOLTIP_LAYER} cursor={{ fill: "var(--secondary)", opacity: 0.6 }} content={(props) => <ChartTooltip {...props} series={series} />} />
             {series.map((s, i) => (
               <Bar
                 key={s.id}
@@ -253,8 +263,8 @@ function TimeChart({ buckets, series, period, average }: { buckets: Bucket[]; se
 
 function ChartTooltip({ active, payload, series }: TooltipContentProps & { series: Series[] }) {
   if (!active || !payload?.length) return null;
-  const row = payload[0].payload as { title: string; total: number } & Record<string, number>;
-  const parts = series.filter((s) => (row[s.id] ?? 0) > 0);
+  const row = payload[0].payload as { title: string; total: number; ms: Record<string, number> };
+  const parts = series.filter((s) => (row.ms[s.id] ?? 0) > 0);
   return (
     <div className="min-w-40 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-pop">
       <p className="font-semibold">{row.title}</p>
@@ -264,7 +274,7 @@ function ChartTooltip({ active, payload, series }: TooltipContentProps & { serie
           <li key={s.id} className="flex items-center gap-2">
             <span aria-hidden className="size-2 rounded-sm" style={{ background: s.color }} />
             <span className="flex-1 truncate">{s.label}</span>
-            <span className="font-mono tabular-nums">{formatDuration(row[s.id] * 60_000)}</span>
+            <span className="font-mono tabular-nums">{formatDuration(row.ms[s.id])}</span>
           </li>
         ))}
       </ul>
@@ -289,7 +299,7 @@ function TrendChart({ points, average }: { points: TrendPoint[]; average: number
           <CartesianGrid stroke="var(--border)" vertical={false} />
           <XAxis dataKey="label" tick={axisTick} axisLine={{ stroke: "var(--border)" }} tickLine={false} tickMargin={8} interval={6} />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={axisLabel(useHours)} allowDecimals={false} width={40} />
-          <Tooltip cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }} content={(props) => <TrendTooltip {...props} />} />
+          <Tooltip wrapperStyle={TOOLTIP_LAYER} cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }} content={(props) => <TrendTooltip {...props} />} />
           {average > 0 && <ReferenceLine y={minutes(average)} {...REFERENCE} label={<AverageLabel text={`avg ${formatDurationShort(average)}`} />} />}
           <Area
             type="monotone"
@@ -443,7 +453,7 @@ function Footnote({ since, source }: { since: number | null; source: DataSource 
     <div className="space-y-1 text-xs text-muted-foreground">
       <p>
         {since !== null && <>Tracking since {fullDate.format(asDate(localDay(since, browserTimeZone())))}. </>}
-        Only active time counts: paused games, hidden tabs and a minute or more without any input are left out. {SOURCE_NOTE[source]}
+        Only active time in games and drills counts: menus, paused games, hidden tabs and a minute or more without any input are left out. {SOURCE_NOTE[source]}
       </p>
       <p>
         Want a nudge to rest?{" "}
@@ -459,10 +469,10 @@ function Footnote({ since, source }: { since: number | null; source: DataSource 
 function ViewSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading screen time">
-      <div className="h-11 w-full max-w-xs animate-pulse rounded-xl bg-secondary" />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-[6.75rem] animate-pulse rounded-xl bg-secondary" />
+      <div className="h-11 w-full max-w-sm animate-pulse rounded-xl bg-secondary" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className={cn("h-[6.75rem] animate-pulse rounded-xl bg-secondary", i === 6 && "col-span-2")} />
         ))}
       </div>
       <div className="h-80 animate-pulse rounded-xl bg-secondary" />

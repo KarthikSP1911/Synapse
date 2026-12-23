@@ -35,6 +35,7 @@ import {
 import { colOf, rowOf } from "@/features/games/sudoku/lib/grid";
 import { formatTime } from "@/features/games/sudoku/lib/scoring";
 import { DIFFICULTY_LABEL, type CellState, type GameState, type SudokuSettings } from "@/features/games/sudoku/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Dialog = "restart" | "reveal" | "new" | null;
 
@@ -98,6 +99,8 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   const endedRef = useRef(false);
   // The latest state, readable at once: a hint is worked out from it and charged before the state changes.
   const latest = useRef(initial);
+  // The phone's back leaves the board like the Back button: the game is saved to resume.
+  usePhoneBack(() => onLeave(latest.current));
   useEffect(() => {
     latest.current = game;
   }, [game]);

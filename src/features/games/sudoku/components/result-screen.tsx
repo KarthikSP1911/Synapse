@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/common/back-link";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Page } from "@/components/layout/page-header";
@@ -84,9 +84,9 @@ export function ResultScreen({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/#games" className={cn(buttonVariants({ variant: "ghost" }), "-ml-3")}>
+        <BackLink href="/#games" className={cn(buttonVariants({ variant: "ghost" }), "-ml-3")}>
           <ArrowLeft /> Back to Games
-        </Link>
+        </BackLink>
         <SaveStatus state={saveState} noun="game" />
       </div>
     </Page>

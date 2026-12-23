@@ -7,6 +7,7 @@ import { accentStyle } from "@/components/common/accent-tile";
 import { highlightedSide, resultHeadline, type ResultOutcome } from "@/features/games/shared/lib/result";
 import type { AccentId } from "@/lib/accent";
 import { cn } from "@/lib/utils";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 /** Confetti pieces: fixed positions, delays and colours, so the render is the same every time (no randomness in render). */
 const PIECES = Array.from({ length: 36 }, (_, i) => ({
@@ -81,6 +82,8 @@ export function GameResultHero({
   children?: ReactNode;
 }) {
   const id = useId();
+  // The phone's back does what the Back button under the result does.
+  usePhoneBack(onBack);
   const headline = resultHeadline(outcome, title);
   const lit = highlightedSide(outcome);
 

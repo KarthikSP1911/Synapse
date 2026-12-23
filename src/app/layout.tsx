@@ -7,6 +7,7 @@ import { Bebas_Neue, Geist_Mono, Montserrat, Nunito_Sans } from "next/font/googl
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Main, MobileNav, SideNav, SiteHeader } from "@/components/layout/site-header";
+import { NativeFeel } from "@/components/layout/native-feel";
 import { InstallPrompt } from "@/features/offline/components/install-prompt";
 import { ServiceWorkerRegister } from "@/features/offline/components/service-worker-register";
 import { ViewerProvider } from "@/features/auth/components/viewer-provider";
@@ -35,6 +36,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // No pinch or double-tap zoom, like a native app (iOS ignores this; NativeFeel blocks its pinch gesture).
+  maximumScale: 1,
+  userScalable: false,
   // Lets the layout extend under notches; the safe-area insets in globals.css keep content clear of them.
   viewportFit: "cover",
   // Lets the browser paint a dark canvas from the system setting before the stylesheet and theme script load.
@@ -46,7 +50,8 @@ export const viewport: Viewport = {
  * Chromium announces that the app is installable (`beforeinstallprompt`) once, and often before React has
  * hydrated. This script runs first, keeps the event, and tells the install banner when it arrives.
  */
-const captureInstallPrompt = `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mathzInstallEvent=e;window.dispatchEvent(new Event("mathz:installable"))});`;
+// It also marks the installed app (`html.standalone`, see "Native feel" in globals.css) before the first paint.
+const captureInstallPrompt = `if(matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches||navigator.standalone)document.documentElement.classList.add("standalone");window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mathzInstallEvent=e;window.dispatchEvent(new Event("mathz:installable"))});`;
 
 /**
  * The document itself is the same for everyone, so it is prerendered. Everything that depends on who is looking (the
@@ -66,6 +71,7 @@ export default function RootLayout({
           <Script id="capture-install-prompt" strategy="beforeInteractive">
             {captureInstallPrompt}
           </Script>
+          <NativeFeel />
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"

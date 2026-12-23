@@ -12,6 +12,7 @@ import { chooseEdge, DIFFICULTIES, drawEdge, edgeCount, hCount, isOver, newGame,
 import { recordGame, type Outcome } from "@/features/games/dotsboxes/lib/stats";
 import { clearSavedGame, isCount, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const THINK_MS = 450;
@@ -112,6 +113,8 @@ export default function DotsBoxesApp() {
     setSaved(inProgress ? { difficulty, game } : null);
     setView("setup");
   };
+  // On the board, the phone's back leaves it like the Back button (the game is kept to resume).
+  usePhoneBack(view === "playing" ? exit : null);
 
   const w = winner(game);
   const status = over ? (w === null ? "Draw." : w === 1 ? "You win!" : "The computer wins.") : myTurn ? "Your line" : "Thinking…";

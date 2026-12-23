@@ -67,14 +67,22 @@ export function HeatmapSkeleton() {
 export function ProfileSkeleton() {
   return (
     <Frame>
-      <div className="flex items-center gap-4">
-        <Skeleton className="size-16 shrink-0 rounded-full sm:size-20" />
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <Skeleton className="h-7 w-44 max-w-full rounded-lg" />
-          <Skeleton className="h-3 w-28" />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-card">
+        <div className="h-20 bg-secondary/60 sm:h-28" />
+        <div className="space-y-3 px-5 pb-5 sm:px-7 sm:pb-6">
+          <Skeleton className="-mt-10 size-20 rounded-full ring-4 ring-card sm:-mt-12 sm:size-24" />
+          <Skeleton className="h-8 w-48 max-w-full rounded-lg" />
+          <div className="flex gap-2">
+            <Skeleton className="h-6 w-32 rounded-full" />
+            <Skeleton className="h-6 w-40 rounded-full" />
+          </div>
         </div>
       </div>
-      <Card className="h-36" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Card key={i} className="h-[6.75rem]" />
+        ))}
+      </div>
       <Card className="h-44" />
     </Frame>
   );

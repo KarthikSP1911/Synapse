@@ -214,6 +214,52 @@
     scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;
   }
+
+  /*
+    Native feel (with NativeFeel in components/layout). No grey tap flash and no double-tap zoom; buttons show their
+    own press state. Controls cannot be long-press selected and show no iOS callout; links keep the callout ("open in
+    new tab") in a browser tab and lose it in the installed app. Body text stays selectable, and text entry and
+    `.select-text` / `[data-allow-context]` are selectable even inside no-select areas such as play screens.
+    In the base layer, so Tailwind utilities and the game rules below still win.
+  */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button, a, label, summary, select, nav, [data-chrome],
+  [role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="option"],
+  [role="switch"], [role="checkbox"], [role="radio"], [role="gridcell"] {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  button, label, summary, select, nav, [data-chrome],
+  [role="button"], [role="tab"], [role="menuitem"], [role="option"],
+  [role="switch"], [role="checkbox"], [role="radio"], [role="gridcell"] {
+    -webkit-touch-callout: none;
+  }
+  img, svg {
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, [contenteditable]:not([contenteditable="false"]), .select-text, [data-allow-context] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  [role="dialog"] {
+    overscroll-behavior: contain;
+  }
+  /* Installed app only: no pull-to-refresh, overscroll glow or rubber-band, and no link previews. */
+  html.standalone,
+  html.standalone body {
+    overscroll-behavior: none;
+  }
+  html.standalone a {
+    -webkit-touch-callout: none;
+  }
 }
 
 /* Faint engineering-paper grid used behind hero areas, like nextjs.org. */

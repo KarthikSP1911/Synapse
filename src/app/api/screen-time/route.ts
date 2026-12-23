@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { serverFailure } from "@/lib/http";
 import { getCurrentUser, unauthorized } from "@/features/auth/server/auth";
 import { dbRun } from "@/features/rewards/server/db-run";
-import { MAX_RANGE_MS, loadTimeRecords, loadTimeTotals } from "@/features/screentime/server/screen-time";
+import { MAX_RANGE_DAYS, MAX_RANGE_MS, loadTimeRecords, loadTimeTotals } from "@/features/screentime/server/screen-time";
 
 /** Never stored by a shared cache; the browser asks again before reusing it. */
 const CACHE_CONTROL = "private, no-cache";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const from = Number(params.get("from"));
   const to = Number(params.get("to"));
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from <= 0 || to <= from || to - from > MAX_RANGE_MS) {
-    return NextResponse.json({ error: "Expected from < to, at most 400 days apart" }, { status: 400 });
+    return NextResponse.json({ error: `Expected from < to, at most ${MAX_RANGE_DAYS} days apart` }, { status: 400 });
   }
 
   try {

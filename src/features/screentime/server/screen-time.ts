@@ -10,10 +10,11 @@ import type { TimeRecord, Totals } from "@/features/screentime/lib/types";
 
 /** The most records one upload carries; the device sends more in batches. */
 export const MAX_UPLOAD_RECORDS = 200;
-/** The widest range one read may ask for. */
-export const MAX_RANGE_MS = 400 * 24 * 60 * 60 * 1000;
+/** The widest range one read may ask for, in days: a year and the one before it, with room for the week around them. */
+export const MAX_RANGE_DAYS = 800;
+export const MAX_RANGE_MS = MAX_RANGE_DAYS * 24 * 60 * 60 * 1000;
 /** A safety cap on the rows one read returns. */
-const MAX_ROWS = 20_000;
+const MAX_ROWS = 40_000;
 
 const ts = (ms: number) => sql`(to_timestamp(${ms}::float8 / 1000) AT TIME ZONE 'UTC')`;
 const epoch = (column: string) => sql.raw(`FLOOR(EXTRACT(EPOCH FROM ${column}) * 1000)::bigint`);

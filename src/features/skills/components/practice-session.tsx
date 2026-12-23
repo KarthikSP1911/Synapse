@@ -21,6 +21,8 @@ import { loadAutoSubmitPreference } from "@/lib/app-preferences";
 import { skillHref } from "@/features/skills/lib/routes";
 import type { AnswerFormat, Outcome, PublicQuestion } from "@/features/skills/lib/types";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { useBackTo } from "@/components/common/back-link";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 interface PracticeSessionProps {
   sessionId: string;
@@ -76,6 +78,7 @@ const inputModeFor = (format: AnswerFormat) =>
 
 export default function PracticeSession({ sessionId, store }: PracticeSessionProps) {
   const router = useRouter();
+  const backTo = useBackTo();
   const request = localFetchFor(store);
   const [autoSubmit, setAutoSubmit] = useState(true);
   const [question, setQuestion] = useState<PublicQuestion | null>(null);
@@ -133,7 +136,8 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
     } catch (err) {
       log.error("Could not end the session on the server (the summary opens anyway)", err, { sessionId });
     }
-    router.push(summaryUrl(sessionId));
+    // The summary takes the finished session's place, so back from it goes to where the session was started.
+    router.replace(summaryUrl(sessionId));
   }, [sessionId, router, request]);
 
   usePlaytime({ activity: question ? `practice:${question.skill}` : null, active: !!question && !ended, paused, clocked: isTimed });
@@ -172,7 +176,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
         const data = await res.json();
         if (data.finished) {
           setEnded(true);
-          router.push(summaryUrl(sessionId));
+          router.replace(summaryUrl(sessionId));
           return;
         }
         setIsTimed(data.mode === "timed");
@@ -252,7 +256,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
           () => {
             if (data.finished) {
               setEnded(true);
-              router.push(summaryHref);
+              router.replace(summaryHref);
               return;
             }
             setQuestionNumber((n) => n + 1);
@@ -363,6 +367,14 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
     return () => window.removeEventListener("keydown", onKey);
   }, [paused, canAsk, question, togglePause, submitAttempt]);
 
+  /** The X: with answers given the session ends and its summary opens; with none it is left for the skill's page. */
+  const quit = () => {
+    if (answered > 0) void finishSession();
+    else if (question) backTo(skillHref(question.skill));
+  };
+  // The phone's back closes the pause screen when it is up, and otherwise does the same as the X.
+  usePhoneBack(question && !ended ? (paused ? togglePause : quit) : null);
+
   if (loading && !question) {
     return (
       <div className="grid min-h-dvh place-items-center" role="status">
@@ -390,7 +402,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
             >
               Try again
             </Button>
-            <Button variant="outline" onClick={() => router.push("/")}>
+            <Button variant="outline" onClick={() => backTo("/")}>
               Back home
             </Button>
           </div>
@@ -429,7 +441,7 @@ export default function PracticeSession({ sessionId, store }: PracticeSessionPro
         label="Practice question"
         header={
           <GameHeader
-            onQuit={() => (answered > 0 ? finishSession() : router.push(skillHref(question.skill)))}
+            onQuit={quit}
             timer={timer}
             timerLow={timerLow}
             sub={sub}

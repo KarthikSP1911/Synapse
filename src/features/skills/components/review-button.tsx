@@ -23,10 +23,12 @@ interface ReviewButtonProps {
   className?: string;
   /** Mistakes of a session that lives on the server (an older, already uploaded one): the review is started there instead. */
   remote?: boolean;
+  /** Open the review in this page's place (from a session's summary), so back from it skips the summary it came from. */
+  replace?: boolean;
 }
 
 /** Starts a review session made of the questions answered wrong in the given source. */
-export default function ReviewButton({ source, label, variant = "primary", className, remote = false }: ReviewButtonProps) {
+export default function ReviewButton({ source, label, variant = "primary", className, remote = false, replace = false }: ReviewButtonProps) {
   const router = useRouter();
   const store = useLocalStore();
   const [starting, setStarting] = useState(false);
@@ -55,7 +57,9 @@ export default function ReviewButton({ source, label, variant = "primary", class
         setStarting(false);
         return;
       }
-      router.push(remote ? `/practice/${data.id}` : playHref(data.id));
+      const href = remote ? `/practice/${data.id}` : playHref(data.id);
+      if (replace) router.replace(href);
+      else router.push(href);
     } catch (err) {
       log.error("Could not start a mistake review", err);
       setError("Could not start the review.");

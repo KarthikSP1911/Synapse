@@ -12,6 +12,7 @@ import { chooseMove, DIFFICULTIES, emptyBoard, isFull, other, place, SIZE, winni
 import { emptyStats, loadGomokuStats, recordGame, type Outcome, type Stats } from "@/features/games/gomoku/lib/stats";
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const DESCRIPTION: Record<Difficulty, string> = {
@@ -131,6 +132,8 @@ export default function GomokuApp() {
     setSaved(inProgress ? { difficulty, mine, moves: game.moves } : null);
     setView("setup");
   };
+  // On the board, the phone's back leaves it like the Back button (the game is kept to resume).
+  usePhoneBack(view === "playing" ? exit : null);
 
   const undo = () => {
     // Back to the player's turn: takes back the computer's reply and the player's move before it. Not after the game has ended and been counted.

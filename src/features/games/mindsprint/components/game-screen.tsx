@@ -17,6 +17,7 @@ import { COUNTDOWN_FROM, buildTimeline, runTimeline } from "@/lib/timeline";
 import { loadCountdownPreference } from "@/lib/app-preferences";
 import { OPERATION_SYMBOL, type Flash, type GeneratedRound, type PlayedRound, type RoundConfig } from "@/features/games/mindsprint/lib/types";
 import type { AnswerFormat } from "@/features/skills/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Phase =
   | { kind: "countdown"; value: number }
@@ -165,6 +166,9 @@ export function GameScreen({ rounds, sound, soundOn, onSoundChange, onFinished, 
     setConfirmQuit(false);
     if (phaseRef.current.kind === "interrupted") startRound(index);
   }, [index, startRound]);
+
+  // The phone's back does what Escape does: ask to quit, or close the question.
+  usePhoneBack(confirmQuit ? closeQuit : openQuit);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

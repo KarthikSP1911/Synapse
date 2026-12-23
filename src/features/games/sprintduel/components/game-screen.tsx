@@ -8,6 +8,7 @@ import { AnswerKeypad, useTouchKeypad } from "@/components/common/answer-keypad"
 import { COUNTDOWN_MS, answer, createSprint, score, skip, tick, timeLeftMs, type AnswerRecord, type MatchSeconds, type SprintState } from "@/features/games/sprintduel/lib/engine";
 import { KIND_LABEL, type Question } from "@/features/games/sprintduel/lib/questions";
 import type { SoundPlayer } from "@/lib/sound";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, "0")}`;
 const MAX_LENGTH = 7;
@@ -104,6 +105,9 @@ export function GameScreen({
     commit(skip(stateRef.current, Date.now(), Math.random));
     setAnswer("");
   };
+
+  // The phone's back quits, like the X and Escape.
+  usePhoneBack(onQuit);
 
   // The physical keyboard: digits, Backspace, Enter to judge a short answer, Escape to quit.
   useEffect(() => {

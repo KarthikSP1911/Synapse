@@ -11,6 +11,7 @@ import { loadRatings } from "@/features/rating/lib/storage";
 import { useWallet } from "@/features/rewards/components/use-wallet";
 import { formatCoins } from "@/features/rewards/components/coin-icon";
 import { useScrollLock } from "@/components/layout/use-play-focus";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 export interface MenuProfile {
   name: string;
@@ -116,6 +117,8 @@ export function AppMenu({
   });
   const panel = useRef<HTMLDivElement>(null);
   useScrollLock();
+  // The phone's back closes the menu, as on a native sheet, instead of leaving the page under it.
+  usePhoneBack(closing ? null : onClose);
 
   // Focus moves into the menu while it is open and back to whatever opened it afterwards; Escape closes it.
   useEffect(() => {

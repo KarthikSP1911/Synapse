@@ -14,6 +14,7 @@ import { chord, flagsLeft, LEVEL_CONFIG, LEVELS, newGame, reveal, toggleFlag, ty
 import { emptyStats, formatTime, loadMinesweeperStats, recordResult, type Stats } from "@/features/games/minesweeper/lib/stats";
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 /** How long a tap waits for a second one: a double tap flags, a single tap opens. */
 const DOUBLE_TAP_MS = 250;
@@ -153,6 +154,8 @@ export default function MinesweeperApp() {
     setSaved(next);
     setView("setup");
   };
+  // On the board, the phone's back leaves it like the Back button (the game is kept to resume).
+  usePhoneBack(view === "playing" ? exit : null);
 
   /** What a single tap does: flag in flag mode, otherwise open the square, or its neighbours if it is an open number. */
   const tapNow = (i: number) => {

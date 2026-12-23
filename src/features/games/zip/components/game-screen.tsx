@@ -37,6 +37,7 @@ import {
   type Began,
 } from "@/features/games/zip/lib/game";
 import type { GameState, ZipSettings } from "@/features/games/zip/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Dialog = "restart" | "new" | null;
 
@@ -69,6 +70,8 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   const endedRef = useRef(false);
   // The latest state, updated as soon as a change is made: a drag can deliver several moves before React renders.
   const latest = useRef(initial);
+  // The phone's back leaves the board like the Back button: the game is saved to resume.
+  usePhoneBack(() => onLeave(latest.current));
   const scope = puzzleHintScope("zip", game);
   const paid = usePaidHint({ chargeScope: scope, cooldownScope: scope });
 

@@ -8,6 +8,7 @@ import { DuelKeypad } from "@/features/games/abilityduel/components/keypad";
 import { ABILITY_LABEL, type DuelConfig } from "@/features/games/abilityduel/lib/config";
 import { createMatch, questionLeftMs, submit, tick, timeLeftMs, type DuelState, type MatchResult, type RoundRecord } from "@/features/games/abilityduel/lib/engine";
 import type { SoundPlayer } from "@/lib/sound";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, "0")}`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
@@ -89,6 +90,9 @@ export function GameScreen({
     setInput((v) => (v.length >= MAX_LENGTH ? v : key === "×" ? (v === "" || v.endsWith("×") ? v : `${v}×`) : v + key));
   };
   const back = () => setInput((v) => v.slice(0, -1));
+
+  // The phone's back quits, like the X and Escape.
+  usePhoneBack(onQuit);
 
   // The physical keyboard: digits, a separator for factor questions, Backspace and Enter.
   useEffect(() => {

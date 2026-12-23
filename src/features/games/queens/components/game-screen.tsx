@@ -28,6 +28,7 @@ import { boardVerdict } from "@/features/games/queens/lib/challenge";
 import { describeConflict } from "@/features/games/queens/lib/hints";
 import { regionCells } from "@/features/games/queens/lib/grid";
 import { CROSS, EMPTY, QUEEN, type Conflict, type GameState, type Mark, type QueensSettings } from "@/features/games/queens/lib/types";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 type Dialog = "restart" | "new" | "challenge" | null;
 
@@ -76,6 +77,8 @@ export function GameScreen({ initial, settings, onSettingsChange, onChange, onEn
   const endedRef = useRef(false);
   // The latest state, readable at once: a hint is worked out from it and charged before the state changes.
   const latest = useRef(initial);
+  // The phone's back leaves the board like the Back button: the game is saved to resume.
+  usePhoneBack(() => onLeave(latest.current));
   useEffect(() => {
     latest.current = game;
   }, [game]);

@@ -10,6 +10,7 @@ import { questionFromId } from "@/features/skills/lib/build";
 import { skillHref } from "@/features/skills/lib/routes";
 import type { Skill } from "@/features/skills/lib/types";
 import { BackButton } from "@/features/analysis/components/back-button";
+import { BackLink } from "@/components/common/back-link";
 import { ResultReveal } from "@/features/analysis/components/result-reveal";
 import { SessionAnalysis } from "@/features/analysis/components/session-analysis";
 import type { Analysis } from "@/features/analysis/lib/analysis";
@@ -258,10 +259,11 @@ export function SessionSummary({
       </Card>
 
       <div className="flex flex-wrap items-start gap-3">
-        <Link href={skillHref(skill)} className={buttonVariants({ size: "lg" })}>
+        {/* The same place as the back arrow, so it goes back the same way and the phone's back does not return here. */}
+        <BackLink href={skillHref(skill)} className={buttonVariants({ size: "lg" })}>
           Practice again <ArrowRight />
-        </Link>
-        {missed.length > 0 && <ReviewButton source={{ reviewSessionId: sessionId }} remote={!local} label="Retry missed" variant="outline" className="h-11 px-6 text-[15px]" />}
+        </BackLink>
+        {missed.length > 0 && <ReviewButton source={{ reviewSessionId: sessionId }} remote={!local} replace label="Retry missed" variant="outline" className="h-11 px-6 text-[15px]" />}
         <Link href={`/progress?skill=${skill}`} className={buttonVariants({ variant: "outline", size: "lg" })}>
           <BarChart3 /> View progress
         </Link>

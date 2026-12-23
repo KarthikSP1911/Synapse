@@ -15,7 +15,8 @@ import { recordKey, type TimeRecord, type Totals } from "./types";
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const GUEST_KEEP_DAYS = 400;
+/** Two years: enough to set this year against the last. */
+export const GUEST_KEEP_DAYS = 800;
 export const USER_KEEP_DAYS = 35;
 /** A hard cap on stored records, far above normal use, so a fault can never fill the storage quota. */
 const MAX_RECORDS = 20_000;

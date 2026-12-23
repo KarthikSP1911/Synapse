@@ -18,6 +18,7 @@ import type { RunnerResult } from "@/features/games/nback/lib/runner";
 import { stimulusFor } from "@/features/games/nback/lib/stimuli";
 import { LIVES, MIN_SCOREABLE, MODE_LABEL, type NBackConfig } from "@/features/games/nback/lib/types";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
+import { usePhoneBack } from "@/components/common/use-phone-back";
 
 const clock = (ms: number): string => {
   const total = Math.floor(ms / 1000);
@@ -64,6 +65,9 @@ export function GameScreen({ config, seed, onFinish, onQuit }: { config: NBackCo
     setConfirmFinish(false);
     if (!pausedBeforeQuit.current) resume();
   }, [resume]);
+
+  // The phone's back asks to quit, or closes whichever question is open.
+  usePhoneBack(confirmQuit ? closeQuit : confirmFinish ? closeFinish : openQuit);
 
   // Reloading or closing the tab mid-session would lose it.
   useEffect(() => {
