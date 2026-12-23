@@ -13,6 +13,7 @@ import { emptyStats, loadGomokuStats, recordGame, type Outcome, type Stats } fro
 import { clearSavedGame, loadSavedGame, saveGame } from "@/features/games/shared/lib/simple-stats";
 import { usePlaytime } from "@/features/screentime/components/use-playtime";
 import { usePhoneBack } from "@/components/common/use-phone-back";
+import { botPauseMs } from "@/features/games/shared/lib/bot-pause";
 
 const LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const DESCRIPTION: Record<Difficulty, string> = {
@@ -21,7 +22,6 @@ const DESCRIPTION: Record<Difficulty, string> = {
   hard: "Looks one reply ahead. Tough to beat.",
 };
 /** Pause before the computer answers, so the move is seen to happen. */
-const THINK_MS = 350;
 /** Star points of a 15 x 15 board. */
 const STARS = [3, 7, 11].flatMap((r) => [3, 7, 11].map((c) => r * SIZE + c));
 
@@ -97,10 +97,10 @@ export default function GomokuApp() {
   const myTurn = game.turn === mine && !game.result;
   const showResult = useShowAfter(view === "playing" && !!game.result);
 
-  // The computer moves whenever it is its turn.
+  // The computer moves whenever it is its turn, after a short, varied pause, as a person would.
   useEffect(() => {
     if (game.result || game.turn === mine) return;
-    const timer = setTimeout(() => setGame((g) => (g.result || g.turn === mine ? g : play(g, chooseMove(g.board, g.turn, difficulty)))), THINK_MS);
+    const timer = setTimeout(() => setGame((g) => (g.result || g.turn === mine ? g : play(g, chooseMove(g.board, g.turn, difficulty)))), botPauseMs("gomoku", { moveNumber: Math.floor(game.moves.length / 2) }));
     return () => clearTimeout(timer);
   }, [game, mine, difficulty]);
 
