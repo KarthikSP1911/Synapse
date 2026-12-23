@@ -4,7 +4,7 @@ import { ScreenTimeTracker, CLOCKED_IDLE_MS, IDLE_MS } from "./tracker";
 import { activityLabel, isActivityId } from "./activities";
 import { parseTimeRecord } from "./records";
 import { markTimeSent, mergeIntoDevice, parseDeviceScreenTime, pendingTimeRecords, saveTimeRecords, screenTimeKey, trimDeviceScreenTime, isPending } from "./storage";
-import { dailyTrend, formatDuration, neededRange, rangeOf, shiftAnchor, summarize } from "./summary";
+import { dailyTrend, formatDuration, neededRanges, rangeOf, shiftAnchor, summarize } from "./summary";
 import type { TimeRecord } from "./types";
 import { dayStart, localHour, localHourStart, HOUR_MS } from "./zone";
 
@@ -60,7 +60,7 @@ describe("tracker", () => {
     assert.equal(total(t2.drain(MON + 20 * MIN), "game:nback"), CLOCKED_IDLE_MS);
   });
 
-  it("counts nothing while hidden or paused counts as the rest of the app", () => {
+  it("counts nothing while hidden, paused or outside a game", () => {
     const { t } = tracker();
     t.setVisible(true, MON);
     const game = t.play("game:queens", {}, MON);
@@ -73,9 +73,10 @@ describe("tracker", () => {
     game.release(MON + 33 * MIN);
     const records = t.drain(MON + 33 * MIN);
     assert.equal(total(records, "game:queens"), 3 * MIN);
-    assert.equal(total(records, "app"), MIN);
-    // One activity at a time: the total is the wall time shown, minus hidden time.
-    assert.equal(total(records), 4 * MIN);
+    // Menus and other pages are not counted at all.
+    t.input(MON + 34 * MIN);
+    assert.equal(total(t.drain(MON + 36 * MIN)), 0);
+    assert.equal(total(records), 3 * MIN);
   });
 
   it("splits a session at local hour boundaries", () => {
@@ -155,7 +156,7 @@ describe("records", () => {
     assert.ok(isActivityId("game:dotsboxes"));
     assert.ok(isActivityId("practice:exponents"));
     assert.ok(!isActivityId("game:wordrecall"));
-    assert.equal(activityLabel("app"), "Menus & other pages");
+    assert.ok(!isActivityId("app"), "menu time from earlier versions is dropped");
     assert.equal(activityLabel("game:game2048"), "2048");
   });
 });
@@ -173,7 +174,7 @@ describe("device storage", () => {
   });
 
   it("folds a guest's old records into the all-time total, and drops an account's sent ones", () => {
-    const old = rec({ clientId: "session-old1", hourStart: Date.UTC(2025, 0, 1, 10), startedAt: Date.UTC(2025, 0, 1, 10), endedAt: Date.UTC(2025, 0, 1, 10, 20) });
+    const old = rec({ clientId: "session-old1", hourStart: Date.UTC(2024, 0, 1, 10), startedAt: Date.UTC(2024, 0, 1, 10), endedAt: Date.UTC(2024, 0, 1, 10, 20) });
     const data = { since: old.startedAt, records: [old, rec({})], archive: {} };
     const guest = trimDeviceScreenTime(data, false, MON);
     assert.equal(guest.records.length, 1);
@@ -212,8 +213,19 @@ describe("summary", () => {
     assert.deepEqual(rangeOf("month", "2026-02-10"), { start: "2026-02-01", end: "2026-02-28" });
     assert.equal(shiftAnchor("month", "2026-03-31", -1), "2026-02-01");
     assert.equal(shiftAnchor("week", "2026-12-24", 1), "2026-12-28");
-    // The month, and 30 days back for the trend.
-    assert.deepEqual(neededRange("day", "2026-12-22", "2026-12-22"), { start: "2026-11-23", end: "2026-12-31" });
+    assert.deepEqual(rangeOf("year", "2026-07-04"), { start: "2026-01-01", end: "2026-12-31" });
+    assert.equal(shiftAnchor("year", "2026-07-04", -1), "2025-01-01");
+    // This year, which holds this week, the month and the 30-day trend.
+    assert.deepEqual(neededRanges("day", "2026-12-22", "2026-12-22"), [{ start: "2026-01-01", end: "2026-12-31" }]);
+    // A week running into the next year stretches it.
+    assert.deepEqual(neededRanges("day", "2026-12-30", "2026-12-30"), [{ start: "2026-01-01", end: "2027-01-03" }]);
+    // The year view also sets this year against the last one.
+    assert.deepEqual(neededRanges("year", "2026-12-22", "2026-12-22"), [{ start: "2025-01-01", end: "2026-12-31" }]);
+    // An old week loads on its own, not the months in between.
+    assert.deepEqual(neededRanges("week", "2024-03-06", "2026-12-22"), [
+      { start: "2024-02-26", end: "2024-03-10" },
+      { start: "2026-01-01", end: "2026-12-31" },
+    ]);
   });
 
   it("adds up tiles, chart, breakdown and patterns", () => {
@@ -221,23 +233,24 @@ describe("summary", () => {
       day(21, 10, 30 * MIN),
       day(21, 23, 20 * MIN, "game:queens"),
       day(22, 9, 40 * MIN, "practice:addition"),
-      day(22, 10, 5 * MIN, "app"),
       day(14, 10, 60 * MIN), // the week before
     ];
     const s = summarize({ records, allTime: { "game:sudoku": 5 * HOUR_MS }, period: "week", anchor: "2026-12-22", today: "2026-12-22", timeZone: UTC, sinceDay: null });
-    assert.equal(s.total, 95 * MIN);
-    assert.equal(s.tiles.today, 45 * MIN);
-    assert.equal(s.tiles.week, 95 * MIN);
-    assert.equal(s.tiles.month, 155 * MIN);
+    assert.equal(s.total, 90 * MIN);
+    assert.equal(s.tiles.today, 40 * MIN);
+    assert.equal(s.tiles.week, 90 * MIN);
+    assert.equal(s.tiles.month, 150 * MIN);
+    assert.equal(s.tiles.year, 150 * MIN);
     assert.equal(s.tiles.allTime, 5 * HOUR_MS);
-    // Two days passed this week (95 min) against seven last week (60 min).
-    assert.equal(s.tiles.dailyAverage, 47.5 * MIN);
-    assert.ok(Math.abs((s.tiles.change ?? 0) - (47.5 / (60 / 7) - 1)) < 1e-9);
+    // Two days passed this week (90 min) against seven last week (60 min).
+    assert.equal(s.tiles.dailyAverage, 45 * MIN);
+    assert.equal(s.chart.average, 45 * MIN);
+    assert.ok(Math.abs((s.tiles.change ?? 0) - (45 / (60 / 7) - 1)) < 1e-9);
     assert.equal(s.chart.buckets.length, 7);
     assert.equal(s.chart.buckets[0].label, "Mon");
     assert.equal(s.chart.buckets[0].total, 50 * MIN);
-    assert.deepEqual(s.breakdown.map((r) => r.activity), ["practice:addition", "game:sudoku", "game:queens", "app"]);
-    assert.equal(s.patterns.sessions, 3, "menus are not play sessions");
+    assert.deepEqual(s.breakdown.map((r) => r.activity), ["practice:addition", "game:sudoku", "game:queens"]);
+    assert.equal(s.patterns.sessions, 3);
     assert.equal(s.patterns.longestMs, 40 * MIN);
     assert.equal(s.patterns.lateNightMs, 20 * MIN);
     assert.equal(s.patterns.peakHour, 9);
@@ -250,6 +263,23 @@ describe("summary", () => {
     assert.equal(s.tiles.change, null);
   });
 
+  it("shows a year as months, with a monthly average over the tracked ones", () => {
+    const at = (month: number, d: number, ms: number): TimeRecord => {
+      const hourStart = Date.UTC(2026, month, d, 10);
+      return { clientId: `s-${month}-${d}`, activity: "game:zip", hourStart, activeMs: ms, startedAt: hourStart, endedAt: hourStart + ms };
+    };
+    const records = [at(10, 5, 30 * MIN), at(11, 1, 60 * MIN), at(11, 20, 30 * MIN)];
+    const s = summarize({ records, allTime: {}, period: "year", anchor: "2026-12-22", today: "2026-12-22", timeZone: UTC, sinceDay: "2026-11-05" });
+    assert.equal(s.chart.buckets.length, 12);
+    assert.deepEqual([s.chart.buckets[0].label, s.chart.buckets[11].title], ["Jan", "December 2026"]);
+    assert.equal(s.chart.buckets[10].total, 30 * MIN);
+    assert.equal(s.chart.buckets[11].total, 90 * MIN);
+    // Tracked in November and December only, so the months before do not drag the average down.
+    assert.equal(s.chart.average, 60 * MIN);
+    assert.equal(s.tiles.year, 120 * MIN);
+    assert.ok(s.patterns.heatmap);
+  });
+
   it("buckets a day by local hour", () => {
     // 18:30 UTC on the 21st is midnight on the 22nd in India.
     const r: TimeRecord = { clientId: "s-ist-1", activity: "game:zip", hourStart: Date.UTC(2026, 11, 21, 18, 30), activeMs: 10 * MIN, startedAt: Date.UTC(2026, 11, 21, 18, 30), endedAt: Date.UTC(2026, 11, 21, 18, 40) };
@@ -260,7 +290,7 @@ describe("summary", () => {
   });
 
   it("stacks all but the top activities as Other", () => {
-    const activities = ["game:sudoku", "game:zip", "game:queens", "game:patches", "game:nback", "game:recall", "app"] as const;
+    const activities = ["game:sudoku", "game:zip", "game:queens", "game:patches", "game:nback", "game:recall", "game:minesweeper"] as const;
     const records = activities.map((a, i) => day(22, 10 + i, (10 - i) * MIN, a));
     const s = summarize({ records, allTime: {}, period: "day", anchor: "2026-12-22", today: "2026-12-22", timeZone: UTC, sinceDay: null });
     assert.deepEqual(s.chart.series.map((x) => x.id), ["game:sudoku", "game:zip", "game:queens", "game:patches", "game:nback", "other"]);

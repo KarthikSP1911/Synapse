@@ -28,7 +28,7 @@ interface Remote {
   since: number | null;
 }
 
-function parseRemote(body: unknown, key: string): Remote | null {
+function parseRemote(body: unknown): Omit<Remote, "key"> | null {
   if (!body || typeof body !== "object") return null;
   const { records, allTime, since } = body as { records?: unknown; allTime?: unknown; since?: unknown };
   if (!Array.isArray(records)) return null;
@@ -37,7 +37,6 @@ function parseRemote(body: unknown, key: string): Remote | null {
     for (const [activity, ms] of Object.entries(allTime)) if (isActivityId(activity) && typeof ms === "number" && ms > 0) totals[activity] = ms;
   }
   return {
-    key,
     records: records.flatMap((raw) => {
       const parsed = parseTimeRecord(raw);
       return parsed.ok ? [parsed.data] : [];
@@ -61,11 +60,11 @@ function mergeRecords(server: readonly TimeRecord[], device: readonly TimeRecord
 const minSince = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
 
 /**
- * The records the Screen time page needs for `range` (local days in `timeZone`). A guest's come from this device. An
+ * The records the Screen time page needs for `ranges` (local days in `timeZone`). A guest's come from this device. An
  * account's come from the server, with what this device has not uploaded yet added on top; without a connection the
  * device's own recent copy is shown instead. Updates as the open page keeps counting.
  */
-export function useScreenTimeData(range: Range, timeZone: string): ScreenTimeData | null {
+export function useScreenTimeData(ranges: readonly Range[], timeZone: string): ScreenTimeData | null {
   const viewer = useViewerInfo();
   const store = useLocalStore();
   const [device, setDevice] = useState<DeviceScreenTime | null>(null);
@@ -87,23 +86,30 @@ export function useScreenTimeData(range: Range, timeZone: string): ScreenTimeDat
     };
   }, [store]);
 
-  const from = dayStart(range.start, timeZone);
-  const to = dayStart(addDays(range.end, 1), timeZone);
-  const key = `${userId}:${from}:${to}`;
+  // "from-to,from-to": epoch ms spans, as a string so the effect below runs only when they change.
+  const spans = ranges.map((r) => `${dayStart(r.start, timeZone)}-${dayStart(addDays(r.end, 1), timeZone)}`).join(",");
+  const key = `${userId}:${spans}`;
 
   useEffect(() => {
     if (userId === null) return;
     const controller = new AbortController();
-    fetch(`/api/screen-time?from=${from}&to=${to}`, { signal: controller.signal, cache: "no-store", credentials: "same-origin" })
-      .then(async (res) => {
-        const parsed = res.ok ? parseRemote(await res.json(), key) : null;
-        setRemote(parsed ?? "failed");
+    const load = async (span: string) => {
+      const [from, to] = span.split("-");
+      const res = await fetch(`/api/screen-time?from=${from}&to=${to}`, { signal: controller.signal, cache: "no-store", credentials: "same-origin" });
+      return res.ok ? parseRemote(await res.json()) : null;
+    };
+    Promise.all(spans.split(",").map(load))
+      .then((parts) => {
+        if (parts.some((p) => p === null)) return setRemote("failed");
+        const loaded = parts as Omit<Remote, "key">[];
+        // The spans do not overlap, and every reply carries the same all-time figures.
+        setRemote({ key, records: loaded.flatMap((p) => p.records), allTime: loaded[0].allTime, since: loaded[0].since });
       })
       .catch(() => {
         if (!controller.signal.aborted) setRemote("failed");
       });
     return () => controller.abort();
-  }, [userId, from, to, key]);
+  }, [userId, spans, key]);
 
   if (!store || !device) return null;
 

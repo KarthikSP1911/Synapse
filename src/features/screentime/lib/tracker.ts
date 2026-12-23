@@ -1,4 +1,4 @@
-import { APP_ACTIVITY, isPlay, type ActivityId } from "./activities";
+import type { ActivityId } from "./activities";
 import { recordKey, type TimeRecord } from "./types";
 import { HOUR_MS, localHourStart } from "./zone";
 
@@ -9,11 +9,11 @@ import { HOUR_MS, localHourStart } from "./zone";
  *
  * What counts:
  *  - nothing while the page is hidden;
- *  - a running game or drill counts for that game. A paused one counts as the rest of the app;
- *  - self-paced screens (puzzles, menus) stop counting `IDLE_MS` after the last input;
+ *  - a running game or drill counts for that game. Paused games and the rest of the app (menus, other pages) do not count;
+ *  - self-paced screens (puzzles) stop counting `IDLE_MS` after the last input;
  *  - clocked screens (a flash sequence, a timed round) run without input, but stop after `CLOCKED_IDLE_MS` without
  *    any, so a game left open on a table does not count for hours;
- *  - exactly one activity counts at a time, so the app total is never inflated.
+ *  - exactly one activity counts at a time, so the total is never inflated.
  */
 
 /** Self-paced screens count this long after the last input (thinking time), then stop. */
@@ -22,9 +22,6 @@ export const IDLE_MS = 60_000;
 export const CLOCKED_IDLE_MS = 5 * 60_000;
 /** Play with gaps shorter than this is one continuous stretch, for break reminders; a longer gap is a break. */
 export const BREAK_GAP_MS = 5 * 60_000;
-/** Time in the rest of the app after a gap this long starts a new session. */
-const APP_SESSION_GAP_MS = 5 * 60_000;
-
 export interface PlayOptions {
   /** Runs on its own clock (flashes, a timed round), so it counts without input. */
   clocked?: boolean;
@@ -66,7 +63,7 @@ export class ScreenTimeTracker {
   private lastTick: number;
   private foregrounds: Foreground[] = [];
   private nextToken = 1;
-  /** Session per foreground token (games) or 0 (the rest of the app). */
+  /** Session per foreground token. */
   private sessions = new Map<number, Session>();
   private records = new Map<string, TimeRecord>();
   private dirty = new Set<string>();
@@ -88,20 +85,15 @@ export class ScreenTimeTracker {
     this.lastTick = now;
     if (!this.visible) return;
 
-    const fg = this.foregrounds[this.foregrounds.length - 1];
-    const running = fg && !fg.paused ? fg : null;
-    const activity = running ? running.activity : APP_ACTIVITY;
-    const clocked = running?.clocked ?? false;
-    const end = Math.min(now, this.lastInput + (clocked ? CLOCKED_IDLE_MS : IDLE_MS));
+    const running = this.foregrounds[this.foregrounds.length - 1];
+    if (!running || running.paused) return;
+    const end = Math.min(now, this.lastInput + (running.clocked ? CLOCKED_IDLE_MS : IDLE_MS));
     if (end <= from) return;
 
-    const session = this.sessionFor(running?.token ?? 0, activity, from);
-    this.count(session, from, end);
-    if (isPlay(activity)) {
-      if (from - this.lastPlayAt > BREAK_GAP_MS) this.streakMs = 0;
-      this.streakMs += end - from;
-      this.lastPlayAt = end;
-    }
+    this.count(this.sessionFor(running, from), from, end);
+    if (from - this.lastPlayAt > BREAK_GAP_MS) this.streakMs = 0;
+    this.streakMs += end - from;
+    this.lastPlayAt = end;
   }
 
   setVisible(visible: boolean, now: number): void {
@@ -161,7 +153,7 @@ export class ScreenTimeTracker {
 
   private checkBreak(now: number): void {
     const interval = this.options.breakAfterMs?.() ?? null;
-    if (interval === null || this.foregrounds.some((f) => isPlay(f.activity))) return;
+    if (interval === null || this.foregrounds.length > 0) return;
     if (now - this.lastPlayAt > BREAK_GAP_MS) this.streakMs = 0;
     if (this.streakMs >= interval) {
       const played = this.streakMs;
@@ -171,12 +163,11 @@ export class ScreenTimeTracker {
     }
   }
 
-  private sessionFor(token: number, activity: ActivityId, from: number): Session {
-    let session = this.sessions.get(token);
-    if (session && token === 0 && from - session.lastAt > APP_SESSION_GAP_MS) session = undefined;
+  private sessionFor(fg: Foreground, from: number): Session {
+    let session = this.sessions.get(fg.token);
     if (!session) {
-      session = { clientId: this.options.newId(), activity, startedAt: from, lastAt: from };
-      this.sessions.set(token, session);
+      session = { clientId: this.options.newId(), activity: fg.activity, startedAt: from, lastAt: from };
+      this.sessions.set(fg.token, session);
     }
     return session;
   }
